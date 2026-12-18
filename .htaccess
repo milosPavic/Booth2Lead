@@ -1,0 +1,4 @@
+Options -Indexes
+RewriteEngine On
+RewriteRule ^$ code/ [R=302,L]
+RewriteRule !^code(/|$) - [F,L,NC]

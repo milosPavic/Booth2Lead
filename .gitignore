@@ -1,0 +1,13 @@
+/data/*
+!/data/.htaccess
+*.sqlite*
+*.key
+.env
+.env.*
+*.log
+/.idea/
+/.vscode/
+
+/code/devp/*.local.*
+/test/data/
+/test/__pycache__/

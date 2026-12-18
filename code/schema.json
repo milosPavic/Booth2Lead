@@ -1,0 +1,171 @@
+{
+  "product": "Booth2Lead",
+  "show": [
+    {
+      "name": "title",
+      "title": "Trade show",
+      "type": "text",
+      "placeholder": "e.g. Milan Design Week 2027",
+      "required": true
+    },
+    {
+      "name": "company",
+      "title": "Exhibitor",
+      "type": "text",
+      "placeholder": "Company or studio",
+      "required": true
+    },
+    { "name": "booth", "title": "Booth number", "type": "text", "placeholder": "e.g. A-12" },
+    {
+      "name": "headline",
+      "title": "Welcome headline",
+      "type": "text",
+      "placeholder": "Explore our collection"
+    }
+  ],
+  "branding": {
+    "layouts": { "studio": "Studio", "spotlight": "Spotlight", "gallery": "Gallery", "showcase": "Showcase" },
+    "fonts": { "inter": "Inter", "georgia": "Georgia", "trebuchet": "Trebuchet MS", "arial": "Arial" },
+    "typography": { "headingFont": "Headings", "subtitleFont": "Subheadings", "bodyFont": "Body & buttons" },
+    "colors": { "background": "Background", "ink": "Text", "button": "Buttons", "accent": "Accent" },
+    "palettes": {
+      "Clay": ["#fbfaf8", "#191b20", "#ef5527", "#ef5527"],
+      "Forest": ["#f3f5ee", "#173c32", "#155444", "#9abb64"],
+      "Ocean": ["#101d38", "#f6f8ff", "#9fceff", "#7a96f5"],
+      "Rose": ["#f9eff0", "#42152d", "#8a234e", "#cd718d"]
+    }
+  },
+  "productPage": [
+    { "name": "title", "title": "Product name", "type": "text", "required": true },
+    { "name": "subtitle", "title": "Subtitle", "type": "text" },
+    { "name": "description", "title": "Description", "type": "textarea" },
+    {
+      "name": "specs",
+      "title": "Specifications",
+      "type": "textarea",
+      "placeholder": "One per line, e.g. Material — Oak"
+    },
+    { "name":"url","title":"Product URL (optional, email only)","type":"url","placeholder":"https://example.com/product" },
+    { "name": "visible", "title": "Visible to visitors", "type": "checkbox" }
+  ],
+  "collection": [
+    {
+      "name": "title",
+      "title": "Collection name",
+      "type": "text",
+      "placeholder": "e.g. New products",
+      "required": true
+    },
+    {
+      "name": "description",
+      "title": "Description",
+      "type": "textarea",
+      "placeholder": "Introduce this collection to visitors."
+    },
+    { "name": "visible", "title": "Show on kiosk", "type": "checkbox" }
+  ],
+  "collectionIcons": [
+    "layers",
+    "sparkles",
+    "book-open",
+    "images",
+    "building-2",
+    "palette",
+    "video",
+    "file-text"
+  ],
+  "media": [
+    { "name": "title", "title": "Media title", "type": "text", "required": true },
+    {
+      "name": "description",
+      "title": "Description",
+      "type": "textarea",
+      "placeholder": "What should visitors know about this item?"
+    },
+    { "name": "visible", "title": "Visible in kiosk", "type": "checkbox" }
+  ],
+  "modules": [
+    {
+      "name": "survey",
+      "title": "Survey",
+      "icon": "square-pen",
+      "description": "Ask visitors for feedback and review their answers."
+    },
+    {
+      "name": "games",
+      "title": "Games",
+      "icon": "sparkles",
+      "description": "Choose activities and images for visitors to play with."
+    },
+    {
+      "name": "checkin",
+      "title": "Visitor check-in",
+      "icon": "user",
+      "description": "Let visitors leave their contact details when they arrive."
+    },
+    {
+      "name": "badge",
+      "title": "Badge scanner",
+      "icon": "scan",
+      "description": "Scan a badge ID or connect this show to a registration provider."
+    },
+    {
+      "name": "basket",
+      "title": "Basket & Email",
+      "icon": "shopping-cart",
+      "description": "Deliver requested products and media by email or assign follow-up to staff."
+      },
+      {
+        "name": "businesscard",
+        "title": "Digital Business Card",
+        "icon": "contact",
+        "description": "Share your contact details by QR code and choose whether visitors enter an email first."
+    }
+  ],
+  "badgeProviders": {
+    "id": {
+      "title": "Badge ID only",
+      "description": "Save the scanned value with the visit. No provider account required.",
+      "fields": {}
+    },
+    "maritz": {
+      "title": "Maritz SWAP · MGE360",
+      "description": "LeadInfo v1 · Scan the HTTPS QR from a test badge for this event.",
+      "fields": {
+        "apikey": "API key",
+        "actcode": "Activation code"
+      }
+    },
+    "mci": {
+      "title": "MCI Plus Lead",
+      "description": "SDK capture · Use the event license code. Enter 0 for a demonstration badge.",
+      "fields": {
+        "license_code": "SDK license code"
+      }
+    },
+    "ats": {
+      "title": "ATS · AAP 2026",
+      "description": "Encrypted QR · 19 fields. Decoded on your server without contacting a provider.",
+      "fields": {
+        "password": "Event decryption password"
+      }
+    },
+    "xpress": {
+      "title": "XPress LeadPro · v2",
+      "description": "GETBADGEINFO · Legacy $ format. Confirm the event kit uses the same layout before going live.",
+      "fields": {
+        "authkey": "Authorization key",
+        "exid": "Exhibitor ID",
+        "eventcode": "Event code"
+      }
+    },
+    "csi": {
+      "title": "CompuSystems · LeadAPI",
+      "description": "JSON submission · Scan the full QR with the badge number and names separated by |.",
+      "fields": {
+        "evt_uid": "Event ID",
+        "token": "Access token"
+      }
+    }
+  }
+}
