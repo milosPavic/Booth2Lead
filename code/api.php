@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
@@ -17,14 +18,16 @@ function fail(string $msg, int $status = 400): never
 $local = in_array($_SERVER['REMOTE_ADDR'], ['127.0.0.1','::1'], true) && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i', $_SERVER['HTTP_HOST']);
 $action = $_GET['op'] ?? '';
 $pinned = getenv('B2L_SHOW') ?: '';
-$public = $_SERVER['REQUEST_METHOD'] === 'GET' ? (in_array($action, ['kiosk','ping'], true) || (isset($_GET['file']) && ($pinned !== '' || defined('BOOTH_VISITOR_API') || isset($_SERVER['HTTP_X_DISPLAY_KEY'])))) : in_array($action, ['pair','register','visit','status'], true);
+// A shared visitor host can pair any show, but must never serve editor operations.
+$visitorHost = $pinned !== '' || getenv('B2L_VISITOR_ONLY') === '1';
+$public = $_SERVER['REQUEST_METHOD'] === 'GET' ? (in_array($action, ['kiosk','ping'], true) || (isset($_GET['file']) && ($visitorHost || defined('BOOTH_VISITOR_API') || isset($_SERVER['HTTP_X_DISPLAY_KEY'])))) : in_array($action, ['pair','register','visit','status'], true);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['phone-open','phone-poll','phone-cancel','phone-claim','phone-submit'], true)) {
     $public = true;
     if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > ($action === 'phone-open' ? 131072 : 4096)) {
         fail('Request too large.', 413);
     }
 }
-if (defined('BOOTH_VISITOR_API') && !$public) {
+if ((defined('BOOTH_VISITOR_API') || $visitorHost) && !$public) {
     fail('Visitor access only.', 403);
 }
 if ($pinned !== '') {
@@ -33,15 +36,8 @@ if ($pinned !== '') {
     }
     header('X-Booth2Lead-Show: '.$pinned);
 }
-if (!$local) {
-    $hash = getenv('B2L_ADMIN_HASH');
-    if ((!$hash && !$pinned) || empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off') {
-        fail('Private server setup required.', 403);
-    }
-    if (!$public && !(($_SERVER['PHP_AUTH_USER'] ?? '') === 'studio' && password_verify($_SERVER['PHP_AUTH_PW'] ?? '', $hash))) {
-        header('WWW-Authenticate: Basic realm="Booth2Lead studio"');
-        fail('Sign in to your workspace.', 401);
-    }
+if (!$local && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off')) {
+    fail('HTTPS required.', 403);
 }
 if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
     fail('Local access only', 403);
@@ -59,8 +55,17 @@ if (!is_dir($dir)) {
     mkdir($dir, 0700, true);
 }
 $types = ['image/jpeg' => 'jpg','image/png' => 'png','image/webp' => 'webp','video/mp4' => 'mp4','video/webm' => 'webm','application/pdf' => 'pdf'];
-$db = new PDO('sqlite:'.$dir.'/studio.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db->exec('PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS shows (slug TEXT PRIMARY KEY, body TEXT NOT NULL); CREATE TABLE IF NOT EXISTS visits (id TEXT PRIMARY KEY, slug TEXT, body TEXT, ts INTEGER);');
+require_once __DIR__.'/database.php';
+$db = boothDatabase();
+require_once __DIR__.'/accounts.php';
+$companyId = null;
+if (!$public) {
+    $account = studioAccount($db, $action, (bool)$local);
+    $companyId = $account['companyId'];
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['show'])) {
+        requireOwnedShow($_GET['show'], $companyId);
+    }
+}
 function run($sql, $args = [])
 {
     global $db;
@@ -297,6 +302,9 @@ function checkAttract(array $s): void
         !is_string($loop['src'] ?? null) || !is_string($loop['filename'] ?? null)) {
         fail('Check the idle screen settings.');
     }
+    if (array_key_exists('sound', $loop) && !is_bool($loop['sound'])) {
+        fail('Choose whether to play sound on the attract loop.');
+    }
     if (array_key_exists('promptAfter', $loop) &&
         (!is_int($loop['promptAfter']) || $loop['promptAfter'] < 0 || $loop['promptAfter'] >= $loop['seconds'])) {
         fail('Choose a prompt time before the inactivity timeout.');
@@ -506,23 +514,6 @@ function loadShow($slug)
         fail('Show not found', 404);
     }return withCollections(json_decode($s, true));
 }
-if (!run('SELECT count(*) FROM shows')->fetchColumn()) {
-    $items = [];
-    foreach ([['16.jpg','Linea Armchair','Seating',''],['studio.mp4','Inside Forma Studio','Brand film','7.jpg'],['3.jpg','Halo Pendant','Lighting',''],['2.jpg','Lounge Collection','Lookbook',''],['10.jpg','Shell Chair','Seating',''],['23.jpg','Quiet Spaces','Interiors','']] as $i => [$file,$title,$category,$cover]) {
-        if ($i === 3) {
-            $file = 'lounge.pdf';
-            $cover = '2.jpg';
-        }
-        $items[] = ['id' => 'demo-'.$i,'title' => $title,'category' => $category,'description' => '','src' => 'assets/'.$file,'cover' => $cover ? 'assets/'.$cover : '','type' => $i === 1 ? 'video' : ($i === 3 ? 'pdf' : 'image'),'bytes' => filesize(__DIR__.'/assets/'.$file),'visible' => true];
-    }
-    $demo = ['slug' => 'milan-2027','title' => 'Milan Design Week 2027','company' => 'Forma Studio','booth' => 'A-24','accent' => '#ef5527','headline' => 'Explore the collection','modules' => ['checkin' => true,'badge' => false,'basket' => true,'analytics' => true],'prefix' => '','media' => $items,'version' => 1];
-    run('INSERT OR IGNORE INTO shows VALUES (?,?)', [$demo['slug'],json_encode($demo)]);
-}
-$db->exec('CREATE TABLE IF NOT EXISTS devices (slug TEXT NOT NULL, uuid TEXT NOT NULL, number INTEGER NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(slug,uuid), UNIQUE(slug,number))');
-$db->exec('CREATE TABLE IF NOT EXISTS show_codes (slug TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE)');
-$db->exec('CREATE TABLE IF NOT EXISTS display_status (
-    slug TEXT NOT NULL, uuid TEXT NOT NULL, seen INTEGER, version INTEGER, content TEXT, leads INTEGER, analytics INTEGER,
-    data_error INTEGER, drained INTEGER, last_lead INTEGER, last_analytics INTEGER, PRIMARY KEY(slug,uuid))');
 function editorShow(array $s): array
 {
     // Keep pairing independent of edits and catalog versions.
@@ -536,7 +527,7 @@ function editorShow(array $s): array
             $s['badgeStations'] = badgeStations($s['slug'], in_array('maritz', $s['savedBadges'], true));
             return withArtwork($s);
         }
-        run('INSERT OR IGNORE INTO show_codes (slug,code) VALUES (?,?)', [$s['slug'],strtoupper(bin2hex(random_bytes(3)))]);
+        run('INSERT IGNORE INTO show_codes (slug,code) VALUES (?,?)', [$s['slug'],strtoupper(bin2hex(random_bytes(3)))]);
     }
     fail('Could not allocate a show code.', 503);
 }
@@ -546,7 +537,8 @@ require __DIR__.'/phone-service.php';
 require __DIR__.'/badge-service.php';
 require __DIR__.'/survey.php';
 if ($action === 'ping' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    reply(['visitorOnly' => $pinned !== '']);
+    if ($visitorHost) header('X-Booth2Lead-Visitor: 1');
+    reply(['visitorOnly' => $visitorHost]);
 }
 if (isset($_GET['file']) && $public) {
     $owner = $_SERVER['HTTP_X_SHOW'] ?? '';
@@ -565,12 +557,15 @@ if (isset($_GET['file']) && $public) {
 if (isset($_GET['file'])) {
     $types += ['font/woff2' => 'woff2', 'font/woff' => 'woff', 'font/otf' => 'otf', 'font/ttf' => 'ttf'];
     $name = $_GET['file'];
+    if (!$public && (!is_string($name) || !ownsUpload($name, $companyId))) {
+        fail('Media unavailable.', 404);
+    }
     $path = "$dir/$name";
     if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp|mp4|webm|pdf|woff2?|otf|ttf)$/D', $name, $mat) || !is_file($path)) {
         fail('Media unavailable', 404);
     }
     header('Content-Type: '.array_search($mat[1], $types, true));
-    header('Cache-Control: private, max-age=86400');
+    header($public ? 'Cache-Control: private, max-age=86400' : 'Cache-Control: private, no-store');
     header('Accept-Ranges: bytes');
     $len = filesize($path);
     $a = 0;
@@ -595,6 +590,9 @@ if (isset($_GET['file'])) {
     }exit;
 }
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    if ($action === 'dashboard') {
+        reply(workspaceStats($companyId));
+    }
     if ($action === 'artwork') {
         reply(artwork(array_slice(explode(',', (string)($_GET['ids'] ?? '')), 0, 48)));
     }
@@ -623,7 +621,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($action === 'visits') {
         reply(editorVisits($_GET['show'] ?? ''));
     }
-    reply(array_map(fn ($b) => editorShow(withCollections(json_decode($b, true))), run('SELECT body FROM shows ORDER BY rowid')->fetchAll(PDO::FETCH_COLUMN)));
+    reply(array_map(fn ($b) => editorShow(withCollections(json_decode($b, true))), run('SELECT body FROM shows WHERE company_id=? ORDER BY id', [$companyId])->fetchAll(PDO::FETCH_COLUMN)));
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || (($_SERVER['HTTP_X_STUDIO'] ?? '') !== '1' && !($public && ($_SERVER['HTTP_X_BOOTH'] ?? '') === '1'))) {
     fail('Unsupported request', 403);
@@ -658,6 +656,7 @@ if ($action === 'font') {
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) {
         fail('Could not store the font.');
     }
+    rememberUpload($name, $companyId);
     reply(['src' => 'api.php?file='.$name]);
 }
 if ($action === 'upload') {
@@ -673,6 +672,7 @@ if ($action === 'upload') {
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) {
         fail('Could not store file.');
     }
+    rememberUpload($name, $companyId);
     reply(['id' => substr($name, 0, 32),'src' => 'api.php?file='.$name,'bytes' => $f['size'],'type' => $mime === 'application/pdf' ? 'pdf' : explode('/', $mime)[0],'cover' => '']);
 }
 $data = json_decode(file_get_contents('php://input'), true);
@@ -691,7 +691,6 @@ if ($action === 'pair' || ($action === 'register' && !empty($data['code']))) {
         fail('Enter a six-character show code.');
     }
     $code = strtoupper($code);
-    $db->exec('CREATE TABLE IF NOT EXISTS pairing_attempts (client TEXT PRIMARY KEY, minute INTEGER, attempts INTEGER)');
     $minute = intdiv(time(), 60);
     $client = hash('sha256', $_SERVER['REMOTE_ADDR']);
     run('DELETE FROM pairing_attempts WHERE minute<?', [$minute]);
@@ -700,7 +699,7 @@ if ($action === 'pair' || ($action === 'register' && !empty($data['code']))) {
     }
     $target = run('SELECT slug FROM show_codes WHERE code=?', [$code])->fetchColumn();
     if ($target === false || ($pinned !== '' && $target !== $pinned)) {
-        run('INSERT INTO pairing_attempts VALUES (?,?,1) ON CONFLICT(client) DO UPDATE SET attempts=attempts+1', [$client,$minute]);
+        run('INSERT INTO pairing_attempts VALUES (?,?,1) ON DUPLICATE KEY UPDATE attempts=attempts+1', [$client,$minute]);
         fail('Code not found. Check the code in Show settings.', 404);
     }
     if ($action === 'pair') {
@@ -716,6 +715,9 @@ if ($pinned !== '' && $slug !== $pinned) {
 }
 if (!preg_match('/^[a-z0-9-]{1,64}$/D', $slug)) {
     fail('Choose a valid show name.');
+}
+if (!$public && $action !== 'save') {
+    requireOwnedShow($slug, $companyId);
 }
 if ($action === 'register') {
     registerDisplay($data, $slug);
@@ -736,7 +738,8 @@ if (in_array($action, ['visit','status'], true)) {
     authorizedDisplay($slug, $data['device'] ?? '');
 }
 if ($action === 'save') {
-    unset($data['phoneReady']);
+    unset($data['phoneReady'], $data['companyId'], $data['company_id']);
+    validateUploadOwnership($data, $companyId);
     if (isset($data['phoneEntry']) && !is_bool($data['phoneEntry'])) {
         fail('Check phone entry settings.');
     }
@@ -816,19 +819,25 @@ if ($action === 'save') {
             }
         }
     }
-    $db->exec('BEGIN IMMEDIATE');
-    $cur = run('SELECT body FROM shows WHERE slug=?', [$slug])->fetchColumn();
+    $db->beginTransaction();
+    $entry = run('SELECT body,company_id FROM shows WHERE slug=? FOR UPDATE', [$slug])->fetch(PDO::FETCH_ASSOC);
+    if ($entry && (int)$entry['company_id'] !== $companyId) fail('Show unavailable.', 404);
+    $cur = $entry['body'] ?? null;
     if (($cur ? json_decode($cur, true)['version'] : 0) !== $version) {
-        $db->exec('ROLLBACK');
+        $db->rollBack();
         fail('This show changed in another window. Reload before editing.', 409);
     }
     $original = $cur ? json_decode($cur, true) : [];
     if (isset($original['badgeProfile'])) {
         $data['badgeProfile'] = $original['badgeProfile'];
     }
+    if ($entry) {
+        run('UPDATE shows SET body=? WHERE slug=? AND company_id=?', [json_encode($data),$slug,$companyId]);
+    } else {
+        run('INSERT INTO shows(slug,body,company_id) VALUES (?,?,?)', [$slug,json_encode($data),$companyId]);
+    }
     rememberSurvey($data);
-    run('INSERT OR REPLACE INTO shows VALUES (?,?)', [$slug,json_encode($data)]);
-    $db->exec('COMMIT');
+    $db->commit();
     reply(editorShow($data));
 }
 if ($action === 'status') {
@@ -851,11 +860,11 @@ if ($action === 'status') {
         fail('Invalid status report.');
     }
     $drained = (!$error && !$leads && !$analytics && !$surveys) ? $now : null;
-    run('INSERT INTO survey_status(slug,uuid,pending) VALUES (?,?,?) ON CONFLICT(slug,uuid) DO UPDATE SET pending=excluded.pending', [$slug,$uuid,$surveys]);
+    run('INSERT INTO survey_status(slug,uuid,pending) VALUES (?,?,?) ON DUPLICATE KEY UPDATE pending=VALUES(pending)', [$slug,$uuid,$surveys]);
     run(
         'INSERT INTO display_status(slug,uuid,seen,version,content,leads,analytics,data_error,drained) VALUES (?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(slug,uuid) DO UPDATE SET seen=excluded.seen,version=excluded.version,content=excluded.content,
-        leads=excluded.leads,analytics=excluded.analytics,data_error=excluded.data_error,drained=COALESCE(excluded.drained,display_status.drained)',
+        ON DUPLICATE KEY UPDATE seen=VALUES(seen),version=VALUES(version),content=VALUES(content),
+        leads=VALUES(leads),analytics=VALUES(analytics),data_error=VALUES(data_error),drained=COALESCE(VALUES(drained),drained)',
         [$slug,$uuid,$now,$version,$content,$leads,$analytics,(int)$error,$drained]
     );
     reply(['serverTime' => $now,'version' => loadShow($slug)['version']]);
@@ -895,7 +904,8 @@ if ($action === 'visit') {
         $data['productViews'] = [];
     }
     $ts = (int)$data['ts'];
-    $prior = run('SELECT slug,body FROM visits WHERE id=?', [$data['id']])->fetch(PDO::FETCH_ASSOC);
+    $db->beginTransaction();
+    $prior = run('SELECT slug,body,ts FROM visits WHERE id=? FOR UPDATE', [$data['id']])->fetch(PDO::FETCH_ASSOC);
     $old = [];
     if ($prior) {
         $old = json_decode($prior['body'], true);
@@ -917,9 +927,18 @@ if ($action === 'visit') {
             $data['mailMode'] = $old['mailMode'];
         }
     }
-    prepareBadgeVisit($s, $data);
-    run('INSERT INTO visits VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,ts=excluded.ts WHERE excluded.ts>visits.ts AND excluded.slug=visits.slug', [$data['id'],$slug,json_encode($data),$ts]);
-    if (!empty($data['badgeRef']) && run("SELECT 1 FROM visits WHERE id=? AND slug=? AND json_extract(body,'$.badgeRef')=?", [$data['id'],$slug,$data['badgeRef']])->fetchColumn()) {
+    if (!$prior || $ts > (int)$prior['ts']) {
+        prepareBadgeVisit($s, $data);
+        if ($prior) {
+            run('UPDATE visits SET body=?,ts=? WHERE id=? AND slug=?', [json_encode($data),$ts,$data['id'],$slug]);
+        } else {
+            run('INSERT INTO visits(id,slug,body,ts) VALUES (?,?,?,?)', [$data['id'],$slug,json_encode($data),$ts]);
+        }
+    } else {
+        unset($data['badgeRef']);
+    }
+    $db->commit();
+    if (!empty($data['badgeRef']) && run("SELECT 1 FROM visits WHERE id=? AND slug=? AND JSON_UNQUOTE(JSON_EXTRACT(body,'$.badgeRef'))=?", [$data['id'],$slug,$data['badgeRef']])->fetchColumn()) {
         doBadgeMatch($s, $data['badgeRef']);
     }
     if ($data['kind'] === 'contact' && !empty($data['requested'])) {
@@ -929,7 +948,7 @@ if ($action === 'visit') {
         }
     }
     $field = $data['kind'] === 'contact' ? 'last_lead' : 'last_analytics';
-    run("INSERT INTO display_status(slug,uuid,$field) VALUES (?,?,?) ON CONFLICT(slug,uuid) DO UPDATE SET $field=excluded.$field", [$slug,$uuid,time()]);
+    run("INSERT INTO display_status(slug,uuid,$field) VALUES (?,?,?) ON DUPLICATE KEY UPDATE $field=VALUES($field)", [$slug,$uuid,time()]);
     reply(['ok' => true]);
 }
 fail('Unknown operation');

@@ -1,8 +1,15 @@
 @echo off
 setlocal
+set "B2L_VISITOR_ONLY="
 set "B2L_TEST="
 cd /d "%~dp0"
 title Booth2Lead local server
+powershell.exe -NoProfile -File "%CD%\code\devp\local-db.ps1" main
+if errorlevel 1 (
+  echo Cannot open the Booth2Lead database.
+  pause
+  exit /b 1
+)
 set "php=D:\xampp\php\php.exe"
 if not exist "%php%" set "php=php.exe"
 set "address=http://127.0.0.1:8765/"

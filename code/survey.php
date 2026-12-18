@@ -5,17 +5,6 @@ if (!isset($db)) {
     exit;
 }
 // An offline display may still be using a previous version of the questions.
-$db->exec('CREATE TABLE IF NOT EXISTS survey_forms(
-    slug TEXT NOT NULL, revision TEXT NOT NULL, version INTEGER NOT NULL, body TEXT NOT NULL,
-    PRIMARY KEY(slug,revision));
-    CREATE TABLE IF NOT EXISTS survey_responses(
-    slug TEXT NOT NULL, id TEXT NOT NULL, revision TEXT NOT NULL, station INTEGER NOT NULL,
-    submitted INTEGER NOT NULL, answers TEXT NOT NULL, PRIMARY KEY(slug,id));
-    CREATE INDEX IF NOT EXISTS survey_by_show ON survey_responses(slug, revision, submitted);
-    CREATE TABLE IF NOT EXISTS survey_status(
-    slug TEXT NOT NULL, uuid TEXT NOT NULL, pending INTEGER DEFAULT 0, received INTEGER,
-    PRIMARY KEY(slug, uuid))');
-
 function surveyText($input, int $limit, bool $required = true): string
 {
     if (!is_string($input) || ($required && trim($input) === '') || preg_match_all('/./us', $input) > $limit) {
@@ -65,7 +54,7 @@ function rememberSurvey(array $s): void
     if (empty($form['enabled'])) {
         return;
     }
-    run('INSERT OR IGNORE INTO survey_forms VALUES (?,?,?,?)', [$s['slug'],$form['revision'],$s['version'],json_encode($form)]);
+    run('INSERT IGNORE INTO survey_forms VALUES (?,?,?,?)', [$s['slug'],$form['revision'],$s['version'],json_encode($form)]);
 }
 
 function receiveSurvey(string $slug, int $station, array $data): never
@@ -112,8 +101,8 @@ function receiveSurvey(string $slug, int $station, array $data): never
         fail('Answer at least one question.');
     }
     // Only store the answers and display number. Never join a response with a contact or visit.
-    run('INSERT OR IGNORE INTO survey_responses VALUES (?,?,?,?,?,?)', [$slug,$id,$rev,$station,$ts,json_encode($clean)]);
-    run('INSERT INTO survey_status(slug,uuid,received) VALUES(?,?,?) ON CONFLICT(slug,uuid) DO UPDATE SET received=excluded.received', [$slug,$data['device'],time()]);
+    run('INSERT IGNORE INTO survey_responses VALUES (?,?,?,?,?,?)', [$slug,$id,$rev,$station,$ts,json_encode($clean)]);
+    run('INSERT INTO survey_status(slug,uuid,received) VALUES(?,?,?) ON DUPLICATE KEY UPDATE received=VALUES(received)', [$slug,$data['device'],time()]);
     reply(['ok' => true]);
 }
 

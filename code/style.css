@@ -4757,6 +4757,14 @@ booth-scroll .scrollRail:focus-visible {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
+  .kiosk[data-look='spotlight'] .welcome > div:first-child {
+    padding-block: 3dvh;
+    align-self: center;
+  }
+  .kiosk[data-look='spotlight'] .welcome h1 {
+    font-size: clamp(30px, min(6.6vw, 11dvh), 56px);
+    margin-block: 2dvh 4dvh;
+  }
   .kiosk.browsing > header {
     min-height: 56px;
     padding: 5px 9px;

@@ -13,7 +13,6 @@ let schema,
 async function record() {
   return true;
 }
-const urlFor = () => new URL(document.querySelector('meta[name="visitor-app"]').content, location.href).href;
 const logo = () =>
   `<div class="logo"><svg viewBox="0 0 44 40" width="37" height="36" fill="currentColor"><path d="M2 8L14 2V32L2 38Z M17 2L29 8V38L17 32Z M32 8L43 2V32L32 38Z"/></svg><strong>${esc(schema.product)}</strong></div>`;
 const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB');
@@ -29,7 +28,7 @@ function selectShow(s) {
   releaseLoop();
   releaseBrand();
   show = s;
-  localStorage.setItem('studio.show', s.slug);
+  localStorage.setItem('studio.show.' + studioUser.companyId, s.slug);
   document.title = (document.documentElement.hasAttribute('data-test') ? '[TEST] ' : '') + s.title + ' · ' + schema.product;
   filter = 'all';
   search = '';
@@ -50,7 +49,7 @@ function applySavedShow(s, msg) {
   releaseBrand();
   shows = [s, ...shows.filter((x) => x.slug !== s.slug)];
   show = s;
-  localStorage.setItem('studio.show', s.slug);
+  localStorage.setItem('studio.show.' + studioUser.companyId, s.slug);
   document.title = (document.documentElement.hasAttribute('data-test') ? '[TEST] ' : '') + s.title + ' · ' + schema.product;
   closeDialog();
   draw();
@@ -83,7 +82,6 @@ function syncEditorUrl(replace = false) {
 }
 async function restoreEditor() {
   if (collectionWrite) await collectionWrite;
-  if (!shows.length) return;
   if (preview) {
     finish(false, true);
     preview = false;
@@ -91,9 +89,13 @@ async function restoreEditor() {
   }
   closeDialog();
   const params = new URLSearchParams(location.search);
+  if (!shows.length || !params.has('show')) {
+    await workspaceHome();
+    return;
+  }
   const target =
     shows.find((s) => s.slug === params.get('show')) ||
-    shows.find((s) => s.slug === localStorage.getItem('studio.show')) ||
+    shows.find((s) => s.slug === localStorage.getItem('studio.show.' + studioUser.companyId)) ||
     shows[0];
   if (target !== show) selectShow(target);
   const name = params.get('page');
@@ -148,20 +150,25 @@ function readFields(group, form) {
 }
 const footer = (label = 'Save changes') =>
   `<div class="foot">${btn('close', 'Cancel', '', 'outline')}<button class="btn primary">${label}</button></div>`;
-function showForm(create) {
+function showForm(create, copy = null) {
   const s = create
     ? {
+        company: studioUser.company,
         accent: '#ef5527',
         modules: { checkin: true, badge: false, analytics: true, basket: true },
         prefix: '',
         media: [],
         collections: [],
         home: 'media',
+        products: [],
+        ...(copy && { ...copy, title: copy.title + ' copy', version: 0, booth: '',
+          modules: { ...copy.modules, badge: false }, prefix: '', importQueue: [],
+          delivery: { mode: 'staff', days: 7, limit: 10, staffEmail: '' } }),
       }
     : show;
   dialog(
-    create ? 'New trade show' : 'Show settings',
-    `<form class="pad" id="showForm">${fields('show', s)}${create ? '' : `<div class="url"><small>Visitor PWA</small><span>${esc(urlFor(s))}</span>${ib('copy', 'copy', 'Copy link')}</div>`}${footer(create ? 'Create show' : 'Save changes')}</form>`,
+    copy ? 'Duplicate show' : create ? 'New trade show' : 'Show settings',
+    `<form class="pad" id="showForm">${copy ? '<p class="copyInfo">Copy the catalog and branding with a new show code. Contacts, analytics, devices, badge connections and email settings stay with the original show.</p>' : ''}${fields('show', s)}${footer(copy ? 'Duplicate show' : create ? 'Create show' : 'Save changes')}</form>`,
   );
   $('#showForm').onsubmit = submit(async (f) => {
     let next = { ...s, ...readFields('show', f) };
@@ -174,17 +181,19 @@ function showForm(create) {
           .replace(/^-|-$/g, '') || 'show') +
         '-' +
         crypto.randomUUID().slice(0, 5);
+      const created = await post('save', next);
       page = 'library';
-      search = '';
-      filter = 'all';
+      selectShow(created);
+      applySavedShow(created, copy ? 'Show duplicated' : 'Show created');
+      return;
     }
-    await save(next, create ? 'Show created' : 'Show updated');
+    await save(next, 'Show updated');
   });
 }
 function switcher() {
   dialog(
     'Your shows',
-    `<div class="pad">${shows.map((s) => `<button class="showrow" data-act="show:${s.slug}"><b class="avatar" style="background:${s.accent}">${esc(titleFor(s))}</b><span><strong>${esc(s.title)}</strong><small>${esc(s.company)} · ${s.media.length} items</small></span>${s.slug === show.slug ? icon('check') : ''}</button>`).join('')}<div class="foot">${btn('create', 'New show', 'plus', 'primary')}</div></div>`,
+    `<div class="pad">${shows.map((s) => `<button class="showrow" data-act="show:${s.slug}"><b class="avatar" style="background:${s.accent}">${esc(titleFor(s))}</b><span><strong>${esc(s.title)}</strong><small>${esc(s.company)} · ${s.media.length} items</small></span>${s.slug === show.slug ? icon('check') : ''}</button>`).join('')}<div class="foot">${btn('workspace', 'All shows', 'layout-grid', 'outline') + btn('signout', 'Sign out', '', 'outline') + btn('create', 'New show', 'plus', 'primary')}</div></div>`,
   );
 }
 const pages = {
@@ -211,9 +220,9 @@ function draw(replaceUrl = false) {
  <div class="sideCode"><div><small>Show code</small><strong>${esc(s.showCode)}</strong></div>${ib('copyCode', 'copy', 'Copy show code')}</div>
  <nav><h4>Show setup</h4>${nav('collections')}${nav('library')}${nav('products')}${nav('branding')}${nav('attract')}${nav('settings')}${moduleNav()}<h4>Engagement</h4>${nav('leads')}${nav('analytics')}${nav('sync')}</nav>
  <div class="spacer"></div>${btn('help', 'Quick guide', 'circle-help', 'nav')}
- <div class="sidefoot"><span class="avatar">${esc(titleFor(s))}</span><div><strong>${esc(s.company)}</strong><small>Show workspace</small></div></div>
- </aside><main><header><div class="crumb">${ib('menu', 'menu', 'Navigation', 'mobile')}${btn('switch', 'Shows', '', 'textbtn')}<i>${icon('chevron-right', 15)}</i><button class="choose" data-act="switch"><span>${esc(s.title)}</span>${icon('chevron-down', 15)}</button></div>
- <div class="actions">${btn('preview', 'Preview', 'eye', 'outline')}${btn('launch', 'Open PWA ' + icon('arrow-up-right', 17), '', 'dark')}</div></header>
+ <div class="sidefoot"><span class="avatar">${esc(titleFor(s))}</span><div><strong>${esc(s.company)}</strong><small>${esc(studioUser.name)}</small></div>${ib('signout','arrow-right','Sign out')}</div>
+ </aside><main><header><div class="crumb">${ib('menu', 'menu', 'Navigation', 'mobile')}${btn('workspace', 'Shows', '', 'textbtn')}<i>${icon('chevron-right', 15)}</i><button class="choose" data-act="switch"><span>${esc(s.title)}</span>${icon('chevron-down', 15)}</button></div>
+ <div class="actions">${btn('preview', 'Preview', 'eye', 'primary')}</div></header>
  <section class="content"><div class="pagehead"><div><h1>${esc(pages[page][0])}</h1>
  <p>${module?.description || { library: 'Manage the content visitors can explore at your booth.', collections: 'Choose a collection, then select the media and products it should contain.', products: 'Build product pages with images, details and related materials.', branding: 'Customize the visitor experience for this show.', attract: 'Choose what visitors see between visits.', modules: 'Choose the features available at this trade show.', settings: 'Customize your exhibitor details and kiosk welcome screen.', leads: 'See who visited and which materials they requested.', analytics: 'Explore how visitors interact with your kiosk.', sync: 'Track uploads and the content version on each display.' }[page]}</p></div>
  <div class="actions">${page === 'analytics' ? btn('trackingSettings', 'Tracking settings', 'sliders-horizontal', 'outline') : ''}${['library', 'products'].includes(page) ? btn('importCSV', 'Import CSV', 'file-text', 'outline') : ''}${page === 'survey' ? '<button form="surveyForm" type="submit" id="saveSurvey" class="btn primary">Save survey</button>' : page === 'library' ? btn('add', 'Add media', 'plus', 'primary') : page === 'collections' ? btn('groupAdd', 'New collection', 'plus', 'primary') : page === 'products' ? btn('productAdd', 'New product', 'plus', 'primary') : page === 'attract' ? '<button id="saveLoop" form="loopForm" type="submit" class="btn primary">Save changes</button>' : page === 'branding' ? '<button id="saveBrand" form="brandForm" type="submit" class="btn primary">Save changes</button>' : page === 'leads' ? btn('export', 'Export CSV', 'download', 'primary', leads().length ? '' : 'disabled') : ['sync', 'analytics'].includes(page) ? btn('refresh', 'Refresh', 'refresh-cw', 'outline') : ''}</div></div>
@@ -353,7 +362,7 @@ function mediaForm(m) {
 }
 function settings() {
   $('#panel').innerHTML =
-    `<form class="panel" id="settings">${fields('show', show)}<div class="deviceCode"><div><strong>Show code</strong><small>Enter this code once on each display.</small></div><b>${esc(show.showCode)}</b></div><div class="url"><small>Visitor PWA</small><span>${esc(urlFor(show))}</span>${ib('copy', 'copy', 'Copy link')}</div><div class="foot"><button class="btn primary">Save changes</button></div></form>`;
+    `<form class="panel" id="settings">${fields('show', show)}<div class="deviceCode"><div><strong>Show code</strong><small>Enter this code once on each display.</small></div><b>${esc(show.showCode)}</b></div><div class="foot"><button class="btn primary">Save changes</button></div></form>`;
   $('#settings').onsubmit = submit((f) => save({ ...show, ...readFields('show', f) }));
 }
 
@@ -426,7 +435,6 @@ function report() {
               'users',
               'No leads yet',
               'Leads appear here when a visitor checks in or requests material.',
-              btn('launch', 'Open PWA', 'arrow-up-right', 'dark'),
             )
         : views.length
           ? `<div class="table"><table><thead><tr><th>Media</th><th>Views</th><th>Total time</th></tr></thead><tbody>${[
@@ -439,7 +447,7 @@ function report() {
               'chart',
               'No views recorded',
               show.modules.analytics
-                ? 'Launch the kiosk and open a media item to record a view.'
+                ? 'Start Booth2Lead Kiosk on the desktop and open a media item to record a view.'
                 : 'Enable engagement analytics in Tracking settings.',
             )
     }`;
@@ -595,7 +603,7 @@ async function changeMedia(action, m) {
 function help() {
   dialog(
     'Quick guide',
-    `<div class="pad detail"><h3>1. Set up a show</h3><p>Open Shows to create or switch events. Add media and group items in Collections. One item can appear in multiple collections. All screens at the booth share the same content. Use collections to filter products and media. The media availability switch controls unassigned files. In Product pages, add product details, link materials and choose the first tab. Only tabs with content are shown. In Games, pick photos for each game or use Random from Media. Choose a deck size for Match cards. Play 21 against the dealer without betting. Set the layout, logo, welcome background, colors and fonts in Branding. Preview shows unsaved branding. Save changes to update the visitor screens. Use Attract loop to set the inactivity timeout, idle video and tap action. Open Modules for Survey, Games, Visitor check-in, Badge scanner and Basket &amp; Email. Each has its own switch. Turning a module off keeps its saved settings. Manage tracking in Analytics.</p><h3>2. Test your kiosk</h3><p>Preview opens a test session without recording visits. Open PWA starts the separate visitor app. Find the six-character code below the show name. Enter it once on each display. Open Sync status in the editor, match the approval ID on the display and approve only that request. The app remembers its last show. Live visits are recorded there.</p><h3>3. Follow up</h3><p>Open Leads to review requested items and export CSV. Choose staff follow-up or automatic email in Basket &amp; Email. Automatic email requires a configured server. Open a visit in Leads to copy or revoke a private link.</p><h3>Kiosk sync</h3><p>Open the visitor app while connected. Use the same show code on all displays. Each browser profile gets a number visible in the studio only. On the welcome screen, hold the top left corner for four seconds or press Ctrl + Alt + S for Sync with server, offline status and Change show. Visits sync with the server automatically. Keep the browser data until sync finishes. Use a dedicated visitor screen. Full screen does not lock the operating system.</p><div class="foot">${btn('close', 'Got it', '', 'primary')}</div></div>`,
+    `<div class="pad detail"><h3>1. Set up a show</h3><p>Open Shows to create or switch events. Add media and group items in Collections. One item can appear in multiple collections. All screens at the booth share the same content. Use collections to filter products and media. The media availability switch controls unassigned files. In Product pages, add product details, link materials and choose the first tab. Only tabs with content are shown. In Games, pick photos for each game or use Random from Media. Choose a deck size for Match cards. Play 21 against the dealer without betting. Set the layout, logo, welcome background, colors and fonts in Branding. Preview shows unsaved branding. Save changes to update the visitor screens. Use Attract loop to set the inactivity timeout, idle video and tap action. Open Modules for Survey, Games, Visitor check-in, Badge scanner and Basket &amp; Email. Each has its own switch. Turning a module off keeps its saved settings. Manage tracking in Analytics.</p><h3>2. Test your kiosk</h3><p>Preview opens a test session without recording visits. On each Windows display, start Booth2Lead Kiosk from its desktop shortcut. It opens Google Chrome in kiosk mode. Find the six-character code below the show name. Enter it once on each display. Open Sync status in the editor, match the approval ID on the display and approve only that request. The app remembers its last show. Live visits are recorded there.</p><h3>3. Follow up</h3><p>Open Leads to review requested items and export CSV. Choose staff follow-up or automatic email in Basket &amp; Email. Automatic email requires a configured server. Open a visit in Leads to copy or revoke a private link.</p><h3>Kiosk sync</h3><p>Open the visitor app while connected. Use the same show code on all displays. Each browser profile gets a number visible in the studio only. On the welcome screen, hold the top left corner for four seconds or press Ctrl + Alt + S for Sync with server, offline status and Change show. Visits sync with the server automatically. Keep the browser data until sync finishes. Use a dedicated visitor screen. Full screen does not lock the operating system.</p><div class="foot">${btn('close', 'Got it', '', 'primary')}</div></div>`,
   );
 }
 function collectionReport(views) {
@@ -1018,6 +1026,27 @@ document.addEventListener('click', async (e) => {
       case 'menu':
         $('.shell').classList.toggle('open');
         break;
+      case 'siteInbox':
+        await siteMessages();
+        break;
+      case 'workspace':
+        location.assign('./studio.php');
+        break;
+      case 'signout':
+        await post('logout', {});
+        localStorage.removeItem('studio.show.' + studioUser.companyId);
+        localStorage.setItem('studio.logout', String(Date.now()));
+        location.replace('./studio.php');
+        break;
+      case 'duplicate':
+        showForm(true, shows.find((s) => s.slug === id));
+        break;
+      case 'showPreview':
+        selectShow(shows.find((s) => s.slug === id));
+        page = 'library';
+        previewFromWorkspace = true;
+        choosePreview();
+        break;
       case 'switch':
         switcher();
         break;
@@ -1126,24 +1155,16 @@ document.addEventListener('click', async (e) => {
         await navigator.clipboard.writeText(show.showCode);
         notify('Show code copied');
         break;
-      case 'copy':
-        await navigator.clipboard.writeText(urlFor(show));
-        notify('PWA address copied');
-        break;
-      case 'launch':
-        if (!hasContent(showCatalog(show)) && !show.survey?.enabled && show.attract?.mode !== 'video') {
-          notify('Enable a survey, game or visible catalog item first.');
-          return;
-        }
-        window.open(urlFor(show), '_blank', 'noopener');
-        break;
       case 'preview':
         choosePreview();
         break;
       case 'exitpreview':
         finish(false, true);
         preview = false;
-        draw();
+        if (previewFromWorkspace) {
+          previewFromWorkspace = false;
+          await workspaceHome();
+        } else draw();
         if (document.fullscreenElement) await document.exitFullscreen();
         break;
     }
@@ -1161,11 +1182,14 @@ window.addEventListener('focus', async () => {
 
 (async () => {
   try {
-    [schema, icons, shows] = await Promise.all([
-      api('schema.json'),
-      api('assets/icons.json'),
-      api('./api.php'),
-    ]);
+    const session = await api('./api.php?op=account');
+    studioUser = session.account;
+    [schema, icons] = await Promise.all([api('schema.json'), api('assets/icons.json')]);
+    if (!studioUser) {
+      signInScreen(session);
+      return;
+    }
+    shows = await api('./api.php');
     for (const m of schema.modules) pages[m.name] = [m.title, m.icon];
     await restoreEditor();
     window.addEventListener('popstate', () => restoreEditor().catch((err) => notify(err.message)));

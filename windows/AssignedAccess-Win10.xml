@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Review the two installed paths and the dedicated standard Windows account before deployment. -->
+<AssignedAccessConfiguration xmlns="http://schemas.microsoft.com/AssignedAccess/2017/config"
+ xmlns:rs5="http://schemas.microsoft.com/AssignedAccess/201810/config">
+  <Profiles>
+    <Profile Id="{B5AF852C-45BD-4FDC-8CB4-9947F5F5E29F}">
+      <AllAppsList>
+        <AllowedApps>
+          <App DesktopAppPath="C:\Users\Booth2Lead\AppData\Local\Programs\Booth2Lead Kiosk\Booth2Lead-Kiosk.exe" rs5:AutoLaunch="true"/>
+          <App DesktopAppPath="%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"/>
+        </AllowedApps>
+      </AllAppsList>
+      <StartLayout><![CDATA[
+        <LayoutModificationTemplate xmlns="http://schemas.microsoft.com/Start/2014/LayoutModification"
+          xmlns:defaultlayout="http://schemas.microsoft.com/Start/2014/FullDefaultLayout"
+          xmlns:start="http://schemas.microsoft.com/Start/2014/StartLayout" Version="1">
+          <LayoutOptions StartTileGroupCellWidth="6"/>
+          <DefaultLayoutOverride>
+            <StartLayoutCollection>
+              <defaultlayout:StartLayout GroupCellWidth="6">
+                <start:Group Name="Booth2Lead">
+                  <start:DesktopApplicationTile Size="2x2" Column="0" Row="0"
+                    DesktopApplicationLinkPath="%APPDATA%\Microsoft\Windows\Start Menu\Programs\Booth2Lead Kiosk.lnk"/>
+                </start:Group>
+              </defaultlayout:StartLayout>
+            </StartLayoutCollection>
+          </DefaultLayoutOverride>
+        </LayoutModificationTemplate>
+      ]]></StartLayout>
+      <Taskbar ShowTaskbar="false"/>
+    </Profile>
+  </Profiles>
+  <Configs>
+    <Config>
+      <Account>Booth2Lead</Account>
+      <DefaultProfile Id="{B5AF852C-45BD-4FDC-8CB4-9947F5F5E29F}"/>
+    </Config>
+  </Configs>
+</AssignedAccessConfiguration>

@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-20';
+const shellRevision = 'display-25';
 const endpoint = './pwa/api.php?op=';
 const postVisitor = (action, body, d = device) =>
   api(endpoint + action, {
@@ -23,11 +23,36 @@ let connecting = false,
   staged = null,
   holdTimer;
 let locked = false;
+let repairCache = false;
+// The UUID labels the current browser installation. Neither the URL nor the
+// cookie can select a different show or replace the locally held display key.
+function rememberDisplay(uuid = '') {
+  const page = new URL('./', location.href);
+  const name = 'b2l_display' + (page.port ? '_' + page.port : '');
+  const id = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(uuid) ? uuid : '';
+  try {
+    const prefix = name + '=';
+    const saved = document.cookie.split(/;\s*/).find((c) => c.startsWith(prefix))?.slice(prefix.length) || '';
+    if (saved !== id) {
+      document.cookie = prefix + id + '; Path=' + page.pathname + '; SameSite=Strict; Max-Age=' +
+        (id ? 31536000 : 0) + (page.protocol === 'https:' ? '; Secure' : '');
+    }
+  } catch {
+    // Cookie restrictions must not prevent an already-paired display from starting.
+  }
+  page.hash = id;
+  try {
+    if (location.href !== page.href) history.replaceState(null, '', page.href);
+  } catch {
+    // A restricted web view can still display its saved show.
+  }
+}
 async function lockDisplay(err) {
   if (!err.blocked || locked) return;
   locked = true;
   connected = false;
   device.blocked = true;
+  rememberDisplay();
   if (visitorNav.current) finish(false, true);
   closeDialog();
   root.innerHTML = '<div class="loading" role="status">Display blocked. Contact the show organizer.</div>';
@@ -142,6 +167,16 @@ const worker = workerReady().then(
   () => true,
   (err) => err,
 );
+async function cachedFilesPresent(snapshot) {
+  if (!Array.isArray(snapshot.cachedFiles)) return false;
+  try {
+    const cache = await caches.open('b2l-kiosk-v1');
+    const available = new Set((await cache.keys()).map(item => item.url));
+    return snapshot.cachedFiles.every(url => available.has(url));
+  } catch {
+    return false;
+  }
+}
 async function saveOffline(s, credentials = device) {
   const ready = await worker;
   if (ready !== true) throw ready;
@@ -161,26 +196,39 @@ async function saveOffline(s, credentials = device) {
       ].filter(Boolean),
     ),
   ];
-  let done = 0,
-    failed = false;
+  const cachedFiles = [...new Set(paths.map(path => new URL(path, document.baseURI).href))];
+  const queue = cachedFiles.slice();
+  const total = queue.length;
+  const progress = $('#pairFiles'), message = $('#pairProgress');
+  let done = 0, failed = false;
+  function updateProgress() {
+    if (!progress || !progress.isConnected) return;
+    progress.hidden = !total;
+    progress.max = Math.max(total, 1);
+    progress.value = done;
+    message.textContent = done === total ? 'Checking offline files…' : `Saving for offline use · ${done} of ${total} files`;
+  }
+  updateProgress();
   async function download() {
-    while (paths.length && !failed) {
-      const url = new URL(paths.pop(), document.baseURI).href;
-      if (await cache.match(url)) continue;
+    while (queue.length && !failed) {
+      const url = queue.pop();
       try {
-        const uploaded = new URL(url).searchParams.has('file');
-        if (new URL(url).origin !== location.origin) throw Error('Invalid file origin.');
-        const res = await fetch(url, {
-          headers: uploaded ? BoothSync.headers(s.slug, credentials) : {},
-          signal: AbortSignal.timeout(180000),
-        });
-        if (res.status === 403)
-          throw Object.assign(new Error('Display access denied.'), { blocked: !!(await res.json()).blocked });
-        if (res.status !== 200 || res.redirected || /text\/html/i.test(res.headers.get('content-type') || ''))
-          throw Error('Missing file');
-        await cache.put(url, res);
+        const parsed = new URL(url);
+        if (parsed.origin !== location.origin) throw Error('Invalid file origin.');
+        if (!(await cache.match(url))) {
+          const uploaded = parsed.searchParams.has('file');
+          const res = await fetch(url, {
+            headers: uploaded ? BoothSync.headers(s.slug, credentials) : {},
+            signal: AbortSignal.timeout(180000),
+          });
+          if (res.status === 403)
+            throw Object.assign(new Error('Display access denied.'), { blocked: !!(await res.json()).blocked });
+          if (res.status !== 200 || res.redirected || /text\/html/i.test(res.headers.get('content-type') || ''))
+            throw Error('Missing file');
+          await cache.put(url, res);
+        }
         done++;
-        if ($('#pairProgress')) $('#pairProgress').textContent = 'Saving files for offline use… ' + done;
+        if (!failed) updateProgress();
       } catch (err) {
         failed = true;
         throw err;
@@ -188,8 +236,9 @@ async function saveOffline(s, credentials = device) {
     }
   }
   await Promise.all(Array.from({ length: 4 }, download));
-  // Commit the new catalog only after all immutable assets have been saved.
-  const snapshot = { ...s, shellRevision, savedAt: Math.floor(Date.now() / 1000) };
+  // No catalog change until all required files are present, even after a partial download.
+  const snapshot = { ...s, cachedFiles, shellRevision, savedAt: Math.floor(Date.now() / 1000) };
+  if (!await cachedFilesPresent(snapshot)) throw Error('Incomplete download.');
   await BoothSync.storeCatalog(snapshot);
   return snapshot;
 }
@@ -203,6 +252,7 @@ function getCatalog(slug, version = '', timeout = 7500, credentials = device) {
 function applyStaged() {
   if (locked || !staged || !betweenVisits()) return;
   show = staged;
+  repairCache = false;
   staged = null;
   brokenClip = '';
   content = 'ready';
@@ -223,7 +273,7 @@ async function updateContent(manual = false, startup = false) {
   try {
     const fresh = await getCatalog(
       key,
-      show.shellRevision === shellRevision && !manual ? show.version : '',
+      show.shellRevision === shellRevision && !manual && !repairCache ? show.version : '',
       startup ? 2400 : 7500,
     );
     online = true;
@@ -257,6 +307,7 @@ function reconnect() {
 }
 function display() {
   if (locked) return;
+  rememberDisplay(device.uuid);
   connected = true;
   document.title = show.company + ' · Booth2Lead';
   returnToIdle();
@@ -268,7 +319,7 @@ function showStaff() {
     'Sync status',
     `<div class="pad displayStaff"><div id="cacheState" role="status"></div>
  <button class="btn dark" id="manualSync" type="button">Sync with server</button>
- <div class="foot"><button class="btn outline" id="changeShow" type="button">Change show</button>${btn('fullscreen', 'Full screen', 'maximize', 'outline')}${installButton()}</div></div>`,
+ <div class="foot"><button class="btn outline" id="changeShow" type="button">Change show</button>${btn('fullscreen', 'Full screen', 'maximize', 'outline')}</div></div>`,
   );
   stopIdle();
   syncState();
@@ -284,17 +335,15 @@ function showStaff() {
   flush();
   reportStatus();
 }
-function installButton() {
-  return `<button type="button" class="btn outline installApp" ${pendingInstall ? '' : 'hidden'}>Install app</button>`;
-}
 function pairScreen(change = false) {
+  if (!change) rememberDisplay();
   const body = `<section id="pair"><div class="pairCard">
  ${change ? '' : `<div class="logo"><svg viewBox="0 0 44 40" width="32" height="30" fill="currentColor"><path d="M2 8L14 2V32L2 38Z M17 2L29 8V38L17 32Z M32 8L43 2V32L32 38Z"/></svg><strong>Booth2Lead</strong></div><h1>Connect this display</h1>`}
  <p>Enter the show code from the editor sidebar.</p>
  <input id="pairCode" inputmode="none" pattern="[0-9A-F]{6}" maxlength="6" autocomplete="off" aria-label="Show code" placeholder="······">
  <div class="numberPad">${[...'0123456789ABCDEF', 'Clear', 'Delete'].map((n) => `<button type="button" data-digit="${n}" class="${n.length > 1 ? 'smallKey' : ''}">${n}</button>`).join('')}</div>
  <button class="btn dark" id="pairGo" type="button" disabled>Connect</button>
- <p id="pairProgress" role="status"></p>${change ? '' : installButton()}</div></section>`;
+ <progress id="pairFiles" aria-label="Offline files saved" hidden></progress><p id="pairProgress" role="status"></p></div></section>`;
   if (change) dialog('Change show', body, 'changeDialog');
   else root.innerHTML = body;
   const code = $('#pairCode'),
@@ -355,6 +404,8 @@ function pairScreen(change = false) {
       registered.approved = true;
       await BoothSync.mark(slug, registered);
       stage = 'files';
+      pad.classList.add('downloading');
+      navigator.storage?.persist?.().catch(() => {});
       message.textContent = 'Syncing…';
       const fresh = await getCatalog(slug, '', 7500, registered);
       const saved = await saveOffline(fresh, registered);
@@ -363,6 +414,7 @@ function pairScreen(change = false) {
       key = slug;
       device = registered;
       show = saved;
+      repairCache = false;
       target = show.version;
       content = 'ready';
       staged = null;
@@ -373,10 +425,11 @@ function pairScreen(change = false) {
       if (modal.open) closeDialog();
       display();
       flush();
-      navigator.storage?.persist?.().catch(() => {});
     } catch (err) {
       connecting = false;
-      message.parentElement?.querySelector('button.outline:not(.installApp)')?.remove();
+      message.parentElement?.querySelector('button.outline')?.remove();
+      pad.classList.remove('downloading');
+      pad.querySelector('#pairFiles').hidden = true;
       if (change && modal.open) modal.querySelector('.dialogtitle button').disabled = false;
       code.disabled = false;
       go.disabled = false;
@@ -396,19 +449,8 @@ function pairScreen(change = false) {
   };
   code.focus();
 }
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  pendingInstall = e;
-  document.querySelectorAll('.installApp').forEach((b) => (b.hidden = false));
-});
-document.addEventListener('click', async (e) => {
-  if (e.target.closest('.installApp') && pendingInstall) {
-    const prompt = pendingInstall;
-    pendingInstall = null;
-    document.querySelectorAll('.installApp').forEach((b) => (b.hidden = true));
-    await prompt.prompt();
-  }
-});
+// Keep browser installation prompts away from visitors. Staff can use Add to Home Screen.
+window.addEventListener('beforeinstallprompt', (e) => e.preventDefault());
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.altKey && e.code === 'KeyS') {
     e.preventDefault();
@@ -461,6 +503,9 @@ setInterval(reconnect, 20000);
     checkUnlock();
     return;
   }
+  // Even when the server version hasn't changed, repair an evicted cache at the next connection.
+  repairCache = !await cachedFilesPresent(show);
+  if (repairCache) content = 'failed';
   lastSync = (await BoothSync.lastSync(key)) || 0;
   online = navigator.onLine;
   flush();

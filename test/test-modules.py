@@ -23,4 +23,4 @@ for k in s['modules']:s['modules'][k]=True
 s=admin('save',s)
 assert public()['games']['puzzle'] and all(s['games'][k]==v for k,v in original.items())
 assert public()['checkin']['askName']==False and public()['prefix']=='QA-' and '@example.invalid' not in str(public())
-print('PASS. Test editor http://127.0.0.1:8768/?show='+slug+'&page=modules')
+print('PASS. Test editor '+URL+'?show='+slug+'&page=modules')

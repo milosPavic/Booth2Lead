@@ -1,6 +1,6 @@
 'use strict';
 importScripts('./sync.js');
-const shell = 'b2l-display-shell-20';
+const shell = 'b2l-display-shell-25';
 const files = [
   './',
   './manifest.webmanifest',

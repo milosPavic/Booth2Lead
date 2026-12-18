@@ -7,15 +7,6 @@ if (!isset($db)) {
 }
 require_once __DIR__.'/badge-adapters.php';
 
-$db->exec("CREATE TABLE IF NOT EXISTS badge_keys(
-    slug TEXT NOT NULL, provider TEXT NOT NULL, revision TEXT NOT NULL, vault TEXT NOT NULL,
-    PRIMARY KEY(slug,provider));
- CREATE TABLE IF NOT EXISTS badge_matches(
-    slug TEXT NOT NULL, ref TEXT NOT NULL, revision TEXT NOT NULL, provider TEXT NOT NULL,
-    scan TEXT, state TEXT NOT NULL, updated INTEGER NOT NULL, error TEXT, info TEXT,
-    PRIMARY KEY(slug,ref));
- CREATE INDEX IF NOT EXISTS badge_rate ON badge_matches(slug,updated)");
-
 function badgeProfiles(): array
 {
     static $all;
@@ -215,15 +206,15 @@ function badgeAdmin(array $data, string $action, string $slug): never
             }
         }
         $s['version']++;
-        $db->exec('BEGIN IMMEDIATE');
-        if (!run("UPDATE shows SET body=? WHERE slug=? AND json_extract(body,'$.version')=CAST(? AS INTEGER)", [json_encode($s),$slug,$data['version']])->rowCount()) {
-            $db->exec('ROLLBACK');
+        $db->beginTransaction();
+        if (!run("UPDATE shows SET body=? WHERE slug=? AND json_extract(body,'$.version')=CAST(? AS SIGNED)", [json_encode($s),$slug,$data['version']])->rowCount()) {
+            $db->rollBack();
             fail('This show changed. Reload the editor first.', 409);
         }
         if ($entry) {
-            run('INSERT OR REPLACE INTO badge_keys VALUES (?,?,?,?)', $entry);
+            run('INSERT INTO badge_keys VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE revision=VALUES(revision),vault=VALUES(vault)', $entry);
         }
-        $db->exec('COMMIT');
+        $db->commit();
         reply(editorShow($s));
     } catch (BadgeProblem $e) {
         fail($e->getMessage());
@@ -271,7 +262,7 @@ function prepareBadgeVisit(array $s, array &$v): void
     } catch (BadgeProblem $e) {
         fail('Badge storage is unavailable. The display will retry.', 503);
     }
-    run('INSERT OR IGNORE INTO badge_matches(slug,ref,revision,provider,scan,state,updated,error) VALUES (?,?,?,?,?,?,?,?)', [$slug,$ref,$revision,$provider,$scan,$state,time(),$error]);
+    run('INSERT IGNORE INTO badge_matches(slug,ref,revision,provider,scan,state,updated,error) VALUES (?,?,?,?,?,?,?,?)', [$slug,$ref,$revision,$provider,$scan,$state,time(),$error]);
 }
 function doBadgeMatch(array $s, string $ref, bool $retry = false): void
 {

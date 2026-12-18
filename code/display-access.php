@@ -5,10 +5,6 @@ if (!isset($db)) {
     exit;
 }
 // The six-character show code is a locator. Grant access to a specific installation only.
-$db->exec("CREATE TABLE IF NOT EXISTS display_access (
- slug TEXT NOT NULL,uuid TEXT NOT NULL,digest TEXT NOT NULL,state TEXT NOT NULL,
- challenge TEXT NOT NULL,requested INTEGER NOT NULL,PRIMARY KEY(slug,uuid))");
-$db->exec("CREATE UNIQUE INDEX IF NOT EXISTS display_key ON display_access(slug,digest)");
 function displayDigest(): string
 {
     $token = $_SERVER['HTTP_X_DISPLAY_KEY'] ?? '';
@@ -42,8 +38,10 @@ function registerDisplay(array $data, string $slug): never
     if (!is_string($uuid) || !preg_match('/^[a-f0-9-]{36}$/D', $uuid)) {
         fail('Invalid display.');
     }
-    $db->exec('BEGIN IMMEDIATE');
-    $old = run('SELECT * FROM display_access WHERE slug=? AND uuid=?', [$slug,$uuid])->fetch(PDO::FETCH_ASSOC);
+    $db->beginTransaction();
+    // Lock the show before allocating a new display number.
+    if (!run('SELECT id FROM shows WHERE slug=? FOR UPDATE', [$slug])->fetchColumn()) fail('Show unavailable.', 404);
+    $old = run('SELECT * FROM display_access WHERE slug=? AND uuid=? FOR UPDATE', [$slug,$uuid])->fetch(PDO::FETCH_ASSOC);
     $number = run('SELECT number FROM devices WHERE slug=? AND uuid=?', [$slug,$uuid])->fetchColumn();
     if ($old && !hash_equals($old['digest'], $digest)) {
         fail('Display approval required.', 403);
@@ -63,10 +61,19 @@ function registerDisplay(array $data, string $slug): never
             $number = 1 + (int)run('SELECT MAX(number) FROM devices WHERE slug=?', [$slug])->fetchColumn();
             run('INSERT INTO devices VALUES (?,?,?,?)', [$slug,$uuid,$number,$now]);
         }
-        $old = ['state' => 'pending','challenge' => strtoupper(bin2hex(random_bytes(3))),'requested' => $now];
-        run('INSERT OR REPLACE INTO display_access VALUES(?,?,?,?,?,?)', [$slug,$uuid,$digest,$old['state'],$old['challenge'],$now]);
+        $challenge = strtoupper(bin2hex(random_bytes(3)));
+        if ($old) {
+            run("UPDATE display_access SET challenge=?,requested=? WHERE slug=? AND uuid=? AND state='pending'",
+                [$challenge,$now,$slug,$uuid]);
+        } else {
+            if (run('SELECT 1 FROM display_access WHERE slug=? AND digest=?', [$slug,$digest])->fetchColumn()) {
+                fail('This display is already registered.', 409);
+            }
+            run('INSERT INTO display_access VALUES(?,?,?,?,?,?)', [$slug,$uuid,$digest,'pending',$challenge,$now]);
+        }
+        $old = ['state' => 'pending','challenge' => $challenge,'requested' => $now];
     }
-    $db->exec('COMMIT');
+    $db->commit();
     reply(['number' => (int)$number,'state' => $old['state'],'challenge' => $old['challenge'],'expires' => (int)$old['requested'] + 600]);
 }
 function setDisplayAccess(array $data, string $slug): never

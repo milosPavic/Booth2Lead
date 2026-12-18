@@ -101,7 +101,7 @@ for (const event of ['contextmenu', 'dragstart', 'selectstart', 'drop', 'dragove
     event,
     (e) => {
       if (event === 'selectstart' && e.target.closest?.('input,textarea')) return;
-      if (visitorNav.current || e.target.closest?.('.viewer,#idleMock video')) e.preventDefault();
+      if (visitorNav.current || document.getElementById('pair') || e.target.closest?.('.viewer,#idleMock video')) e.preventDefault();
     },
     true,
   );
@@ -116,7 +116,7 @@ document.addEventListener(
 document.addEventListener(
   'keydown',
   (e) => {
-    if (!visitorNav.current) return;
+    if (!visitorNav.current && !document.getElementById('pair')) return;
     if (e.ctrlKey && e.altKey && e.code === 'KeyS') return;
     const command = (e.ctrlKey || e.metaKey) && !e.altKey;
     if (

@@ -3,6 +3,7 @@ let brokenClip = '';
 const defaultPromptAfter = (seconds) => seconds > 60 ? 60 : Math.floor(seconds / 2);
 const loopFor = (s) => ({
   mode: 'welcome',
+  sound: false,
   seconds: 120,
   promptAfter: defaultPromptAfter(s.attract?.seconds ?? 120),
   tap: 'welcome',
@@ -16,10 +17,25 @@ const currentLoop = () => previewData.loop || loopFor(show);
 function loopSource(cfg, items) {
   return cfg.mediaId ? items.find((m) => m.id === cfg.mediaId && m.type === 'video')?.src || '' : cfg.src;
 }
+// Audio permission is handled by Chrome for this profile. Never synthesize input.
+async function startLoopVideo(video, sound, signal, onFailure) {
+  video.muted = !sound;
+  try {
+    await video.play();
+  } catch (error) {
+    if (signal.aborted) return;
+    if (sound && error.name === 'NotAllowedError') {
+      video.muted = true;
+      try { await video.play(); return; }
+      catch { if (signal.aborted) return; }
+    }
+    onFailure();
+  }
+}
 visitorNav.register('attract', {
   beforeShow({ node, params }) {
     const cfg = currentLoop();
-    node.innerHTML = `<div class="loopStage"><button class="tapVideo" type="button" aria-label="Tap to explore"><video ${videoGuard} muted autoplay loop src="${esc(params.src)}"></video>${cfg.hint ? `<span>${esc(cfg.hint)}</span>` : ''}</button>${preview ? btn('exitpreview', 'Exit preview', 'x', 'outline') : ''}</div>`;
+    node.innerHTML = `<div class="loopStage"><button class="tapVideo" type="button" aria-label="Tap to explore"><video ${videoGuard} loop src="${esc(params.src)}"></video>${cfg.hint ? `<span>${esc(cfg.hint)}</span>` : ''}</button>${preview ? btn('exitpreview', 'Exit preview', 'x', 'outline') : ''}</div>`;
     paintBrand(node.firstElementChild, activeBrand());
   },
   onShow({ node, params, signal }) {
@@ -38,9 +54,8 @@ visitorNav.register('attract', {
       brokenClip = params.src;
       visitorNav.navigate('welcome');
     };
-    video.muted = true;
     video.addEventListener('error', fallback, { signal });
-    video.play().catch(fallback);
+    startLoopVideo(video, currentLoop().sound === true, signal, fallback);
   },
   beforeHide({ node }) {
     node.querySelector('video').pause();

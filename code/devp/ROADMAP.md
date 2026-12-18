@@ -1,17 +1,67 @@
 # Booth2Lead — plan razvoja
 
+## Urađeno lokalno
+
+- Odvojena javna prezentacija, paketi bez cena, kontakt forma i upiti vlasniku sajta. Prijava u editor je na `/studio.php`.
+- Windows pokretač za Google Chrome, kiosk i opcioni prozor za prodaju. Prva priprema preuzima sve potrebne fajlove. Provera keša i automatski zvuk videa po sajmu.
+- Zajednički host za više sajmova preko `B2L_VISITOR_ONLY=1`. Proverena sinhronizacija odvojenih lokalnih hostova.
+- Pregledač posle odobrenja i preuzimanja prikazuje `/pwa/#UUID`. Oznaka se pamti i u kolačiću. Uređaj se vraća na aktivni sajam koristeći lokalni zapis u IndexedDB.
+
+## Jedna PWA za desktop, tablet i telefon
+
+Svi uređaji na istom štandu koriste isti katalog, podešavanja i kod sajma. Raspored se prilagođava ekranu, a analitika i kontakti ostaju razdvojeni po uređaju.
+
+| Uređaj | Način korišćenja | Šta još proveriti |
+| --- | --- | --- |
+| Desktop | Windows pokretač u kiosk režimu ili prozoru za prodaju, na Mac-u PWA | Ekran na dodir, skener i ponovno pokretanje bez mreže |
+| Tablet | PWA u pregledaču ili sa početnog ekrana | Portret, pejzaž i zaključavanje na jednu aplikaciju |
+| Telefon | Ista PWA na manjem ekranu | Meni, katalog, korpa, forme i tastatura na uskom ekranu |
+
+- [ ] Proveriti tok od otvaranja kataloga do slanja upita na sva tri tipa uređaja. Na telefonu proveriti i da tastatura ostavlja vidljivim aktivno polje i dugme za nastavak.
+- [ ] Na macOS-u prvo testirati PWA iz [Safari Dock-a](https://support.apple.com/en-gb/104996) i [Chrome-a](https://support.google.com/chrome/answer/9658361?hl=en). Upariti iz otvorene web aplikacije i proveriti ponovno pokretanje bez mreže. Zaključavanje celog uređaja proveriti odvojeno.
+- [ ] Ako bude potreban poseban Mac pokretač za distribuciju van App Store-a, proceniti trošak [Apple Developer ID potpisa i notarizacije](https://developer.apple.com/help/account/certificates/create-developer-id-certificates). Za Windows pokretač i installer tražiti ponudu za [Code Signing za Microsoft Authenticode](https://www.ssl.rs/en/certificates/digicert-code-signing/).
+
+### Tablet kao kiosk
+
+Osoblje otvara namensku HTTPS adresu `/pwa/`. Na početnom ekranu unosi šestocifreni heksadecimalni kod sajma, zatim odobrava uređaj u editoru i čeka kraj preuzimanja. Na istom profilu sledeći put se otvara poslednji aktivni sajam. Drugi uređaj treba svoje odobrenje čak i sa kopiranim linkom. Posle brisanja podataka sajta potrebno je ponovno povezivanje.
+
+- [ ] Na iPad-u prvo dodati [web aplikaciju na početni ekran](https://support.apple.com/guide/ipad/ipad8f1f7a29/ipados), zatim je otvoriti sa ikone, povezati i isprobati [Guided Access](https://support.apple.com/en-us/111795) sa šifrom za izlaz.
+- [ ] Na Android tabletu proveriti [kačenje aplikacije uz PIN](https://support.google.com/android/answer/9455138). Za uređaje pod upravljanjem testirati [kiosk režim sa dozvoljenom adresom](https://developers.google.com/android/management/policies/dedicated-devices).
+- [ ] Na obe platforme proveriti izlazak sistemskim gestovima, ponovno pokretanje bez mreže, medije, portret, pejzaž i slanje sačuvanih poseta po povratku mreže. Prikaz preko celog ekrana sam po sebi ne zaključava uređaj.
+
+## Pre prve instalacije na štandu
+
+- Dodati stvarnu HTTPS adresu u `code/devp/kiosk-host.txt`, postaviti oba hosta i izraditi potpisani installer za klijente. Proveriti Windows ograničenja, skener, zvuk i restart bez mreže na namenskom računaru.
+
+## Nalozi i platforma
+
+- MariaDB, zasebna testna baza i proveren prenos iz SQLite sa očuvanim kodovima i vezama uređaja.
+- Prvi vlasnik, prijava, odjava, lokalna CAPTCHA pri registraciji i posle tri neuspele prijave i nova kompanija po registraciji. Provera pristupa sajmovima, fajlovima, kontaktima i uređajima po kompaniji.
+- **Your shows** sa pretragom, pregledom, kopiranjem, brojem kontakata i poseta, poslednjim statusom sadržaja i slanja podataka sa ekrana.
+- Tabele za pakete, module i pretplate sa radnim nazivima. Cene, naplata i ograničenja nisu aktivni.
+
+## Predstavljanje firme — za kasnije
+
+- [ ] Kada budemo spremni, dopuniti stranicu **About** kratkim opisom ko smo, gde radimo i čime se bavimo. Do tada zadržati fokus na proizvodu.
+
 ## Sajt, prijava i paketi
 
-**Planirano pre javnog lansiranja.** Klijent na sajtu bira paket i prijavljuje se u online editor. Osoblje na štandu instalira PWA i unosi Show code. Posetioci koriste ekran bez naloga.
+**Planirano pre javnog lansiranja.** Klijent na sajtu bira paket i prijavljuje se u online editor. Osoblje na štandu instalira Windows pokretač i unosi Show code. Posetioci koriste ekran bez naloga.
 
-1. **Sajt i prijava.** Početna strana predstavlja proizvod, prikazuje pakete i vodi na prijavu. Klijent može da obnovi lozinku i da pozove članove tima u svoj radni prostor.
-2. **Odvojeni klijenti.** Svaki sajam ima vlasnika. Server na svakom zahtevu proverava članstvo i dozvole za sajam, fajlove, izvoz kontakata i upravljanje uređajima. Postojeći lokalni podaci prelaze u jedan početni radni prostor. Show code služi samo za povezivanje uređaja uz odobrenje.
+1. **Sajt i prijava.** Planirati pristupačnu alternativu slikovnom kodu za javni sajt. Početna strana predstavlja proizvod, prikazuje pakete i vodi na prijavu. Klijent može da obnovi lozinku i da pozove članove tima u svoj radni prostor.
+2. **Timovi.** Dodati potvrdu adrese i dozvole članova po ulogama. Proveriti promenu i ukidanje pristupa članu tima u otvorenoj sesiji.
 3. **Paketi.** Svaki paket određuje dostupne module i limite. Kandidati za limite su broj aktivnih sajmova, broj povezanih ekrana i prostor za medije. U okviru paketa klijent bira šta uključuje za pojedini sajam. Server proverava ograničenja. Svi ekrani istog štanda i dalje koriste istu konfiguraciju.
 4. **Promena paketa.** Prikaži uticaj promene pre potvrde. Sačuvaj već prikupljene kontakte i omogući slanje zapisa koji čekaju na uređajima. Prekid interneta ne sme prekinuti lokalnu posetu.
 
 Pre objave proveriti dva nezavisna klijenta i dva uređaja jednog štanda. Prvi klijent ne sme da pristupi podacima drugog ni preko direktnih linkova iz editora. Na štandu katalog mora biti isti, a posete razdvojene. Nazivi paketa, cene, konkretni limiti i način naplate ostaju otvoreni.
 
-### Predlog paketa za razmatranje
+### Prodaja i naplata iz Srbije
+
+[Predlog prodaje i naplate](PRODAJA-I-NAPLATA.md) obuhvata Event Pass i Event Pro po sajmu, godišnje pakete Annual i Agency, pripremu sadržaja, partnersku prodaju i računicu prihoda. Prvi kandidat za kartice je Paddle. Za direktne poslovne kupce predviđena je opcija devizne uplate.
+
+Pre uključivanja naplate proveriti prihvat igre 21, uskladiti ponudu sa sajtom i bazom i testirati aktivaciju preko **Activate Show** uz rad bez mreže.
+
+### Raniji predlog paketa za poređenje
 
 | Paket | Aktivni sajmovi | Ekrani po sajmu | Moduli |
 | --- | --- | --- | --- |
@@ -21,9 +71,8 @@ Pre objave proveriti dva nezavisna klijenta i dva uređaja jednog štanda. Prvi 
 
 Ovo su radni predlozi. Uporediti jednokratni Event Pass za jedan sajam i godišnju pretplatu za klijente koji izlažu više puta. Za svaki Badge API posebno proveriti licencu organizatora sajma.
 
-- **Dashboard** prikazuje aktivne sajmove, povezane uređaje, kontakte i odvojeni status sadržaja i slanja podataka.
 - **Super Admin** služi našem timu za upravljanje klijentima, paketima i licencama.
-- **Redosled razvoja** ide od naloga i prostora kompanije preko dashboarda, paketa i administracije do javnog sajta sa cenama i registracijom.
+- **Redosled razvoja** ide od potvrde emaila, obnove lozinke i timova preko paketa i administracije do javnog sajta sa cenama i registracijom.
 
 ## Kolekcije
 

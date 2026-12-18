@@ -1,13 +1,40 @@
 # Booth2Lead na Windows ekranu na dodir
 
+## Jedan installer za sve sajmove
+
+Windows paket sadrži pokretač za postojeći Google Chrome. Google Chrome i .NET Framework 4.8 treba da budu na Windows računaru. PHP i MariaDB rade na centralnom serveru. Zatvori prethodni režim pre promene, jer isti Windows nalog i profil čuvaju isti identitet, preuzeti katalog i red za slanje.
+
+1. Na računaru za pripremu verzije koriste se ugrađeni C# kompajler za .NET Framework i Inno Setup 6.
+2. Za lokalnu probu pokreni `Booth2Lead.cmd` iz korena projekta, a zatim `powershell.exe -NoProfile -File .\windows\Build-Kiosk.ps1 -Local`. Rezultat je `windows\build\Booth2Lead-Kiosk-Local-Setup.exe`, vezan za `http://127.0.0.1:8765/pwa/`. Ta adresa važi samo na računaru sa lokalnim serverom.
+3. Za rad na drugim računarima u [kiosk-host.txt](../code/devp/kiosk-host.txt) dodaj jedan red sa stvarnom javnom HTTPS adresom koja se završava sa `/pwa/`. Pokreni `powershell.exe -NoProfile -File .\windows\Build-Kiosk.ps1`. Rezultat je `windows\build\Booth2Lead-Kiosk-Setup.exe`. Isti paket važi za sve štandove. Pre spoljne distribucije potpiši pokretač i instalacioni paket svojim sertifikatom.
+4. Instaliraj paket na izložbenom nalogu. Otvori **Booth2Lead Kiosk** na desktopu. Prvo povezivanje zahteva mrežu. Unesi kod sajma i u editoru odobri zahtev. Sačekaj da se preuzmu svi fajlovi. Ako veza pukne tokom pripreme, pokušaj ponovo. Fajlovi koji su već sačuvani se koriste ponovo.
+5. Sledeće pokretanje proverava server i nastavlja sa poslednjim sačuvanim sadržajem kada nema mreže. Novi katalog se prikazuje između poseta tek kad su stigli svi potrebni fajlovi. Ostaviti aplikaciju otvorenu dok se kontakti, ankete i analitika ne pošalju. Pre brisanja profila proveriti oba statusa sinhronizacije.
+
+## Dva načina prikaza
+
+- **Booth2Lead Kiosk** pokreće `--kiosk`. Ovo je podrazumevani način.
+- Prodajnom timu tokom instalacije označi opciju za drugu prečicu **Booth2Lead Windowed**. Otvara se prozor aplikacije koji može da se pomera i menja veličinu. Za korisnika koji radi i u drugim programima koristi redovan Windows nalog bez pravila za zaključan štand.
+- Za tačne dimenzije dopiši parametre iza putanje u polju **Target** prečice. Prvi primer je za prozor na glavnom monitoru, drugi za uspravni ekran levo od njega.
+
+```text
+"…\Booth2Lead-Kiosk.exe" --windowed --width=1280 --height=800 --x=40 --y=40
+"…\Booth2Lead-Kiosk.exe" --windowed --width=720 --height=1280 --x=-720 --y=0
+```
+
+Za oba režima pokretač koristi `%LOCALAPPDATA%\Booth2Lead\Kiosk`. Chrome dobija opciju `--autoplay-policy=no-user-gesture-required` u posebnom procesu. Ona važi za ceo taj proces, pa taj profil koristi samo za kiosk. Zvuk uključi po sajmu u **Attract loop**, uz snimak koji ima audio kanal. Aplikacija ne pomera miš, ne šalje klikove i ne menja jačinu zvuka u Windowsu. Kod upravljanih računara proveri [Chrome pravila za automatski zvuk](https://developer.chrome.com/blog/autoplay/) i [AutoplayAllowlist](https://chromeenterprise.google/policies/autoplay-allowlist/) za konkretan sajt. Pokretač sa `--check` proverava parametre i detekciju Chromea bez otvaranja prozora.
+
+## Namenski nalog i zaključavanje
+
+`--kiosk` sakriva kontrole browsera. Za ograničenje pristupa drugim programima na izložbenom računaru pripremljen je [primer za Windows 10](AssignedAccess-Win10.xml). Proveri putanje za poseban lokalni nalog Booth2Lead, Chrome i instalirani pokretač. XML opisuje dva dozvoljena programa, skriven taskbar i automatsko pokretanje pri prijavi. IT tim primenjuje [Assigned Access](https://learn.microsoft.com/en-us/windows/configuration/assigned-access/configuration-file) na namenskom računaru i proverava izlaz za administratora. Windows 11 zahteva odgovarajuću konfiguraciju Start menija za svoju verziju. Installer ne menja sistemska pravila.
+
 `Booth-Chrome.ps1` je pomoćna skripta za namenski izložbeni nalog. **Plan** je podrazumevana radnja i ništa ne menja. Podešavanje računara uradi pre sajma, uz dostupnu administratorsku prijavu za oporavak. Radni Windows nalog ostavi odvojen.
 
 ## Odvoji posetioce i administraciju
 
 Postavi dva odvojena HTTPS hosta sa istim folderom `code` kao korenom i istim privatnim folderom `data`. Podesi promenljive posebno za svaki PHP proces ili host.
 
-- Administracija koristi `B2L_ADMIN_HASH` iz [glavnog uputstva](../README.md). Ostavi `B2L_SHOW` nepodešen.
-- Host za posetioce koristi `B2L_SHOW=milan-2027` ili oznaku stvarnog sajma. Koren preusmerava na /pwa/. Na editoru podesi B2L_PWA_URL na isti javni URL sa završnim /pwa/. PHP odbija administrativne operacije i zahteve za katalog drugog sajma. Za `Apply` skripta proverava odgovor API-ja i oznaku `X-Booth2Lead-Show`. Običan lokalni editor na portu 8765 ne služi za primenu pravila.
+- Administracija koristi [nalog kompanije](../README.md). Na tom hostu ostavi `B2L_SHOW` nepodešen. Kiosk se povezuje kodom sajma uz odobrenje u editoru.
+- Host za posetioce koristi `B2L_VISITOR_ONLY=1` za sve sajmove. Koren preusmerava na /pwa/. Opcioni `B2L_SHOW` ograničava host na jedan sajam. PHP odbija administrativne operacije i zahteve za katalog bez odobrenja za određeni sajam. Za `Apply` skripta proverava odgovor API-ja i oznaku `X-Booth2Lead-Visitor`. Običan lokalni editor na portu 8765 ne služi za primenu pravila.
 - Posetiocu nemoj dati administratorsku prijavu. Sadržaj sa poznatom direktnom adresom fajla može se preuzeti. Za poverljiv sadržaj potrebna je dodatna zaštita na serveru. Kiosk ne prikazuje spoljne sajtove.
 
 ## Priprema na izložbenom računaru

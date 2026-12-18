@@ -1,0 +1,3 @@
+# Set the shared HTTPS visitor URL once before building the exhibition installer.
+# Example format: https://screens.example.org/pwa/
+# Leave this file without an active line until your hosted server is ready.

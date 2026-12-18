@@ -7,11 +7,6 @@ if (!isset($db)) {
 }
 
 // One current handoff per approved display. Do not store raw QR or phone credentials.
-$db->exec("CREATE TABLE IF NOT EXISTS phone_handoffs(
- slug TEXT NOT NULL, uuid TEXT NOT NULL, visit TEXT NOT NULL, station INTEGER NOT NULL,
- ticket TEXT NOT NULL UNIQUE, qr TEXT UNIQUE, client TEXT UNIQUE, pin TEXT, tries INTEGER NOT NULL DEFAULT 0,
- issued INTEGER NOT NULL, expires INTEGER NOT NULL, seen INTEGER NOT NULL, state TEXT NOT NULL,
- payload TEXT NOT NULL, PRIMARY KEY(slug,uuid))");
 function phoneBase(): string
 {
     $url = publicAddress();
@@ -98,14 +93,14 @@ function phoneDisplay(array $d, string $action): never
             }
         }
         $token = $now.'.'.newPhoneToken();
-        $db->exec('BEGIN IMMEDIATE');
+        $db->beginTransaction();
         if (run('SELECT 1 FROM visits WHERE id=?', [$visit])->fetchColumn()) {
             fail('This visit is already checked in.', 409);
         }
         run('DELETE FROM phone_handoffs WHERE expires<=? OR (slug=? AND uuid=?)', [$now,$slug,$uuid]);
         run("INSERT INTO phone_handoffs(slug,uuid,visit,station,ticket,qr,issued,expires,seen,state,payload)
           VALUES(?,?,?,?,?,?,?,?,?,'open',?)", [$slug,$uuid,$visit,$station,$ticket,hash('sha256', $token),$now,$now + 90,$now,json_encode($details)]);
-        $db->exec('COMMIT');
+        $db->commit();
         reply(['url' => phoneBase().'/phone/#'.$token,'issued' => $now,'expires' => $now + 90]);
     }
     $r = run('SELECT state,pin,expires,payload FROM phone_handoffs WHERE slug=? AND uuid=? AND ticket=?', [$slug,$uuid,$ticket])->fetch(PDO::FETCH_ASSOC);
@@ -142,9 +137,9 @@ function phoneClient(array $d): never
     if (!run("SELECT 1 FROM phone_handoffs WHERE $condition", [hash('sha256', $token)])->fetchColumn()) {
         expiredPhone();
     }
-    $db->exec('BEGIN IMMEDIATE');
+    $db->beginTransaction();
     $now = time();
-    $r = run("SELECT * FROM phone_handoffs WHERE $condition", [hash('sha256', $token)])->fetch(PDO::FETCH_ASSOC);
+    $r = run("SELECT * FROM phone_handoffs WHERE $condition FOR UPDATE", [hash('sha256', $token)])->fetch(PDO::FETCH_ASSOC);
     if (!$r || $r['expires'] <= $now || $r['seen'] < $now - 12 || ($pinned !== '' && $r['slug'] !== $pinned)) {
         expiredPhone();
     }
@@ -166,7 +161,7 @@ function phoneClient(array $d): never
             "UPDATE phone_handoffs SET state='paired',qr=NULL,client=?,pin=?,expires=? WHERE ticket=?",
             [hash('sha256', $client),$pin,$now + 120,$r['ticket']]
         );
-        $db->exec('COMMIT');
+        $db->commit();
         reply(['token' => $client,'company' => $s['company'],'show' => $s['title'],'askName' => $askName,'analytics' => !empty($s['modules']['analytics']),
             'itemCount' => count($details['requested'])]);
     }
@@ -176,7 +171,7 @@ function phoneClient(array $d): never
         if ($r['tries'] >= 4) {
             run('DELETE FROM phone_handoffs WHERE ticket=?', [$r['ticket']]);
         }
-        $db->exec('COMMIT');
+        $db->commit();
         if ($r['tries'] >= 4) {
             expiredPhone();
         }
@@ -196,7 +191,7 @@ function phoneClient(array $d): never
         'email' => $email,'name' => $name,'badge' => '','consent' => true,'tracking' => $tracking,'views' => [],'productViews' => [],
         'requested' => $details['requested'],'phoneRef' => $ref,'mailMode' => ($s['delivery']['mode'] ?? 'staff') === 'auto' && mailEnabled() ? 'auto' : 'staff'];
     // The first device snapshot must merge even if the display clock is behind the server.
-    if (!run('INSERT OR IGNORE INTO visits(id,slug,body,ts) VALUES(?,?,?,0)', [$v['id'],$slug,json_encode($v)])->rowCount()) {
+    if (!run('INSERT IGNORE INTO visits(id,slug,body,ts) VALUES(?,?,?,0)', [$v['id'],$slug,json_encode($v)])->rowCount()) {
         expiredPhone();
     }
     $receipt = ['tracking' => $tracking,'phoneRef' => $ref];
@@ -208,7 +203,7 @@ function phoneClient(array $d): never
         [$now + 120,json_encode($receipt),$r['ticket']]
     );
     run('UPDATE display_status SET last_lead=? WHERE slug=? AND uuid=?', [$now,$slug,$r['uuid']]);
-    $db->exec('COMMIT');
+    $db->commit();
     if ($basket) {
         requestDelivery($s, $v);
     }

@@ -69,8 +69,8 @@ if($Action -eq 'Restore'){
 }
 if($Action -eq 'Apply'){
     $response=Invoke-WebRequest -UseBasicParsing -Uri "$origin/pwa/api.php?op=ping" -MaximumRedirection 0 -TimeoutSec 15
-    if(-not $response.Headers['X-Booth2Lead-Show'] -or -not ($response.Content | ConvertFrom-Json).visitorOnly){
-        throw 'Set B2L_SHOW on a visitor-only host before applying kiosk policy.'
+    if($response.Headers['X-Booth2Lead-Visitor'] -ne '1' -or -not ($response.Content | ConvertFrom-Json).visitorOnly){
+        throw 'Set B2L_VISITOR_ONLY=1 on a visitor-only host before applying kiosk policy.'
     }
     if(Test-Path -LiteralPath $state){throw 'Settings already recorded. Restore before switching host.'}
     foreach($entry in $entries){

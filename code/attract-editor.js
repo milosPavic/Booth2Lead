@@ -22,6 +22,8 @@ function attractEditor() {
     <div id="clipUpload"><label class="btn outline fontButton">${icon('cloud-upload', 17)}Choose video<input type="file" name="clip" aria-label="Choose video" accept="video/mp4,video/webm"></label>
     <small class="fontNote" id="clipName"></small></div>
     <p id="clipNote">If the video is hidden or unavailable, the welcome screen appears instead.</p>
+    <label class="tick"><input type="checkbox" name="sound" ${cfg.sound ? 'checked' : ''}>Play sound on the attract loop</label>
+    <p class="fontNote">Uses the display’s volume. The small preview stays muted.</p>
     <label class="field">When tapped<select name="tap" class="stationSelect"><option value="welcome">Show welcome screen</option><option value="start">Start visit</option></select></label>
     <label class="field">Tap prompt (optional)<input type="text" name="hint" value="${esc(cfg.hint)}" placeholder="Tap to explore" maxlength="75"></label></fieldset>
     <p role="alert" class="error"></p></div>
@@ -98,7 +100,7 @@ function attractEditor() {
     }
     error.textContent = '';
     $('#loopSummary').textContent = video
-      ? 'The video repeats without sound. A tap ' +
+      ? (cfg.sound ? 'The video repeats with sound when allowed. ' : 'The video repeats without sound. ') + 'A tap ' +
         (cfg.tap === 'start' ? 'starts a visit using your check-in settings.' : 'opens the welcome screen.')
       : 'Visitors return to the welcome screen after the selected timeout.';
     const dirty = JSON.stringify(loopFor(show)) !== JSON.stringify(cfg);
@@ -144,6 +146,10 @@ function attractEditor() {
   };
   a.tap.onchange = () => {
     cfg.tap = a.tap.value;
+    paint();
+  };
+  a.sound.onchange = () => {
+    cfg.sound = a.sound.checked;
     paint();
   };
   a.hint.oninput = () => {

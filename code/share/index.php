@@ -26,11 +26,8 @@ if (!is_string($token) || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[8
 }
 require_once dirname(__DIR__).'/storage.php';
 $dir = BOOTH_DATA_DIR;
-if (!is_file($dir.'/studio.sqlite')) {
-    problem();
-}
-$db = new PDO('sqlite:'.$dir.'/studio.sqlite', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-$db->exec('PRAGMA busy_timeout=3000');
+require_once dirname(__DIR__).'/database.php';
+$db = boothDatabase();
 $q = $db->prepare('SELECT slug,expires,max_downloads,snapshot FROM deliveries WHERE token=? AND expires>?');
 $q->execute([$token,time()]);
 $row = $q->fetch(PDO::FETCH_ASSOC);
@@ -93,13 +90,13 @@ if ($download || $preview) {
         }
     }
     if ($download) {
-        $db->exec('BEGIN IMMEDIATE');
-        $claim = $db->prepare('INSERT OR IGNORE INTO download_counts(token,item,uses) VALUES (?,?,0)');
+        $db->beginTransaction();
+        $claim = $db->prepare('INSERT IGNORE INTO download_counts(token,item,uses) VALUES (?,?,0)');
         $claim->execute([$token,$i]);
         $claim = $db->prepare('UPDATE download_counts SET uses=uses+1 WHERE token=? AND item=? AND uses<(SELECT max_downloads FROM deliveries WHERE token=? AND expires>?)');
         $claim->execute([$token,$i,$token,time()]);
         $ok = $claim->rowCount() === 1;
-        $db->exec('COMMIT');
+        $db->commit();
         if (!$ok) {
             problem(429, 'This file has reached its download limit.');
         }

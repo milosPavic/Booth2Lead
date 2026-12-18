@@ -6,20 +6,26 @@
 
 **Jedan štand, jedan zajednički prikaz.** Svi uređaji sa istim kodom sajma dobijaju isti katalog, ulaz, pozadinu, igre, video za čekanje i podešavanja. Brojevi uređaja služe za praćenje poseta i kontakata u Analytics i Leads. Ranije dodele sadržaja po uređaju se zanemaruju. Skrivanje kolekcije ili stavke važi za ceo štand. Svaki posetilac i dalje nezavisno bira šta gleda, igra svoju partiju i ima svoju korpu.
 
+## Sajt i editor
+
+[Sajt](http://127.0.0.1:8765/) prikazuje funkcije, pakete, tim i kontakt. Kontakt forma koristi jednokratni kod i čuva upite odvojeno od podataka sajmova. Lokalni vlasnik prvog radnog prostora vidi **Website inquiries** na stranici **Your shows**. Tamo može da odgovori kroz svoj program za poštu i označi obrađene poruke. Na hostingu postavi `B2L_SITE_OWNER_EMAIL` na adresu tog unapred pripremljenog vlasnika. Poruke sa sajta se ne prosleđuju automatski. [Editor](http://127.0.0.1:8765/studio.php) je online aplikacija. Samostalna aplikacija čuva podatke za rad bez mreže na sajamskom računaru.
+
 ## Struktura projekta
 
 - `code/` je zajednički web koren za online editor, API i PWA.
 - [code/devp/](code/devp/README.md) čuva plan razvoja i podešavanja za razvoj.
-- `data/` sadrži radnu bazu i otpremljene fajlove. Za rezervnu kopiju sačuvaj ceo folder.
-- [test/](test/README.md) sadrži provere i pokretač za zasebnu probnu bazu u `test/data/`. Radni editor koristi port 8765, a testni port 8768. Testovi ne zahtevaju kopiju radne baze.
+- `data/` sadrži privatna podešavanja i otpremljene fajlove. Za rezervnu kopiju sačuvaj i logički izvoz baze MariaDB, fajlove i ključeve za šifrovanje.
+- [test/](test/README.md) sadrži provere i pokretač za zasebnu bazu `booth2lead_test`. Radni editor koristi port 8765, a testni port 8768.
 
 ## Proba na Windows računaru
 
-1. Pokreni `Booth2Lead.cmd`. U ovom paketu pokretač prvo traži `D:\xampp\php\php.exe`, zatim PHP iz sistemske putanje. Ako pokrene server, ostavi njegov prozor otvoren.
-2. Otvori [editor](http://127.0.0.1:8765/). Demo štand Forma Studio ima šest materijala, pet kolekcija, tri primera proizvoda i tri igre. U meniju **Shows → New show** možeš napraviti svoj štand. Svaki zapis predstavlja jedan štand na jednom sajmu i ima svoj šestocifreni heksadecimalni kod **Show code** koji vidiš ispod naziva sajma u meniju.
+1. Pokreni `Booth2Lead.cmd`. Pokretač koristi PHP i MariaDB iz `D:\xampp`, pokreće lokalnu bazu na `127.0.0.1:3317` i proverava šemu. Ostavi prozor lokalnog PHP servera otvoren dok koristiš editor.
+2. Na [početnoj strani](http://127.0.0.1:8765/) izaberi [Sign in](http://127.0.0.1:8765/studio.php). Pri prvom pokretanju izaberi ime, kompaniju, email i lozinku za **Create owner account**. Taj nalog dobija postojeće sajmove ili primer Forma Studio kod prazne lokalne instalacije. Svaka naredna registracija otvara zaseban prazan prostor. U **Your shows** možeš pretražiti, pregledati, otvoriti, napraviti ili kopirati sajam. Kopija dobija novi kod i zadržava sadržaj i izgled. Uređaji, kontakti, analitika, veze sa Badge API i podešavanja slanja pošte ostaju kod originala. **Show code** je šestocifreni heksadecimalni kod ispod naziva sajma u editoru.
 3. U **Media library** dodaj slike, PDF ili video. Meni sa tri tačke otvara izmene, promenu redosleda i vidljivosti. Otvori **Modules** za pregled šest modula i **Analytics → Tracking settings** za uključivanje praćenja.
-4. **Preview** prikazuje štand bez registracije i bez beleženja poseta. **Open PWA** otvara zasebnu [aplikaciju za posetioce](http://127.0.0.1:8765/pwa/). Na Windowsu je možeš otvoriti preko celog ekrana u posebnom profilu pomoću `Booth2Lead Kiosk.cmd`. Za izlaz koristi Alt+F4. Pri prvoj prijavi unesi kod sajma i odobri uređaj kako je opisano ispod.
+4. **Preview** prikazuje štand u editoru bez beleženja poseta. Na sajamskom računaru pokreni **Booth2Lead Kiosk** sa desktopa. Pokretač za Windows otvara instalirani Google Chrome u posebnom profilu. [Uputstvo za installer, režim rada u prozoru i zaključavanje](windows/README.md).
 5. Posle posete otvori **Analytics** i klikni broj kioska u tabeli. **Leads → Details** prikazuje vreme dolaska, traženi sadržaj i, uz saglasnost, preglede sa vremenom. Za isti kontakt možeš pregledati svaku posetu posebno. **Export CSV** poštuje izabrani filter i čuva red po poseti. Vreme u CSV-u je UTC, a prikaz u editoru prati lokalnu zonu.
+
+**Provera pri prijavi.** Pri otvaranju naloga prepiši šest znakova sa slike. Velika i mala slova važe jednako. Za novu sliku klikni na kružnu strelicu. Kod važi pet minuta i može da se upotrebi samo jednom. Posle tri pogrešne prijave sa iste adrese za isti email, editor traži ovu proveru i pri prijavi. Posetioci, uparivanje uređaja i sinhronizacija ostaju bez CAPTCHA provere.
 
 Adresa editora pamti sajam i otvorenu sekciju. Na primer, [Games za demo štand](http://127.0.0.1:8765/?show=milan-2027&page=games) ostaje otvoren i posle osvežavanja. U izveštajima se pamti i izabrani uređaj. Koristi Back i Forward za povratak na prethodnu sekciju. Pre osvežavanja sačuvaj izmene u formularu.
 
@@ -94,7 +100,7 @@ U **Leads → Details** vidiš status i dostupna polja. **Matched** označava us
 
 ### Podešavanje servera za licence
 
-Za rad sa pravim licencama koristi zaštićen HTTPS server sa `B2L_ADMIN_HASH`, PHP OpenSSL i za udaljene pozive PHP cURL. Postavi `B2L_BADGE_KEY` kao tajnu serversku promenljivu sa 32 nasumična bajta zapisana u Base64. Ključ generiši jednom na serveru i sačuvaj rezervnu kopiju odvojeno od baze.
+Za rad sa pravim licencama koristi zaštićen HTTPS server sa prijavom u editor, PHP OpenSSL i za udaljene pozive PHP cURL. Postavi `B2L_BADGE_KEY` kao tajnu serversku promenljivu sa 32 nasumična bajta zapisana u Base64. Ključ generiši jednom na serveru i sačuvaj rezervnu kopiju odvojeno od baze.
 
 ```powershell
 php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
@@ -170,13 +176,13 @@ U **Modules → Games** uključi **Enable games** i izaberi igre. Za svaku igru 
 
 U **Attract loop** uključi ili isključi **Show “Touch to continue”**. Polje **Show after** meri sekunde od poslednjeg dodira. Na primer, uz **Show after** 60 i **Inactivity timeout** 120, posle jednog minuta se u gornjem levom uglu pojavljuje odbrojavanje još 60 sekundi. Dodir produžava posetu za ceo interval. Pritisak na sam popup zadržava otvorenu sliku, položaj u PDF-u i sadržaj korpe. Bez dodira, po isteku ukupno 120 sekundi poseta se završava. Upozorenje je podrazumevano uključeno posle 60 sekundi, a za intervale do 60 sekundi pojavljuje se na polovini vremena. Ako je isključeno, isti rok za kraj posete ostaje na snazi.
 
-**Attract loop** vraća ekran na početnu stranu ili na video bez zvuka koji se ponavlja. Podrazumevano vreme je 120 sekundi. Dostupno je dugme za 90 sekundi i ručni unos od 5 do 86.400 sekundi. Video može doći iz biblioteke ili iz posebnog MP4 ili WebM fajla. Dodir otvara početnu stranu ili direktno započinje posetu. Ako video nije dostupan, prikazuje se početna strana. Dok posetilac gleda snimak u plejeru, tajmer neće prekinuti reprodukciju. Po završetku posete korpa i podaci sa ekrana se čiste, a zapisi čekaju sinhronizaciju.
+**Attract loop** vraća ekran na početnu stranu ili na video koji se ponavlja. Zvuk je podrazumevano isključen. Za reprodukciju sa zvukom uključi **Looping video → Play sound on the attract loop** i sačuvaj podešavanja. Mali prikaz u editoru je uvek utišan. Ako Chrome odbije zvuk, aplikacija ponovo pokreće snimak bez zvuka. Podrazumevano vreme je 120 sekundi. Dostupno je dugme za 90 sekundi i ručni unos od 5 do 86.400 sekundi. Video može doći iz biblioteke ili iz posebnog MP4 ili WebM fajla. Dodir otvara početnu stranu ili direktno započinje posetu. Ako video nije dostupan, prikazuje se početna strana. Dok posetilac gleda snimak u plejeru, tajmer neće prekinuti reprodukciju. Po završetku posete korpa i podaci sa ekrana se čiste, a zapisi čekaju sinhronizaciju.
 
 Video koristi sopstvenu traku, dodir za pauzu, premotavanje i uvećanje u aplikaciji. Zatvara se kada se završi. Lokalni PDF.js prikazuje dokument na platnu bez ugrađenih linkova i menija pregledača. Za listanje koristi strelice ili prevuci stranicu vodoravno na uvećanju 1×. Dugme za zum ciklično menja uvećanje do 2×. Čitač čuva do šest nacrtanih strana u memoriji i približno 240 kompresovanih strana u Cache Storage po poreklu sajta, ako uređaj ima prostora. Posle prve strane priprema susedne. Brzina prvog otvaranja novog dokumenta zavisi od složenosti i uređaja.
 
 ## Povezivanje i sinhronizacija ekrana
 
-Instaliraj `/pwa/` iz Chrome-a na svakom ekranu. Na drugim računarima koristi zajednički HTTPS server. Lokalna adresa 127.0.0.1 radi samo na računaru na kojem je server. Unesi **Show code** iz menija editora. U **Sync status** uporedi ID zahteva sa onim na ekranu i izaberi **Approve** za taj uređaj. Zahtev važi 10 minuta. Svaki uređaj odobravaš jednom po profilu i sajmu.
+Na svaki računar sa Google Chromeom instaliraj isti Windows paket za svoj server. Pokreni prečicu sa desktopa. Na drugim računarima koristi zajednički HTTPS server. Lokalna adresa 127.0.0.1 radi samo na računaru na kojem je server. Unesi **Show code** iz menija editora. U **Sync status** uporedi ID zahteva sa onim na ekranu i izaberi **Approve** za taj uređaj. Zahtev važi 10 minuta. Svaki uređaj odobravaš jednom po profilu i sajmu.
 
 Pri prvom pokretanju pregledač napravi nasumični identifikator. Server ga veže za štand i izdaje uzastopni broj, na primer **01**, **02**, **03**, **04**. Za fizičko obeležavanje aktiviraj uređaje jedan po jedan i prati redosled u **Analytics**. Dve kartice istog profila dele broj. Drugi profil i brisanje podataka sajta mogu dati novi broj. PWA pamti sajam pri sledećem pokretanju i proverava izmene ako ima vezu. Bez mreže koristi poslednji potpuno preuzet katalog. Pre polaska na sajam proveri i pokretanje bez mreže.
 
@@ -189,21 +195,22 @@ U editoru **Sync status** pokazuje poslednje javljanje, verziju sadržaja i stan
 - `code/app.js` prikazuje editor i izveštaje. `code/pwa/` je zasebna aplikacija za posetioce. `code/visitor.js` i `code/pages/` dele prikaz između PWA i pregleda u editoru.
 - `code/navigation.js` registruje stranice iz `code/pages/`. Pri promeni stranice nova dobija `beforeShow` i `onShow`, zatim prethodna dobija `beforeHide` i `onHide`. Navigacija uklanja prethodni prikaz i gasi njegove slušaoce događaja. `player.js` i `pdf-reader.js` upravljaju plejerima.
 - `code/pwa/sync.js` koristi IndexedDB za identitet uređaja, katalog i red za slanje. `code/pwa/sw.js` čuva aplikaciju i materijale u Cache Storage i pokušava pozadinsku sinhronizaciju tamo gde je dostupna.
-- `code/api.php` na serveru koristi SQLite. Poseta ima stabilni ID za ponovna slanja. Server prihvata noviju verziju i vraća potvrdu. Tek tada pregledač skida tu verziju iz reda.
+- `code/api.php` na serveru koristi MariaDB. Poseta ima stabilni ID za ponovna slanja. Server prihvata noviju verziju i vraća potvrdu. Tek tada pregledač skida tu verziju iz reda.
 - Svaka poseta dobija svoj UUID. Kontakti se na jednom sajmu grupišu po adresi bez okolnih razmaka i bez razlikovanja velikih i malih slova ili po bedžu kad nema mejla. Korpe ostaju odvojene po poseti. Statistika pregleda sadrži podatke o ekranu i vremenu posete, bez direktnih kontaktnih podataka. Pregledi se u **Leads** povezuju sa kontaktom samo uz poseban pristanak.
 - Podaci PHP servera i otpremljeni fajlovi su u `data`, van javnog foldera. Sačuvaj ceo taj folder za rezervnu kopiju. Uklanjanje stavke iz biblioteke je uklanja iz kataloga, ali originalni fajl može ostati na disku.
 
 ## Postavljanje na sopstveni server
 
-Paket je za probu sa jednim organizatorom. Nema obaveznih spoljnih servisa, Firebase-a ili Node procesa. Za lokalni razvoj iz ovog foldera može se pokrenuti sledeća komanda.
+Server koristi MariaDB sa InnoDB tabelama i PHP 8.2 sa PDO MySQL, Fileinfo i GD za CAPTCHA slike. PWA zadržava lokalni IndexedDB i red za sinhronizaciju. Za ručno pokretanje iz korena projekta na Windowsu koristi sledeće komande.
 
-```sh
+```powershell
+powershell.exe -NoProfile -File .\code\devp\local-db.ps1 main
 php -d upload_max_filesize=100M -d post_max_size=104M -S 127.0.0.1:8765 -t code code/devp/router.php
 ```
 
-Za probni hosting koristi izdvojen HTTPS domen i PHP 8.2 sa PDO SQLite i Fileinfo. Kao koren sajta postavi samo `code`. PHP mora imati dozvolu upisa u susedni `data` folder. Podesi ograničenja za slanje fajlova na web serveru i u PHP-u. PHP API na udaljenom hostu očekuje HTTPS i promenljivu okruženja `B2L_ADMIN_HASH` sa rezultatom PHP funkcije `password_hash` za odabranu administratorsku lozinku. Korisnik za HTTP Basic je `studio`. Server mora proslediti zaglavlje Authorization PHP-u. Za izložbene ekrane koristi poseban profil bez administratorske sesije. Za umanjene slike proizvoda na stranici za preuzimanje uključi PHP GD. Za odvojen domen PWA postavi `B2L_PWA_URL` na HTTPS adresu aplikacije i `B2L_SHOW` na odgovarajući slug sajma na namenskom serveru za ekrane. Pogledaj i [Windows uputstvo](windows/README.md).
+Za probni hosting koristi zaseban HTTPS domen. Kao koren sajta postavi samo `code/` i blokiraj pristup folderu `devp/`. PHP treba pravo upisa u susedni `data/`. Podatke za prijavu u MariaDB i postupak prenosa opisuje [uputstvo za razvoj](code/devp/README.md). Vlasnika postojećih sajmova podesi lokalno pre izlaganja sajta internetu. Registracija preko interneta je podrazumevano isključena. Za izložbene ekrane koristi poseban profil bez prijave u editor. Za umanjene slike proizvoda na stranici za preuzimanje uključi PHP GD.
 
-**Granice prototipa.** Lokalni editor se otvara bez lozinke. Za javnu primenu sa pravim kontaktima potrebno je urediti korisničke naloge i dozvole po klijentu, ograničenja zahteva i odlazne pošte na serveru, rezervne kopije i rokove čuvanja kontakata. Skener se ponaša kao tastatura i unosi ID bedža. Opcioni prefiks se podešava po sajmu.
+**Granice prototipa.** Pre javne upotrebe treba dodati potvrdu adrese, obnovu lozinke, pozive članovima tima i primenu paketa. Ograniči zahteve, slanje pošte i veličinu fajlova na serveru. Dogovori rokove čuvanja kontakata, redovno pravi rezervne kopije i testiraj vraćanje podataka. Skener se ponaša kao tastatura i unosi ID bedža. Opcioni prefiks se podešava po sajmu.
 
 Za namenski Windows računar sa ekranom na dodir pročitaj [Podešavanje Chrome kioska](windows/README.md). Ograničenja u JavaScript-u ne garantuju zaključavanje operativnog sistema.
 

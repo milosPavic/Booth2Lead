@@ -11,3 +11,4 @@
 /code/devp/*.local.*
 /test/data/
 /test/__pycache__/
+/windows/build/

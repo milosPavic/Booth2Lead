@@ -18,5 +18,12 @@ for value in [0,1,119,60]:
  s=admin('save',s)
  data=[api('kiosk&show='+slug,d=d) for d in screens]
  assert data[0]==data[1] and data[0]['attract']['promptAfter']==value
+s['attract'].update(mode='video',mediaId=next(m['id'] for m in s['media'] if m['type']=='video'),sound='yes')
+api('save',s,admin=True,expected=400)
+for sound in [True,False]:
+ s['attract']['sound']=sound
+ s=admin('save',s)
+ assert all(api('kiosk&show='+slug,d=d)['attract']['sound']==sound for d in screens)
+print('PASS attract audio enabled and disabled on both displays')
 print('PASS optional and invalid settings, saved prompt and identical catalogs on two displays')
 print(URL+'?show='+slug+'&page=attract')

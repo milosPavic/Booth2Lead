@@ -1,0 +1,19 @@
+.studioCheck { margin-bottom: 12px }
+.studioCheck label.field { display: block; margin-bottom: 7px }
+.checkRow { display: grid; grid-template-columns: minmax(120px,168px) 40px minmax(100px,1fr); gap: 9px; align-items: center }
+.checkRow img { display: block; border: 1px solid var(--border); border-radius: 9px; max-width: 100%; object-fit: contain; background: #f6f7fa }
+.checkRow img:not([src]) { visibility: hidden }
+.checkRow button { border: 1px solid #fb986b; border-radius: 9px; color: #b53808; display: grid; place-items: center; height: 46px }
+.checkRow button:hover { background: #fff2e9 }
+.checkRow button:disabled { opacity: .5 }
+#securityAnswer:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--peach) }
+#securityAnswer { border: 1px solid #d8dbe0; border-radius: 9px; min-width: 0; width: 100%; height: 47px; outline: none; padding: 0 11px; margin: 0; text-transform: uppercase; letter-spacing: .14em; font-size: 16px }
+#securityAnswer::placeholder { text-transform: none; letter-spacing: normal; font-size: 14px }
+@media(min-width: 460px) and (max-height: 850px) {
+  .ownerNames { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+}
+@media(max-width: 420px) {
+  .checkRow { grid-template-columns: minmax(0,1fr) 44px }
+  .checkRow img { width: 100% }
+  #securityAnswer { grid-column: 1/-1 }
+}

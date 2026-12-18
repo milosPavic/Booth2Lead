@@ -48,9 +48,11 @@ async function api(url, opt = {}) {
   } catch {
     throw new Error('Local server unavailable. Check the launcher.');
   }
+  if (res.status === 401 && typeof studioUser !== 'undefined' && studioUser) location.replace('./studio.php');
   if (!res.ok || data.error)
     throw Object.assign(new Error(data.error || 'Request failed'), {
       blocked: !!data.blocked,
+      captchaRequired: !!data.captchaRequired,
       status: res.status,
     });
   return data;

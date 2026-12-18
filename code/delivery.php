@@ -4,10 +4,6 @@ if (!isset($db)) {
     http_response_code(404);
     exit;
 }
-$db->exec("CREATE TABLE IF NOT EXISTS deliveries(
- visit TEXT PRIMARY KEY, slug TEXT NOT NULL, token TEXT UNIQUE, expires INTEGER,
- max_downloads INTEGER, snapshot TEXT, state TEXT NOT NULL, staff_state TEXT NOT NULL, created INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS download_counts(token TEXT NOT NULL, item INTEGER NOT NULL, uses INTEGER NOT NULL, PRIMARY KEY(token,item))");
 function publicAddress(): string
 {
     $url = rtrim((string)getenv('B2L_PUBLIC_URL'), '/');
@@ -105,7 +101,7 @@ function createDelivery(array $s, array $v, bool $renew = false): array
         run("UPDATE deliveries SET token=?,expires=?,max_downloads=?,snapshot=?,state=? WHERE visit=? AND slug=? AND state!='sending'", $params);
     } else {
         run(
-            'INSERT OR IGNORE INTO deliveries (token,expires,max_downloads,snapshot,state,visit,slug,staff_state,created) VALUES (?,?,?,?,?,?,?,?,?)',
+            'INSERT IGNORE INTO deliveries (token,expires,max_downloads,snapshot,state,visit,slug,staff_state,created) VALUES (?,?,?,?,?,?,?,?,?)',
             [...$params,empty($d['staffEmail']) ? 'off' : 'pending',time()]
         );
     }

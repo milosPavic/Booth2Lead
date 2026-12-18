@@ -1,7 +1,6 @@
 'use strict';
 let device = null,
-  key = '',
-  pendingInstall = null;
+  key = '';
 let syncing = false,
   pending = { leads: 0, analytics: 0, surveys: 0 },
   online = true,

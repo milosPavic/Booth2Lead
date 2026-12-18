@@ -1,0 +1,93 @@
+/* Online studio only. The kiosk does not load account UI or cookies as credentials. */
+.studioAuth { display: grid; min-height: 100dvh; grid-template-columns: minmax(440px, 46%) 1fr; background: white }
+.authPanel { display: flex; flex-direction: column; align-items: center; padding: clamp(24px, 4vw, 64px) }
+.authBrand, .kioskEntry, .workspaceNav, .workspaceTitle, .workspaceTools, .tileSync, .tileActions, .tileMetrics { display: flex; align-items: center }
+.authPanel > * { width: min(100%, 410px) }
+.authBrand { gap: 12px }
+.authBrand .logo { height: auto; padding: 0 }
+.testFlag { display: inline-block; background: #fff0e7; padding: 5px 8px; color: #9b3709; font-weight: 700; border-radius: 6px }
+#studioAccess { margin: auto; padding: 42px 0 }
+#studioAccess h1 { font-size: clamp(30px, 2.65vw, 43px); letter-spacing: -.055em; line-height: 1.08 }
+#studioAccess > p:first-of-type { margin: 14px 0 28px; max-width: 385px; color: #5c6372; line-height: 1.55; font-size: 15px }
+#studioAccess .field { margin: 0 0 17px; font-size: 14px }
+#studioAccess .field input { width: 100%; min-height: 48px; font-size: 15px; border-radius: 10px }
+#studioAccess .passwordRow { width: 100%; position: relative; display: block }
+#studioAccess .passwordRow input { padding-right: 52px; margin: 0 }
+#showPassword { display: grid; place-items: center; position: absolute; top: 0; right: 0; bottom: 0; width: 47px; color: #6c7480 }
+#studioAccess p.error { color: #b53115; margin: 10px 0 }
+#studioAccess .error:empty { display: none }
+#studioAccess .btn.primary { width: 100%; margin-top: 7px; min-height: 49px; font-size: 15px }
+.accessSwitch { margin-top: 22px; text-align: center; color: #666c78 }
+.accessSwitch button { color: #c23f0e; font-weight: 620; padding: 5px }
+.kioskEntry { justify-content: flex-start; color: #5e6470; gap: 8px; font-weight: 530; font-size: 13px; text-decoration: none }
+.kioskEntry:hover { color: #b7370b }
+.authArt { margin: 18px 18px 18px 0; border-radius: 26px; background: linear-gradient(145deg,#fff4e9,#ffe1cd 64%,#ffd6bb); display: grid; place-items: center; overflow: hidden }
+.authArt img { width: 100%; max-height: 87vh; object-fit: contain }
+.workspace { min-height: 100dvh; background: #f8f8f9 }
+.workspaceNav { padding: 16px clamp(20px,5vw,84px); gap: 24px; background: white; border-bottom: 1px solid var(--border) }
+.accountName { text-align: right; margin-left: auto; min-width: 0; overflow-wrap: anywhere }
+.accountName small { margin-top: 4px }
+.workspaceMain { width: min(1250px,90%); margin: auto; padding: clamp(28px,4vw,64px) 0 }
+.workspaceTitle { justify-content: space-between; gap: 12px; margin-bottom: 26px }
+.workspaceTitle p { margin-top: 4px; font-size: 15px; overflow-wrap: anywhere }
+.workspaceTitle .btn { min-height: 44px }
+.workspaceTools { gap: 16px; margin-bottom: 22px }
+.workspaceTools .search { width: min(365px,80%); background: white }
+#showCount { color: #636a79; font-size: 13px }
+#showCards { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill,minmax(min(340px,100%),1fr)) }
+.workspaceTile { min-width: 0; display: flex; flex-direction: column; background: white; border: 1px solid var(--border); border-radius: 17px; overflow: hidden; box-shadow: 0 3px 8px #192d4510 }
+.showVisual { display: grid; place-items: center; position: relative; width: 100%; aspect-ratio: 2.45; background: #ffe9db; color: var(--accent) }
+.showVisual img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover }
+.showDetails { display: flex; flex-direction: column; padding: 20px; flex: 1; overflow-wrap: anywhere }
+.showDetails h2 { margin: 7px 0 auto; font-size: 22px }
+.tileMetrics { display: grid; grid-template-columns: repeat(3,1fr); padding: 16px 0; margin-top: 17px; border-block: 1px solid var(--border) }
+.tileMetrics strong { font-size: 19px; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.tileMetrics small { margin-top: 4px }
+.tileSync { margin: 15px 0 20px; color: #525864; font-size: 13px; gap: 7px }
+.tileActions { gap: 8px }
+.tileActions .btn:not(.ib) { flex: 1; padding-inline: 8px }
+.tileActions .btn { min-height: 41px }
+.tileActions .btn.ib { border: 1px solid; min-width: 41px }
+.workspace .btn:is(.outline,.ib) { color: #b63706; border-color: #f58b57; background: #fff }
+.workspace .btn:is(.outline,.ib):hover { background: #fff3eb }
+.firstShow { grid-column: 1/-1; border: 1px solid var(--border); border-radius: 20px; background: #fff; padding: 28px 22px 48px; text-align: center }
+.firstShow img { width: min(100%,265px) }
+.firstShow p { margin: 10px auto 20px }
+.copyInfo { margin-bottom: 18px }
+@media(max-width: 850px) {
+  .studioAuth { display: flex; justify-content: center }
+  .authPanel { width: 100% }
+  .authArt { display: none }
+  #studioAccess { padding: 28px 0 }
+}
+@media(max-height: 825px) {
+  .authPanel { padding-block: 24px }
+  #studioAccess { padding: 20px 0 }
+  #studioAccess h1 { font-size: 31px }
+  #studioAccess > p:first-of-type { margin: 10px 0 18px }
+  #studioAccess .field { margin-bottom: 12px }
+  .accessSwitch { margin-top: 12px }
+}
+@media(max-height: 735px) {
+  .authPanel { padding-block: 16px }
+  #studioAccess { padding: 14px 0 }
+  #studioAccess .field { margin-bottom: 10px }
+}
+@media(max-width: 540px) {
+  .workspaceNav { gap: 11px; flex-wrap: wrap }
+  .workspaceNav .accountName { order: 3; text-align: left; flex-basis: 100% }
+  .workspaceNav > button { margin-left: auto }
+  .workspaceTitle h1 { font-size: 27px }
+  .workspaceTitle .btn { padding-inline: 10px }
+  .showDetails { padding: 16px }
+  .tileActions { flex-wrap: wrap }
+  .workspaceTools .search { min-width: 0 }
+}
+
+
+a.authBrand { text-decoration: none; color: inherit }
+.siteMessage { overflow-wrap: anywhere; margin-bottom: 25px; padding-bottom: 21px; border-bottom: 1px solid var(--border) }
+.siteMessage p { margin: 14px 0; white-space: pre-wrap; color: inherit }
+.siteMessage h3 { margin: 7px 0 }
+#inquiries a { color: #bc3709 }
+@media(max-width:720px) { .workspaceNav { flex-wrap: wrap; gap: 10px } .workspaceNav .accountName { flex: 1 1 110px } }
