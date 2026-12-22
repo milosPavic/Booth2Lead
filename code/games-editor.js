@@ -119,6 +119,7 @@ function pickMediaImages(title, photos, initial, apply, single = false) {
 const scoringHelp = {
   puzzle: 'Finish in 2 minutes for 100 points. Twice the time earns 50 points. Minimum 10.',
   match: 'Earn up to 100 points for accuracy. Two cards count as one move. Points = 100 × pairs ÷ moves.',
+  wheel: 'Ten equally likely results from 10 to 100 points. Points accumulate during this visit. Use low-value giveaways only.',
   twentyOne: 'Earn 100 points for a perfect round. Only wins count. Finish every hand to save the score.',
 };
 function prizeRow({ score, name }) {

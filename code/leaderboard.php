@@ -6,7 +6,7 @@ function leaderboardGames(array $show): array
 {
     if (empty($show['modules']['leaderboard']) || !($show['games']['enabled'] ?? true) ||
         (!empty($show['survey']['enabled']) && ($show['survey']['placement'] ?? '') === 'only')) return [];
-    return array_values(array_filter(['puzzle','match','twentyOne'], fn($id) => !empty($show['games'][$id])));
+    return array_values(array_filter(['puzzle','match','twentyOne','wheel'], fn($id) => !empty($show['games'][$id])));
 }
 
 function receiveScore(array $show, int $station, array $data): never

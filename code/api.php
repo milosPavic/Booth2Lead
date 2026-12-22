@@ -422,7 +422,7 @@ if ($action === 'save') {
         $images = array_column(array_filter($data['media'], fn ($m) => $m['type'] === 'image'), 'id');
         if (!is_array($games) || !is_bool($games['enabled'] ?? true) || !in_array($games['pairs'] ?? 12, [8,10,12,15,18], true) ||
             !is_bool($games['puzzle'] ?? null) || !is_bool($games['match'] ?? null) ||
-            !is_bool($games['twentyOne'] ?? false)) {
+            !is_bool($games['twentyOne'] ?? false) || !is_bool($games['wheel'] ?? false)) {
             fail('Check the game settings.');
         }
         checkPrizes($games);
@@ -432,10 +432,12 @@ if ($action === 'save') {
         }
         if (array_key_exists('sources', $games)) {
             $sources = $games['sources'];
-            if (!is_array($sources) || count($sources) !== 3) {
+            $gamesList = ['puzzle','match','twentyOne'];
+            if (isset($sources['wheel']) || !empty($games['wheel'])) $gamesList[]='wheel';
+            if (!is_array($sources) || count($sources) !== count($gamesList)) {
                 fail('Choose a source for each game.');
             }
-            foreach (['puzzle','match','twentyOne'] as $game) {
+            foreach ($gamesList as $game) {
                 $source = $sources[$game] ?? null;
                 if (!is_array($source) || !in_array($source['mode'] ?? null, ['random','choose'], true)) {
                     fail('Choose a valid image source.');

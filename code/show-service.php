@@ -219,11 +219,11 @@ function publicCatalog(array $s, bool $forDisplay = true): array
     $gameImages = [];
     if ($forDisplay && isset($s['games'])) {
         $used = [];
-        foreach (['puzzle','match','twentyOne'] as $id) {
+        foreach (['puzzle','match','twentyOne','wheel'] as $id) {
             if (empty($s['games'][$id])) continue;
             $source = $s['games']['sources'][$id] ?? null;
             $ids = $source ? ($source['mode'] === 'choose' ? $source['items'] : [])
-                : ($id === 'twentyOne' ? [] : ($s['games']['items'] ?? []));
+                : (in_array($id,['twentyOne','wheel'],true) ? [] : ($s['games']['items'] ?? []));
             foreach ($ids as $mediaId) $used[$mediaId] = true;
         }
         foreach ($s['media'] as $m) {

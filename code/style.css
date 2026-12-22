@@ -5785,3 +5785,24 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
 .leadFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 14px; }
 .leadFields .field, .leadFields input { min-width:0; width:100%; }
 @media(max-width:520px) { .leadFields { grid-template-columns:1fr; } }
+/* Spin Wheel. The pointer stays fixed to the board as the face rotates. */
+.kiosk .wheelRound { position:fixed; inset:0; z-index:6; display:flex; flex-direction:column;
+  max-width:none; background:var(--background); overflow:hidden; }
+.spinBoard { flex:1; min-height:0; position:relative; display:grid; place-items:center; isolation:isolate;
+  container-type:size; overflow:hidden; border-radius:18px; background:#12243c; margin-bottom:20px; }
+.spinBoard > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.28; z-index:-1; }
+.spinDevice { width:87cqmin; aspect-ratio:1; position:relative; display:grid; place-items:center; }
+.spinDevice:after { content:''; position:absolute; top:-4%; border-inline:4cqmin solid transparent;
+  border-top:10cqmin solid #fff; filter:drop-shadow(0 3px 3px #0007); }
+.spinFace,.wheelPreview { background:repeating-conic-gradient(from -18deg,#f5f0e7 0deg 36deg,#163552 36deg 72deg);
+  border-radius:50%; border:1cqmin solid white; box-shadow:0 0 0 1cqmin #163552,0 1cqmin 5cqmin #0007; }
+.spinFace { position:absolute; inset:0; transition:transform 3.1s cubic-bezier(.14,.68,.1,1); }
+.spinFace b { position:absolute; inset:0; text-align:center; color:#163552; font-size:5cqmin; padding-top:7%; }
+.spinFace b:nth-child(even){ color:white; }
+.spinButton { position:relative; display:grid; place-items:center; text-align:center; border:1cqmin solid white; border-radius:50%; width:29%; aspect-ratio:1;
+  font-family:inherit; font-size:5cqmin; font-weight:700; color:var(--buttonInk); background:var(--button);
+  box-shadow:0 1cqmin 4cqmin #0005; cursor:pointer; padding:0; }
+.spinButton:disabled { opacity:1; }
+.wheelPreview { position:absolute; height:74%; aspect-ratio:1; left:50%; top:50%; transform:translate(-50%,-50%);
+  border:5px solid white; box-shadow:0 4px 12px #0005; }
+.wheelPreview:before { content:''; position:absolute; inset:34%; border-radius:50%; background:var(--button); border:4px solid white; }

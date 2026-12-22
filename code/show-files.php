@@ -444,7 +444,7 @@ function receiveAnalytics(string $slug, string $uuid, int $station, array $data)
     // Only catalog, game and timing fields belong in anonymous records.
     $context = ['productId','productName','collectionId','collectionName'];
     foreach (['views'=>[...$context,'id','title','at','seconds'], 'productViews'=>[...$context,'at'],
-        'requestSources'=>$context, 'games'=>['game','complete','points','pairs','moves','seconds','hands','wins','ties']] as $field=>$keys) {
+        'requestSources'=>$context, 'games'=>['game','complete','points','pairs','moves','seconds','hands','wins','ties','segment']] as $field=>$keys) {
         $row[$field] = [];
         $allowed = array_flip($keys);
         foreach ((array)($data[$field] ?? []) as $item) {

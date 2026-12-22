@@ -58,11 +58,19 @@ const activities = [
     help: 'Play against the dealer. A photo sets the table background. No bets.',
     min: 0,
   },
+  {
+    id: 'wheel',
+    title: 'Spin Wheel',
+    icon: 'sparkles',
+    description: 'Spin for up to 100 points.',
+    help: 'Each spin earns points. Choose a background photo or use your brand colors.',
+    min: 0,
+  },
 ];
 function sourceForGame(cfg, id) {
   if (cfg.sources?.[id]) return cfg.sources[id];
   // Older shows used a shared selection. Keep it independent for each game now.
-  if (id !== 'twentyOne' && cfg.items?.length) return { mode: 'choose', items: cfg.items.slice() };
+  if (id !== 'twentyOne' && id !== 'wheel' && cfg.items?.length) return { mode: 'choose', items: cfg.items.slice() };
   return { mode: 'random', items: [] };
 }
 function gamesEnabled(cfg) {
@@ -96,7 +104,9 @@ function gameOptions(s, items) {
   return { cards, pairs: cfg.pairs || 12 };
 }
 // Every completed round earns up to 100 points. Only this visit counts.
+const wheelPoints = [100,30,60,10,80,40,90,20,70,50];
 function roundPoints(game, result) {
+  if (game === 'wheel') return wheelPoints[result.segment];
   if (game === 'puzzle') return Math.max(10, Math.min(100, Math.floor(12000 / result.seconds)));
   if (game === 'match') return Math.round((100 * result.pairs) / result.moves);
   return Math.round((100 * result.wins) / result.hands);
@@ -190,7 +200,7 @@ function finishGame(ctx, log, result, detail, outcome = 'win') {
   if (show.modules.analytics) record();
   const standing = gameStanding(game);
   const prize = standing.claim?.level || standing.earned;
-  const title = { win: 'You won!', tie: "It’s a tie!", loss: 'Dealer won' }[outcome];
+  const title = game === 'wheel' ? 'Spin complete!' : { win: 'You won!', tie: "It’s a tie!", loss: 'Dealer won' }[outcome];
   const stage = ctx.node.querySelector('.playing');
   // Preserve the board's layout and final clock while the result is open.
   stage.querySelectorAll('.gameHead button').forEach((b) => b.remove());
@@ -240,7 +250,7 @@ function openPrize(game) {
     try {
       if (!preview) await queuePrize({
         id, game, version: show.version, visit: visit.id,
-        results: rounds.map((r) => r.seconds ?? r.moves ?? r.wins),
+        results: rounds.map((r) => r.seconds ?? r.moves ?? r.wins ?? r.segment),
       });
       visit.claims[game] = { id, level, score: total };
       if (visit !== prizeVisit) return;
@@ -266,7 +276,7 @@ function gamesMenu({ cards }) {
     const is21 = id === 'twentyOne';
     const hint = is21 ? `Win as many of ${gameConfig().hands || 5} hands as you can.` : description;
     const photo = cover ? `<img src="${esc(cover.src)}" alt="">` : '';
-    const preview = is21 ? '<span class="tablePreview" aria-hidden="true"><b>A♠</b><b>K♥</b></span>' : '';
+    const preview = id === 'wheel' ? '<span class="wheelPreview" aria-hidden="true"></span>' : is21 ? '<span class="tablePreview" aria-hidden="true"><b>A♠</b><b>K♥</b></span>' : '';
     return catalogCard({
       title, subtitle: hint, image: photo + preview, game: id, arrow: true, footer: gameSummary(id),
     });
@@ -289,6 +299,40 @@ function gameLogo() {
     ? `<img class="gameLogo" src="${esc(activeBrand().logo)}" alt="">`
     : esc(titleFor(show));
 }
+function startWheel(ctx, image, log) {
+  const labels = wheelPoints.map((points,i) =>
+    `<b style="transform:rotate(${i*36}deg)">${points}</b>`).join('');
+  const {stage,tick} = gameStage(ctx, 'wheel', 'wheelRound', `
+    <div class="spinBoard">
+      ${image ? `<img src="${esc(image.src)}" alt="">` : ''}
+      <div class="spinDevice">
+        <div class="spinFace" aria-hidden="true">${labels}</div>
+        <button type="button" class="spinButton">Spin</button>
+      </div>
+    </div>`);
+  const button = stage.querySelector('.spinButton');
+  const face = stage.querySelector('.spinFace');
+  button.onclick = () => {
+    if (button.disabled || ctx.signal.aborted) return;
+    button.disabled = true;
+    stage.querySelector('[data-game]').disabled = true;
+    let n;
+    do { n = crypto.getRandomValues(new Uint8Array(1))[0]; } while (n >= 250);
+    const segment = n % 10;
+    const delay = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 3100;
+    face.style.transitionDuration = delay + 'ms';
+    face.style.transform = `rotate(${1800 - segment * 36}deg)`;
+    button.textContent = '…';
+    ctx.timer = setTimeout(() => {
+      if (ctx.signal.aborted || !button.isConnected) return;
+      button.textContent = wheelPoints[segment];
+      tick();
+      clearInterval(ctx.clock);
+      showProgress(stage, '1 spin', wheelPoints[segment]);
+      ctx.timer = setTimeout(() => finishGame(ctx, log, { segment }, '1 spin'), 650);
+    }, delay);
+  };
+}
 function playRound(ctx, game) {
   const { node, signal } = ctx;
   const games = availableItems().games;
@@ -310,6 +354,7 @@ function playRound(ctx, game) {
     if (show.modules.analytics) record();
   }
   if (game === 'puzzle') return startJigsaw(ctx, shuffle(images)[0], log);
+  if (game === 'wheel') return startWheel(ctx, shuffle(images)[0], log);
   if (game === 'twentyOne') return start21(ctx, shuffle(images)[0], log);
   const pool = gameDeck(images, pairs);
   const moveLabel = () => moves + (moves === 1 ? ' move' : ' moves');
