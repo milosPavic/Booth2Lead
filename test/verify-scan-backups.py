@@ -59,7 +59,10 @@ with sync_playwright() as engine:
     assert admin('scan-archive',dict(slug=slug))==[[row['id'],1,row['start'],scan]]
     visits=admin('visits&show='+slug)
     assert [v['id'] for v in visits if v['kind']=='contact']==[row['id']]
-    assert all(scan not in json.dumps(v) for v in visits if v['kind']=='analytics')
+    profile=next(v for v in visits if v['kind']=='contact')
+    assert profile['mmUser']['i_agree'] and profile['contactSource']=='Badge'
+    assert profile['agreement']['text'].startswith('I agree') and profile['agreement']['at']
+    assert all(scan not in json.dumps(v) and 'mmUser' not in v and 'agreement' not in v for v in visits if v['kind']=='analytics')
     assert not errors,errors
     print('PASS offline reload, lost reply, retry, protected server archive, one local copy and one lead')
     browser.close()

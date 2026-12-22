@@ -234,7 +234,9 @@ with sync_playwright() as engine:
         agreed=next(r for r in rows if r['I agree']=='Yes' and 'follow-up' in r['I agree text'])
         assert agreed['I agree at (UTC)'].endswith('Z') and row['I agree']=='No'
         assert list(row)==columns and row['First name']=='Kai' and row['Company']=='Sample' and row['Phone']=='123'
-    print('PASS identical mmUser schema and CSV columns with email only or full profile')
+    expect(editor.get_by_role('columnheader',name='I agree',exact=True)).to_be_visible()
+    expect(editor.get_by_role('cell',name='Mixed',exact=True)).to_be_visible()
+    print('PASS identical mmUser schema, independent I agree per visit and mixed consent for repeat visitors')
     configure(checkinProfile=False,checkinName=False)
     v=configure(checkin=False,basket=False)
     refresh(page,v)
@@ -274,6 +276,7 @@ with sync_playwright() as engine:
             phone_request(screen,host,True)
             result=uploaded(screen,visit)
             assert not result['consent'] and not result['tracking'] and result['delivery']['active']
+            assert result['contactSource']=='Phone' and set(result['mmUser'])==expected_keys
             print('PASS phone entry and basket handoff, real one-time code and delivery')
         finally:
             php.terminate()

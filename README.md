@@ -266,3 +266,9 @@ Fotografije za primer su sa Unsplash-a. Izvori su u `code/assets/credits.txt`. U
 ### Rezervne kopije skenova
 
 Posle odobrenja posetioca kiosk trajno stavlja sken u lokalni red pre ulaza. Server čuva zaštićenu kopiju u `live/scans/<uuid-posete>.json` pre poziva dobavljaču. Ista poseta ne može zameniti original drugim skenom. Tek po potvrdi istog UUID-a kiosk u jednoj IndexedDB transakciji čuva šifrovanu kopiju i uklanja poruku iz reda. Osoblje može izvesti kopije preko statusa sinhronizacije uz kod sajma, a vlasnik preko Leads. Izvoz sadrži privatne podatke. Brisanje sajma na uređaju briše i njegov lokalni arhiv. Čuvati `B2L_BADGE_KEY` odvojeno od podataka i uključiti ga u postupak oporavka. Pre produkcije dogovoriti rok čuvanja i brisanja. Bez ključa server ne potvrđuje sken.
+
+### Leads i saglasnost
+
+Svaka poseta ima svoj red u CSV izvozu, uključujući ponovljeni dolazak sa istom adresom. Broj i redosled kolona su isti za prijavu samo emailom, unos preko telefona i registraciju sa bedža. Ručni unos ima prednost nad podacima iz registracije. Opciona dodatna polja za posetioce uključuju se u Visitor check-in.
+
+Kolona **I agree** beleži potvrdu prikazanog teksta. **Yes** označava potvrdu, **No** obuhvata i obrasce bez kućice, a **Unknown** označava raniji zapis bez podatka o izvoru potvrde. **Mixed** u tabeli Leads označava različite odgovore pri ponovljenim posetama. Details prikazuje svaku posetu, a CSV ima zasebne kolone za tekst i vreme. **Linked analytics** ostaje nezavisna opcija.

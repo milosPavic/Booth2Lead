@@ -421,14 +421,18 @@ function contactGroups(rows) {
   }
   return [...groups.values()];
 }
+function agreementLabel(v) {
+  return v.mmUser?.i_agree ? 'Yes' : v.consent ? 'Unknown' : 'No';
+}
 function leadTable(rows) {
-  return `<div class="table"><table><thead><tr><th>Contact</th><th>Visits</th><th>Displays</th><th>Last activity</th><th>Requests</th><th></th></tr></thead><tbody>${contactGroups(
+  return `<div class="table"><table><thead><tr><th>Contact</th><th>I agree</th><th>Visits</th><th>Displays</th><th>Last activity</th><th>Requests</th><th></th></tr></thead><tbody>${contactGroups(
     rows,
   )
     .map((group) => {
       const v = group[0],
-        name = group.find((x) => x.name)?.name;
-      return `<tr><td><b>${esc(name || v.email || v.badge)}</b><small>${esc(name ? v.email || v.badge : v.email ? v.badge : '')}</small>${badgeLabel(v)}</td><td>${group.length}</td><td>${[...new Set(group.map((x) => station(x.station)))].join(', ')}</td><td>${when(v)}</td><td>${group.reduce((n, x) => n + x.requested.length, 0)}</td><td>${btn('detail:' + v.id, 'Details', '', 'outline')}</td></tr>`;
+        name = group.find((x) => x.name)?.name,
+        agreements = new Set(group.map(agreementLabel));
+      return `<tr><td><b>${esc(name || v.email || v.badge)}</b><small>${esc(name ? v.email || v.badge : v.email ? v.badge : '')}</small>${badgeLabel(v)}</td><td>${agreements.size > 1 ? 'Mixed' : agreementLabel(v)}</td><td>${group.length}</td><td>${[...new Set(group.map((x) => station(x.station)))].join(', ')}</td><td>${when(v)}</td><td>${group.reduce((n, x) => n + x.requested.length, 0)}</td><td>${btn('detail:' + v.id, 'Details', '', 'outline')}</td></tr>`;
     })
     .join('')}</tbody></table></div>`;
 }
@@ -557,50 +561,53 @@ function exportCSV() {
       'Is user', 'Redeemed', 'Gift', 'Date', 'Time', 'Zone', 'Unix',
       'I agree', 'I agree text', 'I agree at (UTC)',
     ],
-    ...leads().map((v) => [
-      show.title,
-      show.slug,
-      v.booth ?? show.booth,
-      station(v.station),
-      v.id,
-      new Date(v.start || v.ts).toISOString(),
-      new Date(v.ts).toISOString(),
-      v.name,
-      v.email,
-      v.badge,
-      v.views.map((x) => x.title).join(' | '),
-      v.views.reduce((n, x) => n + x.seconds, 0),
-      v.requested.map((x) => x.title).join(' | '),
-      v.consent,
-      v.tracking,
-      v.views.map((x) => x.collectionName || '').join(' | '),
-      v.requested.map((x) => x.collectionName || '').join(' | '),
-      (v.productViews || []).map((x) => x.productName).join(' | '),
-      v.views.map((x) => x.productName || '').join(' | '),
-      v.requested.map((x) => x.productName || '').join(' | '),
-      providerTitle(v.badgeInfo?.provider),
-      v.badgeInfo?.state,
-      ...[
-        'leadId',
-        'company',
-        'title',
-        'phone',
-        'address',
-        'city',
-        'state',
-        'postal',
-        'country',
-        'email',
-      ].map((k) => leadProfile(v)[k]),
-      v.cardSignup ? 'Yes' : '',
-      v.formStage,
-      v.formVersion,
-      v.consentSource,
-      v.mmUser.first, v.mmUser.last, v.mmUser.address_2, v.contactSource,
-      ...['is_user','is_redeem','gift','date','time','zone','unix'].map(k => v.mmUser[k]),
-      v.mmUser.i_agree ? 'Yes' : v.consent ? 'Unknown' : 'No', v.agreement?.text,
-      v.agreement?.at ? new Date(v.agreement.at).toISOString() : '',
-    ]),
+    ...leads().map((v) => {
+      const profile = leadProfile(v);
+      return [
+        show.title,
+        show.slug,
+        v.booth ?? show.booth,
+        station(v.station),
+        v.id,
+        new Date(v.start || v.ts).toISOString(),
+        new Date(v.ts).toISOString(),
+        v.name,
+        v.email,
+        v.badge,
+        v.views.map((x) => x.title).join(' | '),
+        v.views.reduce((n, x) => n + x.seconds, 0),
+        v.requested.map((x) => x.title).join(' | '),
+        v.consent,
+        v.tracking,
+        v.views.map((x) => x.collectionName || '').join(' | '),
+        v.requested.map((x) => x.collectionName || '').join(' | '),
+        (v.productViews || []).map((x) => x.productName).join(' | '),
+        v.views.map((x) => x.productName || '').join(' | '),
+        v.requested.map((x) => x.productName || '').join(' | '),
+        providerTitle(v.badgeInfo?.provider),
+        v.badgeInfo?.state,
+        ...[
+          'leadId',
+          'company',
+          'title',
+          'phone',
+          'address',
+          'city',
+          'state',
+          'postal',
+          'country',
+          'email',
+        ].map((k) => profile[k]),
+        v.cardSignup ? 'Yes' : '',
+        v.formStage,
+        v.formVersion,
+        v.consentSource,
+        v.mmUser.first, v.mmUser.last, v.mmUser.address_2, v.contactSource,
+        ...['is_user','is_redeem','gift','date','time','zone','unix'].map(k => v.mmUser[k]),
+        agreementLabel(v), v.agreement?.text,
+        v.agreement?.at ? new Date(v.agreement.at).toISOString() : '',
+      ];
+    }),
   ];
   downloadRows(rows, show.slug + '-leads.csv');
 }
@@ -629,11 +636,11 @@ function details(v) {
   const group = contactGroups(leads()).find((g) => g.includes(v)) || [v];
   const history =
     group.length > 1
-      ? `<h4>Visit history · ${group.length}</h4><div class="visitHistory">${group.map((x) => btn('detail:' + x.id, when({ ts: x.start || x.ts }) + ' · Display ' + station(x.station), '', x === v ? 'dark' : 'outline')).join('')}</div>`
+      ? `<h4>Visit history · ${group.length}</h4><div class="visitHistory">${group.map((x) => btn('detail:' + x.id, when({ ts: x.start || x.ts }) + ' · Display ' + station(x.station) + ' · I agree ' + agreementLabel(x), '', x === v ? 'dark' : 'outline')).join('')}</div>`
       : '';
   dialog(
     'Lead details',
-    `<div class="pad detail"><h3>${esc(v.name || 'Visitor')}</h3><p>${esc(v.email)} ${v.badge ? ' · Badge ' + esc(v.badge) : ''}</p>${history}${badgePanel(v)}<p><strong>I agree</strong> ${v.mmUser.i_agree ? 'Yes' : v.consent ? 'Unknown' : 'No'}${v.agreement?.at ? ' · ' + when({ts:v.agreement.at}) : ''}</p>${v.agreement?.text ? `<small>${esc(v.agreement.text)}</small>` : ''}<small>Display ${station(v.station)} · ${when({ ts: v.start || v.ts })}</small><h4>Materials requested</h4>${v.requested.map((x) => `<p>${esc(x.title)}${x.kind === 'product' ? ' · Product' : x.productName || x.collectionName ? ' · ' + esc(x.productName || x.collectionName) : ''}</p>`).join('') || 'None'}${deliveryPanel(v)}${v.productViews?.length ? `<h4>Products viewed</h4>${v.productViews.map((x) => `<p>${esc(x.productName)}</p>`).join('')}` : ''}<h4>Activity</h4>${!v.tracking ? 'No linked analytics consent for this visit.' : v.views.map((x) => `<p>${esc(x.title)}${x.kind === 'product' ? ' · Product' : x.productName || x.collectionName ? ' · ' + esc(x.productName || x.collectionName) : ''} · ${time(x.seconds)} · ${new Date(x.at || v.ts).toLocaleTimeString('en-GB')}</p>`).join('') || 'No linked views'}<div class="foot">${btn('close', 'Done', '', 'dark')}</div></div>`,
+    `<div class="pad detail"><h3>${esc(v.name || 'Visitor')}</h3><p>${esc(v.email)} ${v.badge ? ' · Badge ' + esc(v.badge) : ''}</p>${history}${badgePanel(v)}<p><strong>I agree</strong> ${agreementLabel(v)}${v.agreement?.at ? ' · ' + when({ts:v.agreement.at}) : ''}</p>${v.agreement?.text ? `<small>${esc(v.agreement.text)}</small>` : ''}<small>Display ${station(v.station)} · ${when({ ts: v.start || v.ts })}</small><h4>Materials requested</h4>${v.requested.map((x) => `<p>${esc(x.title)}${x.kind === 'product' ? ' · Product' : x.productName || x.collectionName ? ' · ' + esc(x.productName || x.collectionName) : ''}</p>`).join('') || 'None'}${deliveryPanel(v)}${v.productViews?.length ? `<h4>Products viewed</h4>${v.productViews.map((x) => `<p>${esc(x.productName)}</p>`).join('')}` : ''}<h4>Activity</h4>${!v.tracking ? 'No linked analytics consent for this visit.' : v.views.map((x) => `<p>${esc(x.title)}${x.kind === 'product' ? ' · Product' : x.productName || x.collectionName ? ' · ' + esc(x.productName || x.collectionName) : ''} · ${time(x.seconds)} · ${new Date(x.at || v.ts).toLocaleTimeString('en-GB')}</p>`).join('') || 'No linked views'}<div class="foot">${btn('close', 'Done', '', 'dark')}</div></div>`,
   );
   if (v.consentSource === 'basket') {
     modal.querySelector('.detail h3').insertAdjacentHTML('afterend', '<p>Confirmed delivery of selected items only</p>');
