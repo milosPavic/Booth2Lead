@@ -73,7 +73,7 @@ assert entry['message']==req['message'] and entry['topic']=='Request a demo'
 admin('site-handle',dict(id=entry['id'],handled=True))
 assert admin('site-inbox')['items'][0]['handled_at']
 request(guest,'site-inbox',code=403,prefix='app/api.php?op=')
-for page in ['', 'about.php', 'plans.php', 'contact.php', 'studio.php','?show=milan-2027&page=library']:
+for page in ['', 'about.php', 'plans.php', 'contact.php', 'privacy.php', 'ordering.php', 'studio.php','?show=milan-2027&page=library']:
     html=request(guest,prefix=page)
     assert b'Open PWA' not in html and b'href="./app/' not in html
     assert (b'src="./app.js"' in html) == (page.startswith('?show') or page=='studio.php')

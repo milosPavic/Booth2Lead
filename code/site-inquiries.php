@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/pricing.php';
 
 // Only the original workspace owner can run the site inbox. A hosted installation
 // must additionally opt in by specifying that owner's exact login in the environment.
@@ -35,8 +36,9 @@ function receiveInquiry(string $action): never
 }
 function siteTopics(): array
 {
-    return ['demo'=>'Request a demo','event'=>'Event Pass','starter'=>'Starter','professional'=>'Professional',
-        'enterprise'=>'Enterprise','other'=>'General question'];
+    return ['demo'=>'Request a demo'] + array_map(static fn($p)=>$p['name'],priceBook()['plans']) +
+        array_map(static fn($p)=>$p['name'],priceBook()['addons']) +
+        ['support'=>'Technical support','privacy'=>'Data request','other'=>'General question'];
 }
 function siteInbox(string $action): never
 {

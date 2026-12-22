@@ -186,3 +186,12 @@ textarea{resize:vertical}
  .wrap{width:91%}.bar .testLabel{display:none}.picks{padding-left:7px}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.planGrid .price{margin-top:12px;font-size:clamp(16px,1.5vw,21px);color:#ab350c}
+.addons{margin:18px 0 22px}
+.addons div{display:flex;gap:16px;justify-content:space-between;border-bottom:1px solid var(--border);padding:14px 0}
+.addons dd{font-weight:650;white-space:nowrap}
+.infoPage{max-width:780px}
+.infoPage h1{font-size:clamp(40px,5vw,68px)}
+.infoPage h3{margin-top:36px}
+.infoPage p{margin:12px 0;line-height:1.7}
+.infoPage .button{margin-top:24px}

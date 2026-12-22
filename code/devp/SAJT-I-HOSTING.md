@@ -1,0 +1,7 @@
+# Priprema javnog sajta
+
+Cene se menjaju u `pricing.json`, u centima USD. Privatni fajl istog imena u BOOTH_PRIVATE_DIR ima prednost ako postoji. Sajt, upiti kupaca i veza Plans u editoru koriste isti izvor. `published: false` prikazuje predlog cena samo lokalno. Dok je cenovnik nacrt nema porudžbina. Ponude sa promenljivom cenom zahtevaju potvrdu. Kada se poveže naplata, sačuvati rezultat priceSnapshot uz narudžbinu pre slanja procesoru i proveriti plaćen iznos prema tom zapisu. Ne menjati postojeće licence retroaktivno.
+
+Za probu pripremiti odvojeno PHP okruženje, MariaDB i trajan privatni disk. Web root je samo `code/` uz zabranu `devp/`. Sakriti SQL konfiguraciju, ključeve i `shows/` izvan web root-a. Podesiti B2L_SITE_OWNER_EMAIL, B2L_SELLER_NAME i B2L_SELLER_DETAILS posle potvrde prodavca. Pre objave dopuniti informacije o prodavcu, postupak brisanja uključujući rezervne kopije, rokove i uslove prodaje. Objaviti tek posle provere.
+
+Posle izbora domena proveriti HTTPS do izvornog servera i pravila [Cloudflare proxy-ja](https://developers.cloudflare.com/learning-paths/prevent-ddos-attacks/baseline/proxy-dns-records/). Izuzeti iz deljenog keša API, editor, privatne medije, privremene linkove, QR obrasce i servisni radnik. Proveriti prvo preuzimanje, rad bez veze, nastavak prenosa, izvoz, opoziv uređaja i povratak iz kopije na probnom domenu. Ne koristiti privremeni disk [Workers okruženja](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/) za trajne fajlove.

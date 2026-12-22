@@ -10,6 +10,8 @@ header('Referrer-Policy: same-origin');
 $pages=[
     'home'=>['Trade show kiosk software & lead capture','Turn a touchscreen into a branded trade show kiosk. Show products, collect visitor requests offline and export leads after the event.'],
     'plans'=>['Plans for exhibitors','Compare options for a single trade show, a regular event schedule or a multi-brand program.'],
+    'privacy'=>['Privacy and visitor data','Understand what happens to an inquiry, a badge scan and an offline request.'],
+    'ordering'=>['Ordering and support','Prepare a quote, understand event requirements and get help with your booth.'],
     'about'=>['About Booth2Lead','How Booth2Lead connects the visitor experience at a trade show with the team that follows up.'],
     'contact'=>['Contact the team','Talk to the Booth2Lead team about your next trade show, badge integration or kiosk setup.'],
 ];
@@ -128,16 +130,36 @@ $selectedTopic=is_string($_GET['topic'] ?? null) && isset(siteTopics()[$_GET['to
   <div class="eyebrow">Plans</div><h1>How often do you <em>exhibit?</em></h1>
   <p class="intro">Start with your event schedule. Tell us how many screens you need for a tailored quote.</p>
   <div class="planGrid">
-  <?php foreach ([
-      'event'=>['Event Pass','For a single trade show.',['A branded kiosk','Product and media library','Contact capture and CSV export']],
-      'starter'=>['Starter','For a team running one booth at a time.',['Reusable show content','Offline visitor experience','Leads and activity reports']],
-      'professional'=>['Professional','For teams managing several events.',['Multiple displays','Interactive games and surveys','Custom fonts and branding']],
-      'enterprise'=>['Enterprise','For a custom rollout across brands.',['Event-specific requirements','Badge provider planning','Integration review']],
-    ] as $key=>[$name,$desc,$list]): ?>
-    <article><h3><?=$name?></h3><p><?=$desc?></p><ul><?php foreach($list as $item): ?><li><?=symbol('check',17)?><?=$item?></li><?php endforeach; ?></ul>
-    <a class="button plain" href="./contact.php?topic=<?=$key?>">Ask about pricing <?=symbol('arrow-right',17)?></a></article>
+  <?php foreach (priceBook()['plans'] as $key=>$plan): ?>
+    <article><h3><?=siteEscape($plan['name'])?></h3><strong class="price"><?=siteEscape(priceLabel($plan))?></strong>
+      <p><?=siteEscape($plan['description'])?></p><ul>
+      <li><?=symbol('check',17)?><?=isset($plan['screens']) ? ($plan['screens']===1?'1 screen':'Up to '.$plan['screens'].' screens') : 'Screen count by quote'?></li>
+      <?php foreach($plan['features'] as $item): ?><li><?=symbol('check',17)?><?=siteEscape($item)?></li><?php endforeach; ?></ul>
+    <a class="button plain" href="./contact.php?topic=<?=$key?>">Request a quote <?=symbol('arrow-right',17)?></a></article>
   <?php endforeach; ?></div>
-  <p class="note">These are suggested setups. We confirm features, screen counts and pricing with you before the event. Badge provider licenses may cost extra.</p>
+  <h3>Optional services</h3>
+  <dl class="addons"><?php foreach (priceBook()['addons'] as $extra): ?>
+    <div><dt><?=siteEscape($extra['name'])?></dt><dd><?=siteEscape(priceLabel($extra))?></dd></div>
+  <?php endforeach; ?></dl>
+  <p class="note"><?php if (!priceBook()['published'] && priceLabel($plan)!=='Request a quote'): ?>Local preview · Proposed prices in USD. <?php endif; ?>We confirm your screen count, features and final price before the event. Badge provider fees vary by show.</p>
+</section>
+<?php elseif ($section==='privacy' || $section==='ordering'): ?>
+<section class="wrap block infoPage">
+  <?php if ($section==='privacy'): ?>
+  <div class="eyebrow">Privacy</div><h1>Visitor data</h1>
+  <h3>At a booth</h3><p>The exhibitor chooses which forms to show. A visitor can request materials by email. If the exhibitor offers badge scanning, a confirmed scan may retrieve registration details from the event provider. The exhibitor can export contacts and requests.</p>
+  <h3>Activity and games</h3><p>When analytics are enabled, the display records activity separately. Choosing to link views adds viewing details to your contact. If you submit a leaderboard name, other visitors may see it alongside your score.</p>
+  <h3>While the display is offline</h3><p>The display saves pending requests locally and sends them once it reconnects. Badge scans can remain in a backup on the device and on the server after synchronization. Ask the exhibitor how long it keeps these records.</p>
+  <h3>Website inquiries</h3><p>We store your name, work email, optional company and message in our website inbox so the team can respond. For a data request, include the event and exhibitor. Please leave badge codes, passwords and contact lists out of your message.</p>
+  <a class="button primary" href="./contact.php?topic=privacy">Make a data request</a>
+  <?php else: ?>
+  <div class="eyebrow">Ordering and support</div><h1>Before the show</h1>
+  <?php if (getenv('B2L_SELLER_NAME')): ?><h3>Seller</h3><p><?=siteEscape(getenv('B2L_SELLER_NAME'))?><br><?=siteEscape((string)getenv('B2L_SELLER_DETAILS'))?></p><?php endif; ?>
+  <h3>Request a quote</h3><p>Tell us your dates, venue, number of displays and preferred modules. Include the registration provider if you plan to scan badges. Confirm the offer, license dates, payment and cancellation terms in writing before placing an order. A website inquiry creates no charge.</p>
+  <h3>Prepare the equipment</h3><p>Use an internet connection for setup and the initial download. Check the content and data sync status on each display. Test your videos, touch keyboard and scanner at the booth before visitors arrive. Live rankings and phone handoff require connectivity.</p>
+  <h3>Get help</h3><p>Send the event name, device number, show version and the time of the issue. Leave the show installed until your pending requests have synced. Never send access codes or visitor records through this form.</p>
+  <a class="button primary" href="./contact.php?topic=support">Contact support</a>
+  <?php endif; ?>
 </section>
 <?php elseif ($section==='about'): ?>
 <section class="wrap block about">
@@ -156,12 +178,12 @@ $selectedTopic=is_string($_GET['topic'] ?? null) && isset(siteTopics()[$_GET['to
     <a href="./#product" class="inline">Explore features <?=symbol('arrow-right',17)?></a>
   </div>
   <div class="formBox">
-    <form id="inquiry" method="post">
+    <form id="inquiry" method="post">\n      <a href="./privacy.php" class="inline">How we use your details</a>
       <h3><?=$selectedTopic==='demo'?'Request a demo':'Get in touch'?></h3>
       <div class="two"><label>Your name<input required autocomplete="name" name="name" maxlength="120"></label>
       <label>Work email<input required type="email" autocomplete="email" name="email" maxlength="254"></label></div>
       <div class="two"><label>Company (optional)<input name="company" autocomplete="organization" maxlength="180"></label>
-      <label>Topic<select name="topic"><?php foreach(siteTopics() as $key=>$name): ?><option value="<?=$key?>" <?=$selectedTopic===$key?'selected':''?>><?=$name?></option><?php endforeach; ?></select></label></div>
+      <label>Topic<select name="topic"><?php foreach(siteTopics() as $key=>$name): ?><option value="<?=$key?>" <?=$selectedTopic===$key?'selected':''?>><?=siteEscape($name)?></option><?php endforeach; ?></select></label></div>
       <label>Message<textarea rows="4" required name="message" maxlength="3000" placeholder="What are you planning?"></textarea></label>
       <p class="error" role="alert"></p>
       <div id="verify"></div>
@@ -180,6 +202,6 @@ $selectedTopic=is_string($_GET['topic'] ?? null) && isset(siteTopics()[$_GET['to
 </section><?php endif; ?>
 </main>
 <footer><div class="wrap"><div><?=logoMark()?><p>Trade show kiosks &amp; lead capture</p></div><nav aria-label="Footer">
-<a href="./plans.php">Plans</a><a href="./about.php">About</a><a href="./contact.php">Contact</a><a href="./studio.php">Exhibitor sign in</a>
+<a href="./plans.php">Plans</a><a href="./about.php">About</a><a href="./contact.php">Contact</a><a href="./privacy.php">Privacy</a><a href="./ordering.php">Ordering &amp; support</a><a href="./studio.php">Exhibitor sign in</a>
 </nav></div></footer>
 </body></html>

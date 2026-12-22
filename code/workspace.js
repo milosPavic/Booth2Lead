@@ -90,6 +90,7 @@ async function workspaceHome() {
     <div class="workspaceNav"><a class="authBrand" href="./" aria-label="Booth2Lead home">${logo()}${testMark()}</a>
       <div class="accountName"><strong>${esc(studioUser.name)}</strong><small>${esc(studioUser.company)}</small></div>
       ${studioUser.siteOperator ? btn('siteInbox','Website inquiries','inbox','outline') : ''}
+      <a class="btn outline" href="./plans.php" target="_blank" rel="noopener">Plans</a>
       ${btn('signout','Sign out','','outline')}</div>
     <section class="workspaceMain">
       <div class="workspaceTitle"><div><h1>Your shows</h1><p>${esc(studioUser.company)}</p></div>
