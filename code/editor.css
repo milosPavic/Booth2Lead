@@ -1417,6 +1417,14 @@ html[data-test] .shell aside .logo::after {
 .mapEditor { display:grid; grid-template-columns:minmax(250px,32%) minmax(0,1fr); gap:28px; padding:18px; }
 .mapEditor .field select { width:100%; min-width:0; max-width:100%; }
 .mapEditor .field { min-width:0; }
+.mapPath,#mapBranches,#mapBranches > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.mapPath { padding-block:12px; overflow-wrap:anywhere; }
+.mapPath [data-section-new] { margin-left:auto; }
+#mapBranches { margin-bottom:14px; }
+#mapBranches > div { gap:4px; }
+#mapBranches button { padding-inline:10px; min-height:40px; }
+#mapBranches [aria-pressed=true] { background:#ffede6; }
+.mapEditor .mapSectionPin { z-index:2; }
 .mapPreview { padding:24px; background:#f5f6f7; border-radius:16px; align-self:start; }
 .mapEditor .mapCanvas > img { cursor:crosshair; }
 #mapPins { max-height:32vh; overflow-y:auto; margin-top:12px; }

@@ -21,7 +21,7 @@
 
 ### Mape i skeniranje bedževa
 
-- [ ] Dodati nivoe mape za državu, oblast i lokaciju. Povezati ih sa kolekcijama. Uvećati deo mape ili otvoriti posebnu sliku. Razdvojiti privremenu grupu obližnjih tačaka od oblasti koju zadaje urednik.
+- [x] Dodati nivoe mape za državu, oblast i lokaciju. Povezati ih sa kolekcijama. Uvećati deo mape ili otvoriti posebnu sliku. Razdvojiti privremenu grupu obližnjih tačaka od oblasti koju zadaje urednik.
 - [ ] Uvesti `beforeScan` i `afterScan` za svaki profil, uz podrazumevane funkcije koje prosleđuju vrednost bez izmene. Čuvati original pre obrade. Razdvojiti lokalno čitanje sadržaja od plaćene pretrage. Pregledati Kenvue i starije aplikacije.
 - [ ] U [pregledu dobavljača](USA-BADGE-APIS.md) za deset kandidata označiti javni protokol, komercijalni paket i uslove za test. Evidentirati koji su stvarno implementirani i potvrđeni, uz tačan sajam i godinu.
 - [ ] Za svaki pribavljen paket proveriti obradu probnog bedža, obavezna polja, jednokratnu naplatu, prekid mreže, ponovljeni sken i izvoz. Ne aktivirati novi izvor podataka bez provere ugovora za konkretan sajam.

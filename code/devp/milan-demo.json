@@ -94,6 +94,16 @@
             "description": "",
             "visible": true,
             "bytes": 109316
+        },
+        {
+            "id": "demo-ca",
+            "title": "California",
+            "src": "assets/california.svg",
+            "type": "image",
+            "cover": "",
+            "description": "",
+            "visible": true,
+            "bytes": 4652
         }
     ],
     "version": 1,
@@ -169,7 +179,8 @@
             "moduleOnly": true,
             "items": [
                 "demo-plan",
-                "demo-usa"
+                "demo-usa",
+                "demo-ca"
             ],
             "products": [],
             "stations": []
@@ -275,12 +286,6 @@
             "collectionId": "",
             "pins": [
                 {
-                    "productId": "linea",
-                    "x": 15.3,
-                    "y": 57.6,
-                    "label": "Los Angeles"
-                },
-                {
                     "productId": "halo",
                     "x": 67.3,
                     "y": 35.9,
@@ -291,6 +296,53 @@
                     "x": 89.1,
                     "y": 34.2,
                     "label": "New York"
+                }
+            ],
+            "sections": [
+                {
+                    "id": "california",
+                    "title": "California",
+                    "imageId": "demo-ca",
+                    "collectionId": "",
+                    "x": 11.8,
+                    "y": 48.6,
+                    "pins": [
+                        {
+                            "label": "San Francisco",
+                            "productId": "halo",
+                            "tags": "Bay Area, lighting",
+                            "x": 19.9,
+                            "y": 42.2
+                        },
+                        {
+                            "label": "Oakland",
+                            "productId": "shell",
+                            "tags": "East Bay, seating",
+                            "x": 21.4,
+                            "y": 42.2
+                        },
+                        {
+                            "label": "San Jose",
+                            "productId": "linea",
+                            "tags": "Silicon Valley, lounge",
+                            "x": 23.4,
+                            "y": 46.4
+                        },
+                        {
+                            "label": "Los Angeles",
+                            "productId": "linea",
+                            "tags": "Southern California, lounge",
+                            "x": 48,
+                            "y": 77.5
+                        },
+                        {
+                            "label": "San Diego",
+                            "productId": "shell",
+                            "tags": "Pacific coast, dining",
+                            "x": 55,
+                            "y": 89.4
+                        }
+                    ]
                 }
             ]
         }

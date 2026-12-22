@@ -452,19 +452,40 @@ function showCatalog(s) {
   const allItems = map ? visible.filter(m=>extra.has(m.id) || (s.home === 'media' && !assigned.has(m.id))) : items;
   const allIds = new Set(published.flatMap(g=>g.products || []));
   const allProducts = map ? (s.products || []).filter(p=>p.visible && (!assignedProducts.has(p.id) || allIds.has(p.id))) : products;
-  const mapImage = map && allItems.find(m=>m.type==='image' && m.id===map.imageId);
-  const members = map?.collectionId ? published.find(g=>g.id===map.collectionId)?.products || [] : null;
-  const locations = new Map(allProducts.map(p=>[p.id,p]));
-  const pins = mapImage ? map.pins.filter(pin=>locations.has(pin.productId) && (!members || members.includes(pin.productId))) : [];
   return {
     groups, products, allProducts, allItems,
-    map: { title:map?.title, image:mapImage, pins, locations:pins.map(pin=>locations.get(pin.productId)),
-      products:[...new Set(pins.map(pin=>locations.get(pin.productId)))], items:allItems },
+    map: mapCatalog(map, published, allProducts, allItems),
     items,
     games: gameOptions(s, items, products),
     survey: activeSurvey(s)?.placement === 'tab',
     extensions: activeSurvey(s)?.placement === 'only' ? {} : s.modules,
   };
+}
+// A level can narrow its parent's collection. Search and product paging use
+// the same visible catalog, including material scoped to this module.
+function mapCatalog(map, groups, products, items) {
+  const levels = new Map();
+  const empty = { levels, pins:[], products:[], items };
+  if (!map) return empty;
+  const photos = new Map(items.filter(m=>m.type==='image').map(m=>[m.id,m]));
+  const memberships = new Map(groups.map(g=>[g.id,new Set(g.products)]));
+  const build = (level, parent, allowed) => {
+    const image = level.imageId ? photos.get(level.imageId) : parent?.image;
+    if (!image) return null;
+    if (level.collectionId) allowed = allowed.filter(p=>memberships.get(level.collectionId)?.has(p.id));
+    const byId = new Map(allowed.map(p=>[p.id,p]));
+    const pins = level.pins.filter(pin=>byId.has(pin.productId));
+    const page = { id:level.id || '', parentId:parent?.id || '', title:level.title, image, items,
+      inherited:!level.imageId, x:level.x, y:level.y, pins, locations:pins.map(pin=>byId.get(pin.productId)) };
+    page.sections = (level.sections || []).map(s=>build(s,page,allowed)).filter(Boolean);
+    page.entries = pins.map((pin,i)=>({pin,product:page.locations[i],section:page.id,area:page.title}))
+      .concat(page.sections.flatMap(s=>s.entries));
+    if (!page.entries.length) return null;
+    page.products = [...new Set(page.entries.map(e=>e.product))];
+    levels.set(page.id,page);
+    return page;
+  };
+  return { ...(build(map,null,products) || empty), levels };
 }
 function contextGroup() {
   const product = openProductContext();

@@ -260,19 +260,28 @@ function publicCatalog(array $s, bool $forDisplay = true): array
     }
     $s['products'] = $products;
     if (!empty($s['modules']['map'])) {
-        $map = $s['moduleContent']['map'];
-        $ids = array_column($products,'id');
-        if ($map['collectionId']!=='') {
-            $members = [];
-            foreach ($visibleGroups as $group) {
-                if (isset(collectionPath($group,$index)[$map['collectionId']]))
-                    array_push($members,...($group['products'] ?? []));
+        $members = [];
+        foreach ($visibleGroups as $group) {
+            foreach (collectionPath($group,$index) as $key=>$ancestor) {
+                $members[$key] ??= [];
+                $members[$key] += array_fill_keys($group['products'] ?? [],true);
             }
-            $ids = array_intersect($ids,$members);
         }
-        $map['pins'] = array_values(array_filter($map['pins'],fn($pin)=>in_array($pin['productId'],$ids,true)));
-        $img = array_column($s['media'],null,'id')[$map['imageId']] ?? [];
-        if (!$map['pins'] || ($img['type'] ?? '') !== 'image') {
+        $pictures = array_column($s['media'],'type','id');
+        $visibleMap = static function(array $map,array $ids) use (&$visibleMap,$members,$pictures): ?array {
+            if ($map['imageId']!=='' && ($pictures[$map['imageId']] ?? '')!=='image') return null;
+            if ($map['collectionId']!=='') $ids = array_intersect_key($ids,$members[$map['collectionId']] ?? []);
+            $map['pins'] = array_values(array_filter($map['pins'],fn($pin)=>isset($ids[$pin['productId']])));
+            $children = [];
+            foreach ($map['sections'] ?? [] as $section) {
+                $child = $visibleMap($section,$ids);
+                if ($child) $children[] = $child;
+            }
+            if (isset($map['sections'])) $map['sections'] = $children;
+            return $children || $map['pins'] ? $map : null;
+        };
+        $map = $visibleMap($s['moduleContent']['map'],array_fill_keys(array_column($products,'id'),true));
+        if (!$map) {
             $s['modules']['map'] = false;
             unset($s['moduleContent']['map']);
         } else $s['moduleContent']['map'] = $map;

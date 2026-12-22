@@ -145,6 +145,68 @@ with sync_playwright() as pw:
         assert not errors,errors
         c.close()
         print('PASS offline map, private branch, product, media, analytics and basket',w,h)
+    # In the editor, group the current pins via a collection and add a third level.
+    editor.goto(URL+'studio.php?show='+slug+'&page=map')
+    for title in ('Illinois','Chicago area'):
+        f.locator('[data-section-new]').click()
+        form=editor.locator('#newSectionForm')
+        form.locator('[name=sectionTitle]').fill(title)
+        form.locator('[name=group]').select_option('offices')
+        expect(form.locator('[name=transfer]')).to_be_checked()
+        form.locator('button:not([type=button])').click()
+        expect(f.locator('[name=mapTitle]')).to_have_value(title)
+        expect(f.locator('.locationPin')).to_have_count(1)
+    expect(f.locator('[data-section-new]')).to_have_count(0)
+    f.locator('[data-select-pin="0"]').first.click()
+    f.locator('[name=pinTags]').fill('Midwest, showroom')
+    f.locator('[data-section-back]').click()
+    f.locator('[data-section-back]').click()
+    f.locator('[data-move-section]').click()
+    img.click(position=dict(x=60,y=60))
+    with editor.expect_response('**/api.php?op=save') as saved:
+        f.locator('button[type=submit]').click()
+    assert saved.value.ok,saved.value.text()[:150]
+    nested=saved.value.json()
+    region=nested['moduleContent']['map']['sections'][0]
+    local=region['sections'][0]
+    assert region['x']!=70 and region['pins']==[] and local['pins'][0]['tags']=='Midwest, showroom'
+    assert region['collectionId']==local['collectionId']=='offices'
+    for invalid in [dict(local,id=region['id']),dict(local,sections=[dict(local,id="too-deep")])]:
+        bad=dict(nested['moduleContent']['map'],sections=[dict(region,sections=[invalid])])
+        api('save',dict(nested,moduleContent=dict(map=bad)),admin=True,expected=400)
+    editor.goto(URL+'studio.php?show='+slug+'&page=settings')
+    editor.locator('#settings [data-act^="duplicate:"]').click()
+    editor.locator('#showForm [name=title]').fill('New location event')
+    with editor.expect_response('**/api.php?op=clone') as cloned:
+        editor.locator('#showForm button:not([type=button])').click()
+    assert cloned.value.ok,cloned.value.text()[:170]
+    clone=cloned.value.json()
+    assert clone['version']==1 and clone['moduleContent']==nested['moduleContent']
+    expect(editor.locator('#settings [data-show-code]')).to_have_text(clone['showCode'])
+    c=b.new_context(has_touch=True,viewport=dict(width=960,height=620))
+    p=c.new_page()
+    p.set_default_timeout(10000)
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(URL+'app/')
+    p.locator('#pairCode').fill(clone['showCode'])
+    p.locator('#pairGo').tap()
+    expect(p.locator('#deviceNumber')).to_have_text('1',timeout=30000)
+    p.wait_for_function('!checking && !syncing')
+    c.set_offline(True)
+    p.locator('[data-act="begin:map"]').first.tap()
+    for branch in [region,local]:
+        p.locator('[data-section="'+branch['id']+'"]').tap()
+        expect(p.locator('.mapCanvas')).to_have_attribute('data-zoom','8')
+        assert 'section='+branch['id'] in p.url
+    p.locator('.locationPin').tap()
+    expect(p.locator('.productIntro')).to_contain_text('Linea Armchair')
+    p.locator('[data-act=backToMap]').tap()
+    p.locator('[data-map-back]').tap()
+    assert 'section='+region['id'] in p.url
+    p.locator('[data-act="browse:map"]').tap()
+    expect(p.locator('[data-map-back]')).to_have_count(0)
+    assert 'section=' not in p.url
+    print('PASS section editor, nested collection, depth and ID limits, settings clone, offline zoom and reset')
     # The point limit must not expand the page or create hundreds of tab buttons.
     dense = dict(seed, slug='qa-'+uuid.uuid4().hex, version=0, modules=dict(seed['modules'],map=True))
     grid='Product,Label,X,Y\n'+''.join(f'linea,Pin {i+1},{i%25*4+2},{i//25*10+5}\n' for i in range(250))
@@ -165,7 +227,13 @@ with sync_playwright() as pw:
     p.wait_for_function('!checking && !syncing')
     c.set_offline(True)
     p.locator('[data-act="begin:map"]').first.tap()
-    expect(p.locator('.locationPin')).to_have_count(250)
+    expect(p.locator('.mapCluster').first).to_be_visible()
+    assert 0 < p.locator('.locationPin').count() < 250
+    assert p.locator('.locationPin').evaluate_all("nodes=>nodes.reduce((n,b)=>n+(b.matches('.mapCluster')?Number(b.innerText):1),0)")==250
+    p.locator('.mapCluster').first.tap()
+    expect(p.locator('.mapPopover')).to_be_visible()
+    p.locator('[data-enlarge]').tap()
+    expect(p.locator('.mapCanvas')).to_have_attribute('data-zoom','2')
     expect(p.locator('[data-map-list]')).to_contain_text('250')
     assert not p.locator('.mapCanvas').evaluate('e=>e.getAnimations({subtree:true}).some(a=>a.animationName==="mapPulse")')
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')

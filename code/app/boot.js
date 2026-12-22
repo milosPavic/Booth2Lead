@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-74';
+const shellRevision = 'display-75';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -414,7 +414,10 @@ function canUpdateVisit(next) {
   if (ctx.page.menu && !ctx.page.menu.available(catalog)) return false;
   if (ctx.params.collection && !catalog.groups.some((g) => g.id === ctx.params.collection)) return false;
   if (ctx.name === 'gallery' && gallerySelection(catalog, ctx).active !== ctx.params.mediaType) return false;
-  if (ctx.name === 'map' && ctx.params.id && !catalog.map.products.some(p=>p.id===ctx.params.id)) return false;
+  if (ctx.name === 'map') {
+    const level = catalog.map.levels.get(ctx.params.section || '');
+    if (!level || (ctx.params.id && !level.products.some(p=>p.id===ctx.params.id))) return false;
+  }
   if (ctx.name === 'product' && !catalog.products.some((item) => item.id === ctx.params.id)) return false;
   if (basket.length) {
     if (!next.modules.basket) return false;

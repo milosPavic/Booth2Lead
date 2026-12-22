@@ -77,6 +77,13 @@ function normalizeModuleOpens(array &$visit): void
 // original picture, independent of orientation or display resolution.
 function mapSettings(array $values): array
 {
+    $seen = [];
+    $remaining = 250;
+    return mapLevelSettings($values, 1, $seen, $remaining);
+}
+
+function mapLevelSettings(array $values, int $depth, array &$seen, int &$remaining): array
+{
     $id = static fn($v)=>is_string($v) && preg_match('/^[a-zA-Z0-9_-]{1,80}$/D',$v);
     $coordinate = static fn($n)=>(is_float($n)||is_int($n)) && is_finite($n) && $n>=0 && $n<=100;
     $imageId = $values['imageId'] ?? null;
@@ -91,17 +98,37 @@ function mapSettings(array $values): array
         if (array_key_exists($effect,$values) && !is_bool($values[$effect])) fail('Check map effects.');
     }
     $input = $values['pins'] ?? null;
-    if (!$id($imageId) || ($collectionId!=='' && !$id($collectionId)) ||
-        !is_array($input) || !array_is_list($input) || !$input || count($input)>250)
-        fail('Choose an image and add 1 to 250 map pins.');
+    $sections = $values['sections'] ?? [];
+    if ((!$id($imageId) && !($depth>1 && $imageId==='')) || ($collectionId!=='' && !$id($collectionId)) ||
+        !is_array($input) || !array_is_list($input) || !is_array($sections) || !array_is_list($sections) ||
+        (!$input && !$sections) || count($sections)>250 || count($input)>$remaining)
+        fail('Choose a map and add up to 250 locations across its sections.');
+    $remaining -= count($input);
+    $meta = [];
+    if ($depth>1) {
+        $key = $values['id'] ?? '';
+        if (!$id($key) || isset($seen[$key]) || $title==='' || !$coordinate($values['x'] ?? null) || !$coordinate($values['y'] ?? null))
+            fail('Each section needs a unique ID, title and position.');
+        $seen[$key] = true;
+        $meta = ['id'=>$key, 'x'=>round($values['x'],4), 'y'=>round($values['y'],4)];
+    }
+    if ($sections) {
+        if ($depth>=3) fail('Use up to three map levels.');
+        foreach ($sections as $section) {
+            if (!is_array($section)) fail('Check the map section.');
+            $meta['sections'][] = mapLevelSettings($section,$depth+1,$seen,$remaining);
+        }
+    }
     $pins = [];
     foreach ($input as $pin) {
         $productId = $pin['productId'] ?? null;
         $name = $label($pin['label'] ?? '', 64);
         if (!$id($productId) || !$coordinate($pin['x'] ?? null) || !$coordinate($pin['y'] ?? null))
             fail('Each map pin needs a product and a position on the image.');
-        $pins[] = ['productId'=>$productId,'label'=>$name,'x'=>round($pin['x'],4),'y'=>round($pin['y'],4)];
+        $tags = $label($pin['tags'] ?? '', 160);
+        $pins[] = ['productId'=>$productId,'label'=>$name,'x'=>round($pin['x'],4),'y'=>round($pin['y'],4)]
+            + ($tags!=='' ? ['tags'=>$tags] : []);
     }
-    return ['title'=>$title,'imageId'=>$imageId,'collectionId'=>$collectionId,
-        'pulse'=>$values['pulse'] ?? false,'clickEffect'=>$values['clickEffect'] ?? false,'pins'=>$pins];
+    if ($depth===1) $meta += ['pulse'=>$values['pulse'] ?? false,'clickEffect'=>$values['clickEffect'] ?? false];
+    return ['title'=>$title,'imageId'=>$imageId,'collectionId'=>$collectionId,'pins'=>$pins] + $meta;
 }
