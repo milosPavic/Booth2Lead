@@ -139,7 +139,7 @@ function gameOptions(s, items, products = []) {
     const photos = source.mode === 'random' ? visible : selectable.filter((m) => allowed.has(m.id));
     const images = gamePhotos(game.id, photos, products, items);
     if (images.length < game.min) continue;
-    const cover = images.find((m) => !cards.some((c) => c.cover?.id === m.id)) || images[0];
+    const cover = images.find((m) => !cards.some((c) => c.cover?.id === m.id)) || images[cards.length % images.length];
     cards.push({ ...game, images, cover });
   }
   return { cards, pairs: cfg.pairs || 12 };

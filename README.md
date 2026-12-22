@@ -19,7 +19,11 @@
 
 ## Proba na Windows računaru
 
-1. Pokreni `Booth2Lead.cmd`. Pokretač koristi PHP i MariaDB iz `D:\xampp`, pokreće lokalnu bazu na `127.0.0.1:3317` i proverava šemu. Ostavi prozor lokalnog PHP servera otvoren dok koristiš editor.
+Za rad na drugom računaru preuzmi granu `main` i pokreni `Booth2Lead.cmd`. Nova lokalna instalacija dobija primer **Milan Design Week 2027** sa devet igara i kartom SAD iz `code/devp/milan-demo.json`. Prvi lokalni nalog preuzima demo. Šifra za povezivanje je nova. Git ne prenosi uređaje, kontakte, rezultate ili pristupne podatke. Pokretač čuva postojeće sajmove pri ažuriranju.
+
+U **Map** unesi naziv taba, odaberi sliku, proizvod i po želji ime tačke. Klik na sliku postavlja tačku ili premešta izabranu. **New pin** omogućava više tačaka za isti proizvod. Za sadržaj koji treba da ostane izvan galerije koristi kolekciju **Modules only**. Izlazak iz taba vraća mapu na početni prikaz pri sledećem otvaranju.
+
+1. Pokreni `Booth2Lead.cmd`. Pokretač traži PHP i MariaDB u `D:\xampp` ili `C:\xampp` (za drugo mesto postavi `B2L_XAMPP`), pokreće lokalnu bazu na `127.0.0.1:3317` i proverava šemu. Ostavi prozor lokalnog PHP servera otvoren dok koristiš editor.
 2. Na [početnoj strani](http://127.0.0.1:8765/) izaberi [Sign in](http://127.0.0.1:8765/studio.php). Pri prvom pokretanju izaberi ime, kompaniju, email i lozinku za **Create owner account**. Taj nalog dobija postojeće sajmove ili primer Forma Studio kod prazne lokalne instalacije. Svaka naredna registracija otvara zaseban prazan prostor. U **Your shows** možeš pretražiti, pregledati, otvoriti, napraviti ili kopirati sajam. Kopija dobija novi kod i zadržava sadržaj i izgled. Uređaji, kontakti, analitika, veze sa Badge API i podešavanja slanja pošte ostaju kod originala. **Show code** je šestocifreni heksadecimalni kod ispod naziva sajma u editoru.
 3. U **Media library** dodaj slike, PDF ili video. Meni sa tri tačke otvara izmene, promenu redosleda i vidljivosti. Otvori **Modules** za pregled šest modula i **Analytics → Tracking settings** za uključivanje praćenja.
 4. **Preview** prikazuje štand u editoru bez beleženja poseta. Na sajamskom računaru pokreni **Booth2Lead Kiosk** sa desktopa. Pokretač za Windows otvara instalirani Google Chrome u posebnom profilu. [Uputstvo za installer, režim rada u prozoru i zaključavanje](windows/README.md).

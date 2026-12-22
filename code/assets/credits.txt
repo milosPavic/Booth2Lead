@@ -7,3 +7,4 @@
 18.jpg   https://images.unsplash.com/photo-1540932239986-30128078f3c5
 5.jpg   https://images.unsplash.com/photo-1586023492125-27b2c045efd7
 1.jpg   https://images.unsplash.com/photo-1490312278390-ab64016e0aa9
+usa-states.svg   U.S. Census Bureau state boundaries (2017) via https://github.com/topojson/us-atlas (3.0.1), Albers USA. ISC notice embedded in the SVG.

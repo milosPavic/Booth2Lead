@@ -1,8 +1,15 @@
 param([ValidateSet('main', 'test', 'start')][string]$Mode='main')
 $ErrorActionPreference = 'Stop'
 # This instance is local to this Windows profile. It never uses XAMPP's shared data directory.
-$mysqlBin = 'D:\xampp\mysql\bin'
-$phpBin = 'D:\xampp\php\php.exe'
+$xampp = $env:B2L_XAMPP
+if (!$xampp) {
+    $xampp = if ((Test-Path -LiteralPath 'D:\xampp\mysql\bin\mysqld.exe') -and (Test-Path -LiteralPath 'D:\xampp\php\php.exe')) { 'D:\xampp' } else { 'C:\xampp' }
+}
+$mysqlBin = Join-Path $xampp 'mysql\bin'
+$phpBin = Join-Path $xampp 'php\php.exe'
+if (!(Test-Path -LiteralPath "$mysqlBin\mysqld.exe") -or !(Test-Path -LiteralPath $phpBin)) {
+    throw 'Install XAMPP with PHP and MariaDB or set B2L_XAMPP to its folder.'
+}
 $port = 3317
 $homeDir = Join-Path $env:LOCALAPPDATA 'Booth2Lead\Database3317'
 $database = Join-Path $homeDir 'server'

@@ -1,0 +1,296 @@
+{
+    "slug": "milan-2027",
+    "title": "Milan Design Week 2027",
+    "company": "Forma Studio",
+    "booth": "A-24",
+    "accent": "#ef5527",
+    "headline": "Explore the collection",
+    "modules": {
+        "checkin": true,
+        "badge": false,
+        "basket": true,
+        "analytics": true,
+        "leaderboard": true,
+        "map": true
+    },
+    "prefix": "",
+    "media": [
+        {
+            "id": "demo-0",
+            "title": "Linea Armchair",
+            "description": "",
+            "src": "assets/16.jpg",
+            "cover": "",
+            "type": "image",
+            "bytes": 64256,
+            "visible": true
+        },
+        {
+            "id": "demo-1",
+            "title": "Inside Forma Studio",
+            "description": "",
+            "src": "assets/studio.mp4",
+            "cover": "assets/7.jpg",
+            "type": "video",
+            "bytes": 715307,
+            "visible": true
+        },
+        {
+            "id": "demo-2",
+            "title": "Halo Pendant",
+            "description": "",
+            "src": "assets/3.jpg",
+            "cover": "",
+            "type": "image",
+            "bytes": 166274,
+            "visible": true
+        },
+        {
+            "id": "demo-3",
+            "title": "Lounge Collection",
+            "description": "",
+            "src": "assets/lounge.pdf",
+            "cover": "assets/2.jpg",
+            "type": "pdf",
+            "bytes": 424789,
+            "visible": true
+        },
+        {
+            "id": "demo-4",
+            "title": "Shell Chair",
+            "description": "",
+            "src": "assets/10.jpg",
+            "cover": "",
+            "type": "image",
+            "bytes": 61489,
+            "visible": true
+        },
+        {
+            "id": "demo-5",
+            "title": "Quiet Spaces",
+            "description": "",
+            "src": "assets/23.jpg",
+            "cover": "",
+            "type": "image",
+            "bytes": 157540,
+            "visible": true
+        },
+        {
+            "id": "demo-plan",
+            "title": "Forma Studio floor plan",
+            "src": "assets/forma-plan.svg",
+            "type": "image",
+            "cover": "",
+            "description": "",
+            "visible": true,
+            "bytes": 3571
+        },
+        {
+            "id": "demo-usa",
+            "title": "United States",
+            "src": "assets/usa-states.svg",
+            "type": "image",
+            "cover": "",
+            "description": "",
+            "visible": true,
+            "bytes": 109316
+        }
+    ],
+    "version": 1,
+    "collections": [
+        {
+            "id": "group-ca5a7994fff9e365",
+            "title": "Seating",
+            "description": "",
+            "visible": true,
+            "cover": "",
+            "icon": "",
+            "stations": [],
+            "items": [
+                "demo-0",
+                "demo-4"
+            ]
+        },
+        {
+            "id": "group-0567f5045436ee0f",
+            "title": "Brand film",
+            "description": "",
+            "visible": true,
+            "cover": "",
+            "icon": "",
+            "stations": [],
+            "items": [
+                "demo-1"
+            ]
+        },
+        {
+            "id": "group-07607d609f9a3592",
+            "title": "Lighting",
+            "description": "",
+            "visible": true,
+            "cover": "",
+            "icon": "",
+            "stations": [],
+            "items": [
+                "demo-2"
+            ]
+        },
+        {
+            "id": "group-95172d59c09257ea",
+            "title": "Lookbook",
+            "description": "",
+            "visible": true,
+            "cover": "",
+            "icon": "",
+            "stations": [],
+            "items": [
+                "demo-3"
+            ]
+        },
+        {
+            "id": "group-b2e0511bc50f1758",
+            "title": "Interiors",
+            "description": "",
+            "visible": true,
+            "cover": "",
+            "icon": "",
+            "stations": [],
+            "items": [
+                "demo-5"
+            ]
+        },
+        {
+            "id": "demo-showroom",
+            "title": "Maps",
+            "icon": "",
+            "cover": "",
+            "description": "",
+            "visible": true,
+            "moduleOnly": true,
+            "items": [
+                "demo-plan",
+                "demo-usa"
+            ],
+            "products": [],
+            "stations": []
+        }
+    ],
+    "home": "collections",
+    "games": {
+        "puzzle": true,
+        "match": true,
+        "items": [
+            "demo-0",
+            "demo-2",
+            "demo-4",
+            "demo-5"
+        ],
+        "twentyOne": true,
+        "wheel": true,
+        "scratch": true,
+        "quiz": true,
+        "reaction": true,
+        "differences": true,
+        "productMatch": true
+    },
+    "products": [
+        {
+            "id": "linea",
+            "title": "Linea Armchair",
+            "subtitle": "Lounge seating",
+            "description": "A sculpted lounge chair with a deep seat and a warm orange finish.",
+            "specs": "Upholstery — Woven fabric\nBase — Solid wood",
+            "items": [
+                "demo-0",
+                "demo-1",
+                "demo-3"
+            ],
+            "visible": true,
+            "stations": [],
+            "cover": ""
+        },
+        {
+            "id": "halo",
+            "title": "Halo Pendant",
+            "subtitle": "Lighting",
+            "description": "A pendant that brings a soft pool of light to the table.",
+            "specs": "Mount — Ceiling\nLight — Warm white",
+            "items": [
+                "demo-2",
+                "demo-3"
+            ],
+            "visible": true,
+            "stations": [],
+            "cover": ""
+        },
+        {
+            "id": "shell",
+            "title": "Shell Chair",
+            "subtitle": "Dining seating",
+            "description": "A compact chair with a curved back for dining and meeting spaces.",
+            "specs": "Seat — Moulded shell\nBase — Four legs",
+            "items": [
+                "demo-4",
+                "demo-5"
+            ],
+            "visible": true,
+            "stations": [],
+            "cover": ""
+        }
+    ],
+    "firstTab": "products",
+    "branding": {
+        "layout": "showcase",
+        "headingFont": "inter",
+        "subtitleFont": "inter",
+        "bodyFont": "inter",
+        "customFonts": [],
+        "background": "#fbfaf8",
+        "ink": "#191b20",
+        "button": "#ef5527",
+        "logo": ""
+    },
+    "attract": {
+        "mode": "leaderboard",
+        "seconds": 120,
+        "promptAfter": 60,
+        "tap": "welcome",
+        "mediaId": "",
+        "src": "",
+        "filename": "",
+        "hint": "",
+        "sound": false
+    },
+    "checkin": {
+        "heading": "Visitor check-in",
+        "askName": true,
+        "askProfile": true
+    },
+    "moduleContent": {
+        "map": {
+            "title": "USA Map",
+            "imageId": "demo-usa",
+            "collectionId": "",
+            "pins": [
+                {
+                    "productId": "linea",
+                    "x": 15.3,
+                    "y": 57.6,
+                    "label": "Los Angeles"
+                },
+                {
+                    "productId": "halo",
+                    "x": 67.3,
+                    "y": 35.9,
+                    "label": "Chicago"
+                },
+                {
+                    "productId": "shell",
+                    "x": 89.1,
+                    "y": 34.2,
+                    "label": "New York"
+                }
+            ]
+        }
+    }
+}

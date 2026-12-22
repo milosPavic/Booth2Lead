@@ -4,14 +4,15 @@ set "B2L_VISITOR_ONLY="
 set "B2L_TEST="
 cd /d "%~dp0"
 title Booth2Lead local server
+if not defined B2L_XAMPP if exist "D:\xampp\mysql\bin\mysqld.exe" if exist "D:\xampp\php\php.exe" set "B2L_XAMPP=D:\xampp"
+if not defined B2L_XAMPP set "B2L_XAMPP=C:\xampp"
 powershell.exe -NoProfile -File "%CD%\code\devp\local-db.ps1" main
 if errorlevel 1 (
   echo Cannot open the Booth2Lead database.
   pause
   exit /b 1
 )
-set "php=D:\xampp\php\php.exe"
-if not exist "%php%" set "php=php.exe"
+set "php=%B2L_XAMPP%\php\php.exe"
 set "address=http://127.0.0.1:8765/"
 set "started=0"
 curl.exe -sf --max-time 2 "%address%schema.json" | findstr /C:"Booth2Lead" >nul

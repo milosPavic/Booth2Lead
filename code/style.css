@@ -5837,7 +5837,7 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
   position:absolute; inset:0; display:grid; place-items:center; color:white;
   background:linear-gradient(125deg,#13244259,#10192893);
 }
-.activityIcon svg { width:clamp(38px,5vmin,94px); height:auto; filter:drop-shadow(0 1px 5px #1115); }
+.activityIcon svg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:clamp(38px,5vmin,94px); height:auto; filter:drop-shadow(0 1px 5px #1115); }
 .kiosk .gameMenu:has(> :nth-child(7)) {
   grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1.4vmin,26px);
 }
@@ -5874,6 +5874,7 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
 }
 @media (max-width:620px) {
   .kiosk .gameMenu:has(> :nth-child(7)) { grid-template-columns:1fr; }
+  .kiosk .gameMenu:has(> :nth-child(7)) .catalogCard { min-height:128px; }
 }
 .activityBoard {
   min-height:0; flex:1; margin:0 0 1.6dvh; display:flex; flex-direction:column; align-items:center; gap:1.5dvh;

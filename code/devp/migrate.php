@@ -112,7 +112,14 @@ if ($dir && is_file($dir.'/studio.sqlite')) {
     }
     $source->commit();
 }
-if (!$db->query('SELECT COUNT(*) FROM shows')->fetchColumn() && ($local || $test)) {
+if (!$db->query('SELECT COUNT(*) FROM shows')->fetchColumn() && $local && !$test) {
+    // Only seed a new, local editor. No devices, visitor data or access codes travel with the demo.
+    $demo = json_decode(file_get_contents(__DIR__.'/milan-demo.json'),true,512,JSON_THROW_ON_ERROR);
+    foreach ($demo['media'] as &$item) $item['bytes'] = filesize(dirname(__DIR__).'/'.$item['src']);
+    unset($item);
+    $db->prepare('INSERT INTO shows(slug,body,company_id) VALUES(?,?,1)')->execute([$demo['slug'],json_encode($demo)]);
+} elseif (!$db->query('SELECT COUNT(*) FROM shows')->fetchColumn() && $test) {
+    // Keep the original minimal fixture to exercise legacy catalog conversion.
     $items = [];
     foreach ([['16.jpg','Linea Armchair','Seating',''],['studio.mp4','Inside Forma Studio','Brand film','7.jpg'],['3.jpg','Halo Pendant','Lighting',''],['2.jpg','Lounge Collection','Lookbook',''],['10.jpg','Shell Chair','Seating',''],['23.jpg','Quiet Spaces','Interiors','']] as $i => [$file,$title,$category,$cover]) {
         if ($i === 3) {

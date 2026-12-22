@@ -3,14 +3,15 @@ setlocal
 set "B2L_VISITOR_ONLY="
 cd /d "%~dp0.."
 title Booth2Lead TEST
+if not defined B2L_XAMPP if exist "D:\xampp\mysql\bin\mysqld.exe" if exist "D:\xampp\php\php.exe" set "B2L_XAMPP=D:\xampp"
+if not defined B2L_XAMPP set "B2L_XAMPP=C:\xampp"
 powershell.exe -NoProfile -File "%CD%\code\devp\local-db.ps1" test
 if errorlevel 1 (
   echo Cannot open the Booth2Lead database.
   pause
   exit /b 1
 )
-set "php=D:\xampp\php\php.exe"
-if not exist "%php%" set "php=php.exe"
+set "php=%B2L_XAMPP%\php\php.exe"
 set "B2L_TEST=1"
 set "B2L_SHOW="
 set "B2L_PWA_URL="
