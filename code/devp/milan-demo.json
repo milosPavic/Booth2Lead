@@ -270,6 +270,8 @@
         "map": {
             "title": "USA Map",
             "imageId": "demo-usa",
+            "pulse": true,
+            "clickEffect": true,
             "collectionId": "",
             "pins": [
                 {

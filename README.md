@@ -23,6 +23,19 @@ Za rad na drugom računaru preuzmi granu `main` i pokreni `Booth2Lead.cmd`. Nova
 
 U **Map** unesi naziv taba, odaberi sliku, proizvod i po želji ime tačke. Klik na sliku postavlja tačku ili premešta izabranu. **New pin** omogućava više tačaka za isti proizvod. Za sadržaj koji treba da ostane izvan galerije koristi kolekciju **Modules only**. Izlazak iz taba vraća mapu na početni prikaz pri sledećem otvaranju.
 
+Koordinate su procenti slike. X raste sleva nadesno, a Y odozgo nadole. Gornji levi ugao je (0, 0), sredina (50, 50). Klikni na tačku da ručno izmeniš procente. **Pulsating dots** i **Click effect** uključuju se nezavisno za svaku mapu. Posetioci koriste **Locations** za pretragu po nazivu tačke, broju ili proizvodu. Uvećanje do 8× i pomeranje slike rade i bez interneta.
+
+Za uvoz do 250 tačaka izaberi **Download template**. U kolonu Product unesi naziv postojećeg proizvoda, njegov SKU iz uvoza ili ID. Ako dva proizvoda imaju isti naziv, koristi ID. Kolona Label je opciona.
+
+```csv
+Product,Label,X,Y
+Linea Armchair,Los Angeles,15.3,57.6
+Halo Pendant,Chicago,67.3,35.9
+Shell Chair,New York,89.1,34.2
+```
+
+**Import CSV** proverava tabelu pre izmene. Dodaj nove tačke ili zameni sve u nacrtu. Pregledaj mapu pa izaberi **Save changes**. **Export pins** čuva koordinate i ID proizvoda za ponovni uvoz.
+
 1. Pokreni `Booth2Lead.cmd`. Pokretač traži PHP i MariaDB u `D:\xampp` ili `C:\xampp` (za drugo mesto postavi `B2L_XAMPP`), pokreće lokalnu bazu na `127.0.0.1:3317` i proverava šemu. Ostavi prozor lokalnog PHP servera otvoren dok koristiš editor.
 2. Na [početnoj strani](http://127.0.0.1:8765/) izaberi [Sign in](http://127.0.0.1:8765/studio.php). Pri prvom pokretanju izaberi ime, kompaniju, email i lozinku za **Create owner account**. Taj nalog dobija postojeće sajmove ili primer Forma Studio kod prazne lokalne instalacije. Svaka naredna registracija otvara zaseban prazan prostor. U **Your shows** možeš pretražiti, pregledati, otvoriti, napraviti ili kopirati sajam. Kopija dobija novi kod i zadržava sadržaj i izgled. Uređaji, kontakti, analitika, veze sa Badge API i podešavanja slanja pošte ostaju kod originala. **Show code** je šestocifreni heksadecimalni kod ispod naziva sajma u editoru.
 3. U **Media library** dodaj slike, PDF ili video. Meni sa tri tačke otvara izmene, promenu redosleda i vidljivosti. Otvori **Modules** za pregled šest modula i **Analytics → Tracking settings** za uključivanje praćenja.

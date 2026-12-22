@@ -38,12 +38,44 @@ with sync_playwright() as pw:
     for x in [.4,.7]:
         img.click(position=dict(x=box['width']*x,y=box['height']*.4))
     expect(f.locator('.locationPin')).to_have_count(1)
+    expect(f.locator('[name=pinX]')).to_be_enabled()
+    f.locator('[name=pinX]').fill('70')
+    f.locator('[name=pinY]').fill('40')
+    for name in ('pulse','clickEffect'):
+        control=f.locator('[name='+name+']')
+        expect(control).not_to_be_checked()
+        control.check(force=True)
+    expect(f.locator('.mapCanvas')).to_have_attribute('data-pulse','true')
+    def upload(body):
+        f.locator('[name=pinCsv]').set_input_files(dict(name='pins.csv',mimeType='text/csv',buffer=body.encode('utf8')))
+    upload('Product,Label,X,Y\nlinea,Valid,55,12\nlinea,Invalid,100.1,45')
+    expect(f.locator('.mapCsvError')).to_contain_text('Row 3')
+    expect(f.locator('.locationPin')).to_have_count(1)
+    upload('Product,Label,X,Y\nhalo,Hidden,10,10')
+    expect(f.locator('.mapCsvError')).to_contain_text('selected products')
+    upload('Product;Label;X;Y\nLinea Armchair;"New York, NY";23,5%;44')
+    f.locator('[data-append]').click()
+    expect(f.locator('.locationPin')).to_have_count(2)
+    with editor.expect_download() as data:
+        f.locator('[data-export-pins]').click()
+    pins=data.value.path().read_text('utf-8-sig')
+    assert 'New York, NY' in pins and '23.5' in pins
+    upload(pins)
+    expect(f.locator('[data-append]')).to_be_disabled()
+    f.locator('[data-replace]').click()
+    expect(f.locator('.locationPin')).to_have_count(2)
+    f.locator('[data-clear-pin="1"]').click()
+    expect(f.locator('.locationPin')).to_have_count(1)
     if os.getenv('B2L_TEST_SHOTS'): editor.screenshot(path=Path(os.environ['B2L_TEST_SHOTS'])/'map-edit.png')
     with editor.expect_response('**/api.php?op=save') as r:
         f.locator('button[type=submit]').click()
     assert r.value.ok, r.value.text()[:190]
     updated=r.value.json()
     assert updated['modules']['map']
+    settings=updated['moduleContent']['map']
+    assert settings['pulse'] and settings['clickEffect']
+    assert settings['pins']==[dict(label='Chicago',productId='linea',x=70,y=40)]
+    print('PASS pin CSV, row validation, append, export and replace, coordinates and effects')
     allow_displays(slug,2)
     print('PASS editor image, collection, place and move pin, reject invalid coordinates')
     for number,(w,h) in enumerate([(1280,720),(390,844)],1):
@@ -63,7 +95,9 @@ with sync_playwright() as pw:
         c.set_offline(True)
         expect(p.locator('[data-act="begin:map"]').first).to_contain_text('Our locations')
         p.locator('[data-act="begin:map"]').first.tap()
-        expect(p.locator('.mapChoice')).to_contain_text('Chicago')
+        expect(p.locator('[data-map-list]')).to_contain_text('Locations')
+        expect(p.locator('.mapChoice')).to_have_count(0)
+        expect(p.locator('.mapCanvas')).to_have_attribute('data-pulse','true')
         expect(p.locator('.locationPin')).to_be_visible()
         p.wait_for_function('document.querySelector(".mapCanvas img").naturalWidth>0')
         box=p.locator('.mapCanvas img').bounding_box()
@@ -71,8 +105,13 @@ with sync_playwright() as pw:
         assert abs((pin['x']+pin['width']/2-box['x'])/box['width']-.7)<.01,(box,pin)
         assert abs((pin['y']+pin['height']/2-box['y'])/box['height']-.4)<.01
         if os.getenv('B2L_TEST_SHOTS'): p.screenshot(path=Path(os.environ['B2L_TEST_SHOTS'])/('map-'+str(w)+'.png'))
+        p.locator('button[data-zoom=in]').tap()
+        assert abs(p.locator('.mapCanvas img').bounding_box()['width']/box['width']-2)<.01
+        p.locator('button[data-zoom=fit]').tap()
+        p.evaluate("window.hitCount=0; document.addEventListener('animationstart',e=>{if(e.animationName==='mapHit')window.hitCount++})")
         p.locator('.locationPin').tap()
         expect(p.locator('.productDetail')).to_be_visible()
+        assert p.evaluate('hitCount')==1
         assert 'page=map' in p.url and 'id=linea' in p.url,p.url
         assert p.evaluate('session.productViews.at(-1).productId')=='linea'
         p.reload()
@@ -88,7 +127,14 @@ with sync_playwright() as pw:
         p.locator('[data-act="browse:map"]').tap()
         expect(p.locator('.mapCanvas')).to_be_visible()
         assert 'id=linea' not in p.url
+        p.locator('[data-map-list]').tap()
+        expect(p.locator('.mapChoice')).to_contain_text('Chicago')
+        p.locator('.mapSearch input').fill('wrong')
+        expect(p.locator('.mapSearch [role=status]')).to_be_visible()
+        p.locator('.mapSearch input').fill('linea')
+        if os.getenv('B2L_TEST_SHOTS'): p.screenshot(path=Path(os.environ['B2L_TEST_SHOTS'])/('map-filter-'+str(w)+'.png'))
         p.locator('.mapChoice').tap()
+        expect(p.locator('.productDetail')).to_be_visible()
         p.locator('[data-act="browse:map"]').tap()
         expect(p.locator('.mapCanvas')).to_be_visible()
         p.locator('[data-act=basket]').tap()
@@ -96,4 +142,36 @@ with sync_playwright() as pw:
         assert not errors,errors
         c.close()
         print('PASS offline map, private branch, product, media, analytics and basket',w,h)
+    # The point limit must not expand the page or create hundreds of tab buttons.
+    dense = dict(seed, slug='qa-'+uuid.uuid4().hex, version=0, modules=dict(seed['modules'],map=True))
+    grid='Product,Label,X,Y\n'+''.join(f'linea,Pin {i+1},{i%25*4+2},{i//25*10+5}\n' for i in range(250))
+    convert='csv=>mapCsvPins(csv,[{id:"linea",title:"Linea Armchair"}])'
+    points=editor.evaluate(convert,grid)
+    assert len(points)==250
+    dense['moduleContent']=dict(map=dict(imageId='demo-5',pins=points,pulse=True,clickEffect=True))
+    api('save',dict(dense,moduleContent=dict(map=dict(dense['moduleContent']['map'],pulse='true'))),admin=True,expected=400)
+    crowded=admin('save',dense)
+    c=b.new_context(has_touch=True,viewport=dict(width=390,height=844),reduced_motion='reduce')
+    p=c.new_page()
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.goto(URL+'app/')
+    p.locator('#pairCode').fill(crowded['showCode'])
+    p.locator('#pairGo').tap()
+    # Without a leaderboard the only role opens immediately.
+    expect(p.locator('#deviceNumber')).to_have_text('1',timeout=30000)
+    p.wait_for_function('!checking && !syncing')
+    c.set_offline(True)
+    p.locator('[data-act="begin:map"]').first.tap()
+    expect(p.locator('.locationPin')).to_have_count(250)
+    expect(p.locator('[data-map-list]')).to_contain_text('250')
+    assert not p.locator('.mapCanvas').evaluate('e=>e.getAnimations({subtree:true}).some(a=>a.animationName==="mapPulse")')
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    p.locator('[data-map-list]').tap()
+    expect(p.locator('.mapChoice')).to_have_count(250)
+    p.locator('.mapSearch input').fill('Pin 250')
+    expect(p.locator('.mapChoice:visible')).to_have_count(1)
+    p.locator('.mapChoice:visible').tap()
+    expect(p.locator('.productIntro')).to_contain_text('Linea Armchair')
+    assert not errors,errors
+    print('PASS 250 CSV pins, offline phone search, reduced motion and strict effect flags')
     b.close()

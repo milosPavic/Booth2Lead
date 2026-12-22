@@ -5819,18 +5819,65 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
   background:var(--button,var(--accent)); color:var(--buttonInk,#111); border:3px solid white;
   box-shadow:0 2px 8px #0006,0 0 0 1px #0002; font-weight:750; font-size:16px; }
 .locationPin[aria-pressed=true] b { outline:3px solid #17191e; }
-.kiosk.browsing > .mapPage { display:flex; flex-direction:column; overflow:hidden; height:100%; }
-.mapSurface { flex:1; display:grid; place-items:center; min-height:0; margin:22px 18px; container-type:size; }
-.mapSurface .mapCanvas { width:min(100cqw,calc(100cqh * var(--ratio,1))); }
-.mapChoices { order:-1; flex-shrink:0; display:flex; margin:0 auto; max-width:100%; gap:10px; overflow-x:auto; padding:6px; }
-.mapChoice { display:flex; flex:none; align-items:center; gap:9px; background:var(--surface);
-  padding:7px 16px 7px 8px; border:1px solid var(--border); border-radius:12px; font-weight:600; }
-.mapChoice b { box-shadow:none; border:0; }
-@media (orientation:portrait) {
-  .mapSurface { max-height:67dvh; margin-inline:10px; }
-  .mapChoices { max-width:100%; }
-}
 
+/* Pin hit areas remain 46px during zoom. Only the decorative ring moves. */
+.locationPin b { z-index:1; }
+.locationPin:focus-visible,.locationPin.mapHit { z-index:2; }
+@media (prefers-reduced-motion: no-preference) {
+  .mapCanvas[data-pulse="true"] .locationPin::before {
+    content:''; position:absolute; width:35px; height:35px; border-radius:50%;
+    background:var(--button,var(--accent)); pointer-events:none; animation:mapPulse 2.35s ease-out infinite;
+  }
+  .locationPin.mapHit b { animation:mapHit .19s ease-out; }
+}
+@keyframes mapPulse {
+  0% { transform:scale(.95); opacity:.75; }
+  75%,100% { transform:scale(1.93); opacity:0; }
+}
+@keyframes mapHit {
+  0% { transform:scale(.85); box-shadow:0 0 0 0 var(--button,var(--accent)); }
+  58% { transform:scale(1.26); }
+  100% { transform:scale(1); box-shadow:0 0 0 22px transparent; }
+}
+.kiosk.browsing > .content.mapPage:not(.playing) {
+  position:relative; display:flex; height:100%; overflow:hidden; max-width:none; padding:0; container-type:size;
+}
+.mapTools { display:flex; flex:none; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:8px 0 8px 12px; }
+.kiosk .mapTools .btn { width:46px; height:46px; padding:0; }
+.kiosk .mapTools [data-map-list] {
+  width:auto; min-width:68px; height:auto; padding:9px 6px;
+  font-size:12px; flex-direction:column; gap:4px; margin-bottom:6px;
+}
+.mapTools [data-map-list] b { font-size:15px; }
+.mapSurface {
+  flex:1; display:flex; min-height:0; min-width:0; overflow:auto; padding:23px;
+  touch-action:pan-x pan-y; overscroll-behavior:contain; scrollbar-width:none; container-type:size;
+}
+.mapSurface .mapCanvas {
+  flex:none; margin:auto; width:calc(min(100cqw,100cqh * var(--ratio,1)) * var(--zoom,1));
+}
+.mapSurface .mapCanvas[data-zoom]:not([data-zoom="1"]) img { cursor:grab; }
+@container (aspect-ratio < 1/1) or (height < 310px) {
+  .mapTools {
+    position:absolute; inset:0 0 auto; flex-direction:row; padding:6px; gap:6px;
+  }
+  .kiosk .mapTools [data-map-list] { flex-direction:row; gap:6px; height:46px; margin:0; font-size:14px; }
+  .mapSurface { margin-top:58px; }
+}
+dialog.locationDialog { width:min(94vw,540px); }
+.mapSearch { padding:14px 20px 20px; }
+.mapSearch .field { margin-bottom:10px; }
+dialog.locationDialog:has(.typing) { width:min(96vw,660px); max-height:calc(100dvh - 16px); }
+.mapSearch booth-scroll { height:min(45dvh,420px,var(--locations-height)); }
+.mapSearch:has(.typing) booth-scroll { height:min(16dvh,150px,var(--locations-height)); }
+dialog.locationDialog .mapSearch .field.typing { padding-block:0; }
+.mapChoices { display:grid; gap:8px; }
+.mapChoice {
+  display:flex; align-items:center; gap:12px; text-align:left; background:var(--surface); color:var(--ink);
+  padding:8px 14px 8px 8px; border:1px solid var(--border); border-radius:12px; font-weight:600; overflow-wrap:anywhere;
+}
+.mapChoice b { flex:none; box-shadow:none; border:0; }
+.mapChoice[hidden] { display:none; }
 /* Keep large game libraries within reach, including on landscape touchscreens. */
 .gameControls.productSource > :not(.gameNote) { display:none; }
 .activityIcon {

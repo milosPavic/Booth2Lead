@@ -87,6 +87,9 @@ function mapSettings(array $values): array
         return trim($input);
     };
     $title = $label($values['title'] ?? '', 32);
+    foreach (['pulse','clickEffect'] as $effect) {
+        if (array_key_exists($effect,$values) && !is_bool($values[$effect])) fail('Check map effects.');
+    }
     $input = $values['pins'] ?? null;
     if (!$id($imageId) || ($collectionId!=='' && !$id($collectionId)) ||
         !is_array($input) || !array_is_list($input) || !$input || count($input)>250)
@@ -99,5 +102,6 @@ function mapSettings(array $values): array
             fail('Each map pin needs a product and a position on the image.');
         $pins[] = ['productId'=>$productId,'label'=>$name,'x'=>round($pin['x'],4),'y'=>round($pin['y'],4)];
     }
-    return ['title'=>$title,'imageId'=>$imageId,'collectionId'=>$collectionId,'pins'=>array_values($pins)];
+    return ['title'=>$title,'imageId'=>$imageId,'collectionId'=>$collectionId,
+        'pulse'=>$values['pulse'] ?? false,'clickEffect'=>$values['clickEffect'] ?? false,'pins'=>$pins];
 }

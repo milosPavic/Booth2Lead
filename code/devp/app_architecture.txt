@@ -388,7 +388,10 @@ potvrde iz obrasca čuvaju se odvojeno od dozvole za povezivanje pregleda.
 Vreme na kiosku potiče sa uređaja. Nemoj ga koristiti kao serverski dokaz.
 
 Mapa koristi registar modula, moduleContent.map i standardne stranice proizvoda.
-Koordinate x i y su procenti originalne slike, bez apsolutnih adresa. Vraćanje
+Koordinate x i y su procenti originalne slike od 0 do 100, od gornjeg levog
+ugla. CSV uvoz u editoru koristi isti format kao ručno dodavanje tačaka.
+Podešavanja pulse i clickEffect su opciona i podrazumevano isključena.
+Pretraga i zum ostaju samo u prikazu i brišu se izlaskom iz modula. Vraćanje
 na mapu, korpa, pregled materijala i GET parametri id i item rade bez mreže.
 Neobjavljena grana (visible=false) je skrivena i iz modula. Objavljena grana
 sa moduleOnly=true može se preuzeti uz mapu, ali se ne sabira u redovne

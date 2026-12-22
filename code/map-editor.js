@@ -21,24 +21,59 @@ function mapEditor() {
         </select></label>
         <label class="field">Product or location<select class="stationSelect" name="location"></select></label>
         <label class="field">Pin name (optional)<input name="pinLabel" maxlength="64" placeholder="Use product name"></label>
-        <p class="hint">Choose a product, then click the image to place or move its pin. Any photo, city map or floor plan works.</p>
+        <div class="pinCoordinates">
+          <label class="field">X (%)<input type="number" name="pinX" min="0" max="100" step="0.0001" required></label>
+          <label class="field">Y (%)<input type="number" name="pinY" min="0" max="100" step="0.0001" required></label>
+        </div>
+        <p class="hint">Choose a product, then click the image to place or move a pin. X runs from left to right and Y from top to bottom. Both go from 0 to 100%. The center is 50, 50.</p>
         <button type="button" class="btn outline" data-add-pin>${icon('plus')}New pin</button>
         <div id="mapPins"></div>
       </div>
-      <div class="mapPreview"></div>
+      <div class="mapWork">
+        <div class="pinEffects">
+          ${moduleSwitch('pulse','Pulsating dots',draft.pulse)}
+          ${moduleSwitch('clickEffect','Click effect',draft.clickEffect)}
+        </div>
+        <div class="mapPreview"></div>
+        <div class="mapCsv">
+          <div class="mapCsvActions">
+            <button type="button" class="btn primary" data-import-pins>${icon('upload',16)}Import CSV</button>
+            <button type="button" class="btn outline" data-pin-template>Download template</button>
+            <button type="button" class="btn outline" data-export-pins>Export pins</button>
+            <input hidden name="pinCsv" type="file" accept=".csv,.tsv,text/csv">
+          </div>
+          <p class="hint">Use Product, Label, X, Y as headers. Product accepts a name, SKU or product ID. Label is optional. Up to 250 pins.<br><code>Linea Armchair, Chicago, 67.3, 35.9</code></p>
+          <p role="alert" class="mapCsvError error"></p>
+          <div class="mapReview" hidden>
+            <p role="status"></p>
+            <div class="mapCsvActions">
+              <button type="button" class="btn primary" data-append></button>
+              <button type="button" class="btn outline" data-replace>Replace all pins</button>
+              <button type="button" class="btn outline" data-cancel-import>Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="foot"><button class="btn primary" type="submit">Save changes</button></div>
   </form>`;
   const form = $('#mapForm');
   const { picture,collection,location,pinLabel,mapTitle } = form.elements;
+  const { pinX,pinY,pulse,clickEffect } = form.elements;
   let selected = -1;
   const selectPin = (index) => {
     selected = index;
     const pin = draft.pins[index];
     location.value = pin?.productId || '';
     pinLabel.value = pin?.label || '';
+    pinX.disabled = pinY.disabled = !pin;
+    pinX.value = pin?.x ?? '';
+    pinY.value = pin?.y ?? '';
   };
   const preview = form.querySelector('.mapPreview');
+  const brand = brandFor(show);
+  preview.style.setProperty('--button',brand.button);
+  preview.style.setProperty('--buttonInk',onColor(brand.button));
   const list = form.querySelector('#mapPins');
   const products = () => {
     const group=groups.find(g=>g.id===collection.value);
@@ -47,22 +82,37 @@ function mapEditor() {
   const choices = () => {
     location.innerHTML = '<option value="">Choose a product</option>'+options(products(),location.value,p=>p.title);
   };
-  function redraw() {
+  const resetCsv = mapCsvControls(form,products,draft,pins=>{
+    draft.pins = pins;
+    selectPin(-1);
+    redraw();
+  });
+  function redraw(hit = false) {
+    resetCsv();
     const names = new Map(products().map(p=>[p.id,p.title]));
     const image = images.find(m=>m.id===picture.value);
-    preview.innerHTML = image ? `<div class="mapCanvas"><img draggable="false" alt="${esc(image.title)}" src="${esc(image.src)}">
-      ${draft.pins.map((pin,i)=>`<button type="button" class="locationPin" aria-label="Select pin ${i+1}" aria-pressed="${selected===i}" data-select-pin="${i}" style="left:${pin.x}%;top:${pin.y}%"><b>${i+1}</b></button>`).join('')}</div>` :
+    preview.innerHTML = image ? `<div class="mapCanvas" data-pulse="${pulse.checked}"><img draggable="false" alt="${esc(image.title)}" src="${esc(image.src)}">
+      ${draft.pins.map((pin,i)=>`<button type="button" class="locationPin${hit && selected===i && clickEffect.checked ? ' mapHit' : ''}" aria-label="Select pin ${i+1}" aria-pressed="${selected===i}" data-select-pin="${i}" style="left:${pin.x}%;top:${pin.y}%"><b>${i+1}</b></button>`).join('')}</div>` :
       '<p class="hint">Choose a published image or add a map to your media library.</p>';
     list.innerHTML = draft.pins.map((pin,i)=>`<div><button type="button" data-select-pin="${i}" class="btn outline" aria-pressed="${selected===i}">${i+1}. ${esc((pin.label ? pin.label+' · ' : '') + (names.get(pin.productId) || 'Unavailable · remove pin'))}</button>
       <button type="button" class="btn outline" data-clear-pin="${i}" aria-label="Remove pin ${i+1}">${icon('x')}</button></div>`).join('');
   }
   choices();
+  selectPin(-1);
   redraw();
+  pulse.onchange = () => redraw();
+  clickEffect.onchange = () => redraw(true);
+  for (const input of [pinX,pinY]) input.oninput = () => {
+    if (selected < 0 || !pinX.validity.valid || !pinY.validity.valid) return;
+    Object.assign(draft.pins[selected],{x:pinX.valueAsNumber,y:pinY.valueAsNumber});
+    redraw();
+  };
   location.onchange = () => {
     // Picking a different product starts another pin. Re-select a pin to move it.
     if (selected !== -1) {
-      selected = -1;
-      pinLabel.value = '';
+      const productId = location.value;
+      selectPin(-1);
+      location.value = productId;
     }
     redraw();
   };
@@ -71,7 +121,7 @@ function mapEditor() {
     draft.pins[selected].label = pinLabel.value.trim();
     redraw();
   };
-  picture.onchange = redraw;
+  picture.onchange = () => redraw();
   collection.onchange = () => { selectPin(-1); choices(); redraw(); };
   form.onclick = e => {
     const pick = e.target.closest('[data-select-pin]');
@@ -91,11 +141,15 @@ function mapEditor() {
         if (draft.pins.length >= 250) return notify('This map has reached 250 pins.');
         selected = draft.pins.push(pin) - 1;
       }
+      selectPin(selected);
     } else return;
-    redraw();
+    redraw(!remove);
   };
   form.onsubmit = submit(async () => {
     const enabled=form.elements.enabled.checked;
+    if (!form.querySelector('.mapReview').hidden) throw Error('Apply or cancel the CSV import first.');
+    draft.pulse=pulse.checked;
+    draft.clickEffect=clickEffect.checked;
     draft.title=mapTitle.value.trim();
     draft.imageId=picture.value;
     draft.collectionId=collection.value;
@@ -107,4 +161,114 @@ function mapEditor() {
     else delete moduleContent.map;
     await save({...show,modules:{...show.modules,map:enabled},moduleContent},'Map saved');
   });
+}
+
+// Coordinates are percentages of the image, independent of the editor viewport.
+function mapCsvPins(text, products) {
+  const { headings, rows } = Imports.parse(text);
+  if (rows.length > 250) throw Error('A map supports up to 250 pins.');
+  const normalize = s => (s || '').trim().normalize('NFC').toLowerCase();
+  const cols = headings.map(h => normalize(h).replace(/[\s_%\-]/g,''));
+  const column = (...names) => {
+    const found = cols.flatMap((c,i) => names.includes(c) ? [i] : []);
+    if (found.length > 1) throw Error('Duplicate column for ' + names[0] + '.');
+    return found[0] ?? -1;
+  };
+  const x = column('x'), y = column('y'), label = column('label','pinname','location','name');
+  const id = column('productid','id'), sku = column('sku'), product = column('product','productname','title');
+  if (x < 0 || y < 0 || Math.max(id,sku,product) < 0)
+    throw Error('Include Product, X and Y. You can also use SKU or Product ID.');
+  const lookup = new Map();
+  for (const p of products) {
+    for (const key of [p.id,p.importKey,p.title].map(normalize).filter(Boolean)) {
+      if (!lookup.has(key)) lookup.set(key,new Set());
+      lookup.get(key).add(p);
+    }
+  }
+  const pins = rows.map((row,i) => {
+    const bad = message => { throw Error(`Row ${i+2} · ${message}`); };
+    const coord = k => {
+      const raw = (row[k] || '').replace(/%$/,'').trim().replace(',','.');
+      if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw) || Number(raw) > 100)
+        bad(`${headings[k]} must be between 0 and 100%.`);
+      return Number(Number(raw).toFixed(4));
+    };
+    const ref = row[id] || row[sku] || row[product];
+    if (!ref) bad('Choose a product.');
+    const matches = row[id] ? products.filter(p=>p.id === ref)
+      : row[sku] ? products.filter(p=>normalize(p.importKey) === normalize(ref))
+      : [...(lookup.get(normalize(ref)) || [])];
+    if (!matches.length) bad(`“${ref}” is not in the selected products.`);
+    if (matches.length > 1) bad(`“${ref}” matches more than one product. Use Product ID.`);
+    const name = (row[label] || '').replace(/^'(?=[=+@-])/,'');
+    if (name.length > 64 || /[\x00-\x1f]/.test(name)) bad('Use a single line of up to 64 characters for Label.');
+    return { productId:matches[0].id, label:name, x:coord(x), y:coord(y) };
+  });
+  return pins;
+}
+
+function mapCsvControls(form, products, draft, apply) {
+  const file = form.elements.pinCsv;
+  const error = form.querySelector('.mapCsvError');
+  const review = form.querySelector('.mapReview');
+  const add = review.querySelector('[data-append]');
+  const replace = review.querySelector('[data-replace]');
+  const template = form.querySelector('[data-pin-template]');
+  const output = form.querySelector('[data-export-pins]');
+  let revision = 0;
+  const cancel = () => {
+    revision++;
+    review.hidden = true;
+    file.value = '';
+    error.textContent = '';
+  };
+  template.onclick = () => {
+    const available = products();
+    const sample = available.slice(0,3);
+    downloadRows([['Product','Label','X','Y'], ...sample.map((p,i) => {
+      const duplicate = available.some(q=>q.id!==p.id && q.title.trim().toLowerCase()===p.title.trim().toLowerCase());
+      return [duplicate || /^[=+@-]/.test(p.title.trim()) ? p.id : p.title,'Location '+(i+1),20+i*30,30+i*15];
+    })], 'Booth2Lead-map-template.csv');
+  };
+  output.onclick = () => {
+    const names = new Map(products().map(p=>[p.id,p.title]));
+    downloadRows([['Product ID','Product','Label','X','Y'],...draft.pins.map(p =>
+      [p.productId,names.get(p.productId),p.label,p.x,p.y])],show.slug+'-pins.csv');
+  };
+  form.querySelector('[data-import-pins]').onclick = () => file.click();
+  review.querySelector('[data-cancel-import]').onclick = cancel;
+  file.onchange = async () => {
+    const source = file.files[0];
+    cancel();
+    if (!source) return;
+    const current = revision;
+    try {
+      if (source.size > 1024 * 1024) throw Error('Choose a CSV file under 1 MB.');
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(await source.arrayBuffer());
+      if (current !== revision) return;
+      const rows = mapCsvPins(text,products());
+      if (!form.isConnected) return;
+      const key = p => JSON.stringify([p.productId,p.label || '',p.x,p.y]);
+      const unique = [...new Map(rows.map(p=>[key(p),p])).values()];
+      const existing = new Set(draft.pins.map(key));
+      const extras = unique.filter(p=>!existing.has(key(p)));
+      const capacity = 250 - draft.pins.length;
+      review.querySelector('p').textContent = `${unique.length} unique pins in CSV · ${draft.pins.length} on map. ${extras.length > capacity ? 'Adding these would exceed 250 pins.' : 'Review the map before saving.'}`;
+      add.textContent = `Add ${extras.length} new`;
+      add.disabled = !extras.length || draft.pins.length + extras.length > 250;
+      replace.hidden = !draft.pins.length;
+      add.onclick = () => apply([...draft.pins,...extras]);
+      replace.onclick = () => apply(unique);
+      review.hidden = false;
+    } catch (e) {
+      if (current !== revision) return;
+      error.textContent = e instanceof TypeError ? 'Choose a UTF-8 CSV file.' : e.message;
+    }
+  };
+  return () => {
+    cancel();
+    output.disabled = !draft.pins.length;
+    template.disabled = !products().length;
+    form.querySelector('[data-import-pins]').disabled = !form.elements.picture.value || template.disabled;
+  };
 }

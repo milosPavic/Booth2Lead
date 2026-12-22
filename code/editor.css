@@ -1424,3 +1424,14 @@ html[data-test] .shell aside .logo::after {
 #mapPins [data-select-pin] { flex:1; min-width:0; white-space:normal; overflow-wrap:anywhere; }
 #mapPins [aria-pressed=true] { background:#ffede6; color:#a72b04; }
 @media(max-width:960px) { .mapEditor { grid-template-columns:minmax(0,1fr); } }
+.mapWork { min-width:0; }
+.pinCoordinates { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.pinCoordinates input { min-width:0; width:100%; }
+.pinEffects,.mapCsvActions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.pinEffects { justify-content:space-between; margin-bottom:12px; }
+.pinEffects .moduleSwitch { gap:12px; }
+.pinEffects .moduleSwitch strong { font-size:14px; }
+.mapCsv { margin-top:16px; }
+.mapCsv .hint,.mapReview p { margin:10px 0; overflow-wrap:anywhere; }
+.mapReview { padding:6px 14px 14px; border-radius:12px; background:var(--peach); }
+.mapCsvError:empty { display:none; }
