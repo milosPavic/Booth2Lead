@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__.'/game-rules.php';
 
 // The editor, the import tool and legacy device operations share the catalog format.
 if (!isset($db)) { http_response_code(404); exit; }
@@ -220,11 +221,11 @@ function publicCatalog(array $s, bool $forDisplay = true): array
     $gameImages = [];
     if ($forDisplay && isset($s['games'])) {
         $used = [];
-        foreach (['puzzle','match','twentyOne','wheel'] as $id) {
+        foreach (SHOW_GAMES as $id) {
             if (empty($s['games'][$id])) continue;
             $source = $s['games']['sources'][$id] ?? null;
             $ids = $source ? ($source['mode'] === 'choose' ? $source['items'] : [])
-                : (in_array($id,['twentyOne','wheel'],true) ? [] : ($s['games']['items'] ?? []));
+                : (!in_array($id,['puzzle','match'],true) ? [] : ($s['games']['items'] ?? []));
             foreach ($ids as $mediaId) $used[$mediaId] = true;
         }
         foreach ($s['media'] as $m) {

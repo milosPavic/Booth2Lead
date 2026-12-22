@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as temp, contextlib.ExitStack() as stack:
     root = Path(temp)
     site = root/'code'
     (site/'app').mkdir(parents=True)
-    for name in ('app/api.php','app/ajax.php','api-bootstrap.php','app/paths.php','schema.json','module-registry.php','api.php','storage.php','show-files.php','display-runtime.php','survey.php','prizes.php','leaderboard.php','devp/settings.php'):
+    for name in ('app/api.php','app/ajax.php','api-bootstrap.php','app/paths.php','schema.json','module-registry.php','api.php','storage.php','show-files.php','display-runtime.php','survey.php','game-rules.php','prizes.php','leaderboard.php','devp/settings.php'):
         (site/name).parent.mkdir(exist_ok=True)
         shutil.copyfile(src/name,site/name)
     (site/'database.php').write_text("<?php function boothDatabase(){throw new Exception('SQL called');}")

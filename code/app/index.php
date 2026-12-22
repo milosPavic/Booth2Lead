@@ -34,6 +34,7 @@ require_once __DIR__.'/paths.php';
 <script defer src="./pages/jigsaw.js"></script>
 <script defer src="./pages/twenty-one.js"></script>
 <script defer src="./pages/games.js"></script>
+<script defer src="./pages/activities.js"></script>
 <script defer src="./pages/leaderboard.js"></script>
 <script defer src="./pages/survey.js"></script>
 <script defer src="./idle-prompt.js"></script>

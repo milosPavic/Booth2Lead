@@ -37,6 +37,7 @@ if (!defined('BOOTH_STUDIO') && !isset($_GET['show']) && !isset($_GET['page'])) 
 <script defer src="./pages/jigsaw.js"></script>
 <script defer src="./pages/twenty-one.js"></script>
 <script defer src="./pages/games.js"></script>
+<script defer src="./pages/activities.js"></script>
 <script defer src="./pages/leaderboard.js"></script>
 <script defer src="./pages/survey.js"></script>
 <script defer src="./idle-prompt.js"></script>

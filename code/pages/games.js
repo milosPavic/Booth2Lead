@@ -66,11 +66,36 @@ const activities = [
     help: 'Each spin earns points. Choose a background photo or use your brand colors.',
     min: 0,
   },
+  {
+    id: 'scratch', title: 'Scratch & Win', icon: 'sparkles', min: 0,
+    description: 'Rub the silver card to reveal your points.',
+    help: 'Scratch the card to uncover a photo and a score. A brand color fills in when there is no image.',
+  },
+  {
+    id: 'quiz', title: 'Brand Quiz', icon: 'book-open', min: 3,
+    description: 'Name the photo in three quick rounds.',
+    help: 'Choose at least three different photos with distinct, recognizable titles. Titles become answer choices.',
+  },
+  {
+    id: 'reaction', title: 'Reaction Game', icon: 'timer', min: 0,
+    description: 'Tap five targets as fast as you can.',
+    help: 'Five targets appear one at a time over the selected background.',
+  },
+  {
+    id: 'differences', title: 'Find the Differences', icon: 'search', min: 1,
+    description: 'Spot three changed symbols.',
+    help: 'Find three symbol changes on two copies of a photo. Tap either side.',
+  },
+  {
+    id: 'productMatch', title: 'Product Match', icon: 'package-open', min: 3,
+    description: 'Pair each product with its name.',
+    help: 'Uses three visible products with distinct names and photos from Products.',
+  },
 ];
 function sourceForGame(cfg, id) {
   if (cfg.sources?.[id]) return cfg.sources[id];
   // Older shows used a shared selection. Keep it independent for each game now.
-  if (id !== 'twentyOne' && id !== 'wheel' && cfg.items?.length) return { mode: 'choose', items: cfg.items.slice() };
+  if (['match','puzzle'].includes(id) && cfg.items?.length) return { mode: 'choose', items: cfg.items.slice() };
   return { mode: 'random', items: [] };
 }
 function gamesEnabled(cfg) {
@@ -85,7 +110,23 @@ function distinctPhotos(photos) {
     return true;
   });
 }
-function gameOptions(s, items) {
+function namedPhotos(photos) {
+  const names = new Set();
+  return distinctPhotos(photos).filter((item) => {
+    const name = item.title?.trim().toLowerCase();
+    if (!name || names.has(name)) return false;
+    names.add(name);
+    return true;
+  });
+}
+function gamePhotos(id, photos, products, items) {
+  if (id === 'productMatch') return namedPhotos(products.map((p) => ({
+    id: p.id, title: p.title, src: productImageSource(p, items),
+  })).filter((p) => p.src));
+  if (id === 'quiz') return namedPhotos(photos);
+  return id === 'match' ? distinctPhotos(photos) : photos;
+}
+function gameOptions(s, items, products = []) {
   const cfg = previewData.games || s.games || {};
   const visible = items.filter((m) => m.type === 'image');
   const extras = s.gameImages || (s.media || []).filter((m) => m.gamesOnly && !m.visible);
@@ -96,7 +137,7 @@ function gameOptions(s, items) {
     const source = sourceForGame(cfg, game.id);
     const allowed = new Set(source.items);
     const photos = source.mode === 'random' ? visible : selectable.filter((m) => allowed.has(m.id));
-    const images = game.id === 'match' ? distinctPhotos(photos) : photos;
+    const images = gamePhotos(game.id, photos, products, items);
     if (images.length < game.min) continue;
     const cover = images.find((m) => !cards.some((c) => c.cover?.id === m.id)) || images[0];
     cards.push({ ...game, images, cover });
@@ -106,6 +147,10 @@ function gameOptions(s, items) {
 // Every completed round earns up to 100 points. Only this visit counts.
 const wheelPoints = [100,30,60,10,80,40,90,20,70,50];
 function roundPoints(game, result) {
+  if (game === 'scratch') return 10 * (result.value + 1);
+  if (game === 'quiz') return Math.round(100 * result.value / 3);
+  if (game === 'reaction') return Math.max(10, 100 - Math.floor(Math.max(0, result.value - 300) / 10));
+  if (game === 'differences' || game === 'productMatch') return Math.max(10, 100 - 10 * result.value);
   if (game === 'wheel') return wheelPoints[result.segment];
   if (game === 'puzzle') return Math.max(10, Math.min(100, Math.floor(12000 / result.seconds)));
   if (game === 'match') return Math.round((100 * result.pairs) / result.moves);
@@ -200,14 +245,16 @@ function finishGame(ctx, log, result, detail, outcome = 'win') {
   if (show.modules.analytics) record();
   const standing = gameStanding(game);
   const prize = standing.claim?.level || standing.earned;
-  const title = game === 'wheel' ? 'Spin complete!' : { win: 'You won!', tie: "It’s a tie!", loss: 'Dealer won' }[outcome];
+  const title = game === 'wheel' ? 'Spin complete!' :
+    game === 'quiz' && result.value < 3 ? 'Quiz complete!' :
+    game === 'reaction' ? 'Round complete!' : { win: 'You won!', tie: "It’s a tie!", loss: 'Dealer won' }[outcome];
   const stage = ctx.node.querySelector('.playing');
   // Preserve the board's layout and final clock while the result is open.
   stage.querySelectorAll('.gameHead button').forEach((b) => b.remove());
   for (const child of stage.children) child.inert = true;
   stage.insertAdjacentHTML('beforeend', `<div class="gameResult" role="dialog" aria-labelledby="roundTitle" aria-describedby="roundStats">
     <div class="resultPanel">
-      ${resultArt(outcome === 'win')}
+      ${resultArt(outcome === 'win' || outcome === 'complete')}
       <h2 id="roundTitle" tabindex="-1">${title}</h2>
       <div id="roundStats">${roundScore(detail, log.points)}</div>
       ${prize ? `<div class="resultPrize">${icon('badge-check', 22)}<b>${esc(prize.name)}</b>${prizeButton(game, standing)}</div>` : ''}
@@ -250,7 +297,7 @@ function openPrize(game) {
     try {
       if (!preview) await queuePrize({
         id, game, version: show.version, visit: visit.id,
-        results: rounds.map((r) => r.seconds ?? r.moves ?? r.wins ?? r.segment),
+        results: rounds.map((r) => r.seconds ?? r.moves ?? r.wins ?? r.segment ?? r.value),
       });
       visit.claims[game] = { id, level, score: total };
       if (visit !== prizeVisit) return;
@@ -272,11 +319,13 @@ function gameSummary(id) {
   return `<div class="gameSummary"><div><b>${total} pts</b><small>${label}</small></div>${prizeButton(id, standing)}</div>`;
 }
 function gamesMenu({ cards }) {
-  const menu = cards.map(({ id, title, description, cover }) => {
+  const menu = cards.map(({ id, title, description, cover, icon: glyph }) => {
     const is21 = id === 'twentyOne';
     const hint = is21 ? `Win as many of ${gameConfig().hands || 5} hands as you can.` : description;
     const photo = cover ? `<img src="${esc(cover.src)}" alt="">` : '';
-    const preview = id === 'wheel' ? '<span class="wheelPreview" aria-hidden="true"></span>' : is21 ? '<span class="tablePreview" aria-hidden="true"><b>A♠</b><b>K♥</b></span>' : '';
+    const preview = id === 'wheel' ? '<span class="wheelPreview" aria-hidden="true"></span>' : is21 ? '<span class="tablePreview" aria-hidden="true"><b>A♠</b><b>K♥</b></span>' :
+      ['scratch', 'quiz', 'reaction', 'differences', 'productMatch'].includes(id)
+        ? `<span class="activityIcon" aria-hidden="true">${icon(glyph, 36)}</span>` : '';
     return catalogCard({
       title, subtitle: hint, image: photo + preview, game: id, arrow: true, footer: gameSummary(id),
     });
@@ -356,6 +405,7 @@ function playRound(ctx, game) {
   if (game === 'puzzle') return startJigsaw(ctx, shuffle(images)[0], log);
   if (game === 'wheel') return startWheel(ctx, shuffle(images)[0], log);
   if (game === 'twentyOne') return start21(ctx, shuffle(images)[0], log);
+  if (game !== 'match') return playActivity(ctx, log, shuffle(images));
   const pool = gameDeck(images, pairs);
   const moveLabel = () => moves + (moves === 1 ? ' move' : ' moves');
   const grid = { 8: 4, 10: 5, 12: 6, 15: 6, 18: 6 }[pairs];

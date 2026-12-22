@@ -2265,6 +2265,11 @@ body:has(dialog[open]) {
   background: var(--button);
   filter: brightness(1.06);
 }
+[data-look] .btn.outline:enabled,
+[data-look] .mapChoice:enabled,
+[data-look] .boardTabs button[aria-pressed=false]:enabled {
+  border-color: var(--outlineColor, var(--button));
+}
 [data-look] .btn.outline {
   color: var(--ink);
   background: var(--background);
@@ -5786,7 +5791,7 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
 .leadFields .field, .leadFields input { min-width:0; width:100%; }
 @media(max-width:520px) { .leadFields { grid-template-columns:1fr; } }
 /* Spin Wheel. The pointer stays fixed to the board as the face rotates. */
-.kiosk .wheelRound { position:fixed; inset:0; z-index:6; display:flex; flex-direction:column;
+.kiosk :is(.wheelRound, .activityRound) { position:fixed; inset:0; z-index:6; display:flex; flex-direction:column;
   max-width:none; background:var(--background); overflow:hidden; }
 .spinBoard { flex:1; min-height:0; position:relative; display:grid; place-items:center; isolation:isolate;
   container-type:size; overflow:hidden; border-radius:18px; background:#12243c; margin-bottom:20px; }
@@ -5824,4 +5829,123 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
 @media (orientation:portrait) {
   .mapSurface { max-height:67dvh; margin-inline:10px; }
   .mapChoices { max-width:100%; }
+}
+
+/* Keep large game libraries within reach, including on landscape touchscreens. */
+.gameControls.productSource > :not(.gameNote) { display:none; }
+.activityIcon {
+  position:absolute; inset:0; display:grid; place-items:center; color:white;
+  background:linear-gradient(125deg,#13244259,#10192893);
+}
+.activityIcon svg { width:clamp(38px,5vmin,94px); height:auto; filter:drop-shadow(0 1px 5px #1115); }
+.kiosk .gameMenu:has(> :nth-child(7)) {
+  grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1.4vmin,26px);
+}
+.kiosk .gameMenu:has(> :nth-child(7)) .catalogCard {
+  --captionInset:clamp(10px,1vw,22px);
+  --gameArt:clamp(88px,calc(27dvh - 130px),360px);
+}
+.kiosk .gameMenu:has(> :nth-child(7)) .openGroup { padding:0; }
+.kiosk .gameMenu:has(> :nth-child(7)) .thumb {
+  position:relative; inset:auto; height:var(--gameArt); aspect-ratio:auto; z-index:auto;
+}
+.kiosk .gameMenu:has(> :nth-child(7)) .groupInfo {
+  position:static; min-height:0; padding:10px var(--captionInset); background:transparent;
+}
+.kiosk .gameMenu:has(> :nth-child(7)) .groupName { font-size:clamp(17px,1.3vw,32px); }
+.kiosk .gameMenu:has(> :nth-child(7)) .gameSummary { padding:7px 0; }
+.kiosk .gameMenu:has(> :nth-child(7)) .gameSummary small { display:inline; margin-left:.6em; }
+@media (orientation:landscape) and (max-height:1040px), (max-width:860px) {
+  .kiosk .gameMenu:has(> :nth-child(7)) .catalogCard { --photoWidth:30%; min-height:clamp(126px,23dvh,230px); }
+  .kiosk .gameMenu:has(> :nth-child(7)) .openGroup {
+    position:static; padding-left:var(--photoWidth); isolation:auto; height:auto; justify-content:center;
+  }
+  .kiosk .gameMenu:has(> :nth-child(7)) .thumb {
+    position:absolute; inset:0 auto 0 0; width:var(--photoWidth); height:100%; container-type:size;
+  }
+  .kiosk .gameMenu:has(> :nth-child(7)) .wheelPreview { height:82cqmin; }
+  .kiosk .gameMenu:has(> :nth-child(7)) .tablePreview b { height:60cqmin; }
+  .kiosk .gameMenu:has(> :nth-child(7)) .groupInfo { flex:0 1 auto; }
+  .kiosk .gameMenu:has(> :nth-child(7)) .gameSummary { margin-left:calc(var(--photoWidth) + var(--captionInset)); }
+  .kiosk .gameMenu:has(> :nth-child(7)) .gameSummary small { display:block; margin:0; font-size:12px; }
+}
+@media (max-width:950px) {
+  .kiosk .gameMenu:has(> :nth-child(7)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:620px) {
+  .kiosk .gameMenu:has(> :nth-child(7)) { grid-template-columns:1fr; }
+}
+.activityBoard {
+  min-height:0; flex:1; margin:0 0 1.6dvh; display:flex; flex-direction:column; align-items:center; gap:1.5dvh;
+}
+.activityBoard h3 {
+  margin:0; text-align:center; font:650 clamp(16px,2.6vmin,42px)/1.22 var(--headingFont);
+  max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.activityPlay {
+  width:100%; flex:1; min-height:0; display:grid; place-items:center; container-type:size;
+  --tileRadius:clamp(10px,1.8cqmin,30px);
+}
+.scratchTicket,.reactionField,.spotPhoto {
+  position:relative; border-radius:var(--tileRadius); overflow:hidden;
+  background:linear-gradient(125deg,#172438,#294b60);
+}
+.scratchTicket { width:min(94cqw,130cqh,1150px); aspect-ratio:1.5; display:grid; place-items:center; }
+.activityPlay img { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none; }
+:is(.scratchTicket,.reactionField,.spotPhoto) > img { position:absolute; inset:0; }
+.scratchTicket strong {
+  position:relative; border-radius:99px; padding:.3em .6em; background:#12243cee;
+  color:white; font-size:clamp(30px,10cqmin,110px);
+}
+.scratchTicket canvas { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+.photoQuiz {
+  display:grid; width:min(98cqw,160cqh); height:92cqh; gap:4cqmin;
+  grid-template-columns:1.5fr 1fr; grid-template-rows:minmax(0,1fr);
+}
+.photoQuiz > img { min-width:0; min-height:0; border-radius:var(--tileRadius); }
+.photoQuiz > div { display:grid; align-content:center; gap:2cqmin; min-width:0; }
+.activityPlay :is(.photoQuiz .btn,.productPairs button) {
+  font-size:clamp(15px,3.4cqmin,42px); line-height:1.18; font-weight:650; color:var(--ink);
+  height:auto; min-height:clamp(48px,13cqmin,145px); padding:.5em; text-wrap:wrap; overflow-wrap:anywhere;
+  border-radius:var(--tileRadius); overflow:hidden;
+}
+.activityPlay .photoQuiz button:disabled { opacity:1; }
+.activityPlay .photoQuiz .btn.rightChoice { color:white; background:#15714e; border-color:#15714e; }
+.activityPlay .photoQuiz .btn.wrongChoice { color:white; background:#a62c38; border-color:#a62c38; }
+.reactionField { width:100%; height:100%; touch-action:manipulation; }
+.reactionField img { opacity:.32; }
+.reactionTarget {
+  position:absolute; width:clamp(64px,20cqmin,210px); aspect-ratio:1; transform:translate(-50%,-50%);
+  background:var(--button); border:6px solid white; border-radius:50%; box-shadow:0 0 0 4px #11223356,0 6px 24px #0004;
+}
+.reactionTarget::after { content:''; position:absolute; inset:31%; background:var(--buttonInk); border-radius:50%; }
+.spotPair { display:flex; gap:2cqmin; }
+.spotPhoto {
+  width:min(48cqw,94cqh); aspect-ratio:1; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr);
+}
+.spotPhoto button { position:relative; display:grid; place-items:center; padding:0; }
+.spotPhoto svg {
+  width:47%; max-width:110px; min-width:38px; padding:8%; border-radius:50%; background:#fffffff2;
+  box-shadow:0 2px 8px #0003;
+}
+.spotPhoto .spotFound svg { box-shadow:0 0 0 5px #14a269,0 0 0 7px white; }
+.spotPhoto .spotMiss svg { opacity:.3; }
+.productPairs {
+  display:grid; align-content:center; gap:3cqmin; width:min(98cqw,168cqh);
+}
+.productPairs > div { display:grid; gap:2cqmin; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.productPairs button { position:relative; border:2px solid var(--outlineColor); background:var(--surface); }
+.activityPlay .productPairs button:has(img) { padding:0; height:clamp(75px,34cqw,59cqh); }
+.productPairs button[aria-pressed=true] { outline:4px solid var(--outlineColor); outline-offset:2px; }
+.productPairs button.rightChoice { border-color:#138457; opacity:.7; }
+.productPairs .rightChoice:after {
+  content:'✓'; position:absolute; top:4px; right:4px; border-radius:50%; padding:.1em .35em; color:white; background:#138457;
+}
+@container (aspect-ratio < 1/1) {
+  .spotPair { flex-direction:column; }
+  .spotPhoto { width:min(96cqw,47cqh); }
+  .photoQuiz { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; width:min(93cqw,74cqh); }
+  .productPairs { grid-template-columns:1fr 1fr; gap:4cqw; }
+  .productPairs > div { grid-template-columns:1fr; grid-template-rows:repeat(3, min(41cqw,29cqh)); }
+  .activityPlay .productPairs button:has(img) { height:100%; }
 }

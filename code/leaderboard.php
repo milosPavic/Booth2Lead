@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/game-rules.php';
 
 // Reuse the exact game settings for the version that produced each offline score.
 function leaderboardGames(array $show): array
 {
     if (empty($show['modules']['leaderboard']) || !($show['games']['enabled'] ?? true) ||
         (!empty($show['survey']['enabled']) && ($show['survey']['placement'] ?? '') === 'only')) return [];
-    return array_values(array_filter(['puzzle','match','twentyOne','wheel'], fn($id) => !empty($show['games'][$id])));
+    return array_values(array_filter(SHOW_GAMES, fn($id) => !empty($show['games'][$id])));
 }
 
 function receiveScore(array $show, int $station, array $data): never

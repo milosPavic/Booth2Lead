@@ -425,6 +425,9 @@ if ($action === 'save') {
             !is_bool($games['twentyOne'] ?? false) || !is_bool($games['wheel'] ?? false)) {
             fail('Check the game settings.');
         }
+        foreach (OPTIONAL_GAMES as $id) {
+            if (array_key_exists($id,$games) && !is_bool($games[$id])) fail('Check the game settings.');
+        }
         checkPrizes($games);
         $pools = [];
         if (array_key_exists('items', $games)) {
@@ -432,8 +435,10 @@ if ($action === 'save') {
         }
         if (array_key_exists('sources', $games)) {
             $sources = $games['sources'];
-            $gamesList = ['puzzle','match','twentyOne'];
-            if (isset($sources['wheel']) || !empty($games['wheel'])) $gamesList[]='wheel';
+            $gamesList = CORE_GAMES;
+            foreach (OPTIONAL_GAMES as $id) {
+                if (isset($sources[$id]) || !empty($games[$id])) $gamesList[]=$id;
+            }
             if (!is_array($sources) || count($sources) !== count($gamesList)) {
                 fail('Choose a source for each game.');
             }

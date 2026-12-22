@@ -458,9 +458,10 @@ function showCatalog(s) {
   const pins = mapImage ? map.pins.filter(pin=>locations.has(pin.productId) && (!members || members.includes(pin.productId))) : [];
   return {
     groups, products, allProducts, allItems,
-    map: { image:mapImage, pins, products:pins.map(pin=>locations.get(pin.productId)), items:allItems },
+    map: { title:map?.title, image:mapImage, pins, locations:pins.map(pin=>locations.get(pin.productId)),
+      products:[...new Set(pins.map(pin=>locations.get(pin.productId)))], items:allItems },
     items,
-    games: gameOptions(s, items),
+    games: gameOptions(s, items, products),
     survey: activeSurvey(s)?.placement === 'tab',
     extensions: activeSurvey(s)?.placement === 'only' ? {} : s.modules,
   };
@@ -535,6 +536,7 @@ function paintBrand(el, b) {
     el.style.setProperty('--' + name, stacks[b[name]] || stacks.inter);
   for (const name of ['background', 'ink', 'button', 'accent']) el.style.setProperty('--' + name, b[name]);
   el.style.setProperty('--buttonInk', onColor(b.button));
+  el.style.setProperty('--outlineColor', contrast(b.button, b.background) >= 3 ? b.button : b.ink);
   el.style.setProperty('--accentInk', onColor(b.accent));
   el.style.setProperty('--detail', contrast(b.accent, b.background) >= 3 ? b.accent : b.ink);
 }

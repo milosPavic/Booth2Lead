@@ -117,6 +117,11 @@ function pickMediaImages(title, photos, initial, apply, single = false) {
   find();
 }
 const scoringHelp = {
+  scratch: 'Uncover 55% of the card to earn 10 to 100 points at random. Use low-value giveaways only.',
+  quiz: 'One, two or three correct answers earn 33, 67 or 100 points.',
+  reaction: 'Average 300 ms or less for 100 points. Each extra 10 ms costs a point. Misses add 500 ms to a tap. Minimum 10 points.',
+  differences: 'Find all three changes. Each mistake costs 10 points, down to 10.',
+  productMatch: 'Match all three pairs. Each mistake costs 10 points, down to 10.',
   puzzle: 'Finish in 2 minutes for 100 points. Twice the time earns 50 points. Minimum 10.',
   match: 'Earn up to 100 points for accuracy. Two cards count as one move. Points = 100 × pairs ÷ moves.',
   wheel: 'Ten equally likely results from 10 to 100 points. Points accumulate during this visit. Use low-value giveaways only.',
@@ -190,7 +195,8 @@ function prizeRegistry(slug) {
 function gamesEditor() {
   const cfg = gameDraft || show.games || {};
   const uploads = cfg.uploads || [];
-  const gallery = showCatalog(show).items.filter((m) => m.type === 'image');
+  const catalog = showCatalog(show);
+  const gallery = catalog.items.filter((m) => m.type === 'image');
   const photos = [...uploads, ...show.media.filter((m) => m.gamesOnly), ...gallery];
   const lookup = new Map(photos.map((m) => [m.id, m]));
   const selected = {};
@@ -263,7 +269,7 @@ function gamesEditor() {
       gameDraft.sources[id] = { mode, items };
       const custom = mode === 'choose';
       const activePhotos = custom ? items.map((key) => lookup.get(key)) : gallery;
-      const count = id === 'match' ? distinctPhotos(activePhotos).length : activePhotos.length;
+      const count = gamePhotos(id, activePhotos, catalog.products, catalog.items).length;
       section.querySelector('.gameSetup').hidden = !enabled;
       const add = section.querySelector('.addPhotos');
       add.hidden = section.querySelector('.uploadPhotos').hidden = !custom;
@@ -276,6 +282,10 @@ function gamesEditor() {
       note.textContent = custom
         ? items.length + ' selected'
         : count + ' visible ' + (count === 1 ? 'image' : 'images');
+      if (id === 'productMatch') {
+        section.querySelector('.gameControls').classList.add('productSource');
+        note.textContent = count + ' available products';
+      } else if (id === 'quiz') note.textContent = count + ' distinct photo titles';
       if (count < min) note.textContent += ' · Needs ' + min + ' available';
       else if (id === 'match') {
         const pairs = gameDraft.pairs;

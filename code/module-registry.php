@@ -81,6 +81,12 @@ function mapSettings(array $values): array
     $coordinate = static fn($n)=>(is_float($n)||is_int($n)) && is_finite($n) && $n>=0 && $n<=100;
     $imageId = $values['imageId'] ?? null;
     $collectionId = $values['collectionId'] ?? '';
+    $label = static function ($input, int $max): string {
+        if (!is_string($input) || mb_strlen($input, 'UTF-8') > $max || preg_match('/[\x00-\x1f]/u',$input))
+            fail('Check the map and point names.');
+        return trim($input);
+    };
+    $title = $label($values['title'] ?? '', 32);
     $input = $values['pins'] ?? null;
     if (!$id($imageId) || ($collectionId!=='' && !$id($collectionId)) ||
         !is_array($input) || !array_is_list($input) || !$input || count($input)>250)
@@ -88,9 +94,10 @@ function mapSettings(array $values): array
     $pins = [];
     foreach ($input as $pin) {
         $productId = $pin['productId'] ?? null;
-        if (!$id($productId) || isset($pins[$productId]) || !$coordinate($pin['x'] ?? null) || !$coordinate($pin['y'] ?? null))
-            fail('Each map pin needs a unique product and a position on the image.');
-        $pins[$productId] = ['productId'=>$productId,'x'=>round($pin['x'],4),'y'=>round($pin['y'],4)];
+        $name = $label($pin['label'] ?? '', 64);
+        if (!$id($productId) || !$coordinate($pin['x'] ?? null) || !$coordinate($pin['y'] ?? null))
+            fail('Each map pin needs a product and a position on the image.');
+        $pins[] = ['productId'=>$productId,'label'=>$name,'x'=>round($pin['x'],4),'y'=>round($pin['y'],4)];
     }
-    return ['imageId'=>$imageId,'collectionId'=>$collectionId,'pins'=>array_values($pins)];
+    return ['title'=>$title,'imageId'=>$imageId,'collectionId'=>$collectionId,'pins'=>array_values($pins)];
 }

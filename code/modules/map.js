@@ -1,5 +1,9 @@
 // Mounted by visitor-modules.php in both the editor preview and the display.
+// Return to the full image after switching tabs. Reloads keep their explicit URL.
+hooks.restartOnSelect = true;
+hooks.onHide = ctx => ctx.resetState();
 hooks.available = a => !!a.map?.pins.length;
+hooks.displayName = a => a.map?.title;
 hooks.cover = a => a.map?.image?.src;
 hooks.route = {
   write: ({params}) => ({ id:params.id, item:modal.querySelector('.viewer')?.dataset.mediaId }),
@@ -9,7 +13,7 @@ hooks.route = {
   },
 };
 function pinButton(pin, product, index, list = false) {
-  const label = esc(product.title);
+  const label = esc(pin.label || product.title);
   const style = list ? '' : ` style="left:${pin.x}%;top:${pin.y}%"`;
   return `<button type="button" class="${list?'mapChoice':'locationPin'}" data-location="${index}" aria-label="${label}"${style}>
     <b>${index+1}</b>${list?label:''}</button>`;
@@ -22,9 +26,9 @@ hooks.page = ({ctx, available, show}) => {
   return `<section class="content mapPage">
     <div class="mapSurface"><div class="mapCanvas">
       <img draggable="false" src="${esc(a.image.src)}" alt="${esc(a.image.title)}">
-      ${a.pins.map((pin,i)=>pinButton(pin,a.products[i],i)).join('')}
+      ${a.pins.map((pin,i)=>pinButton(pin,a.locations[i],i)).join('')}
     </div></div>
-    <div class="mapChoices" data-page-filters>${a.pins.map((pin,i)=>pinButton(pin,a.products[i],i,true)).join('')}</div>
+    <div class="mapChoices" data-page-filters>${a.pins.map((pin,i)=>pinButton(pin,a.locations[i],i,true)).join('')}</div>
   </section>`;
 };
 function openLocation(ctx, product) {
@@ -51,7 +55,7 @@ function layout(ctx) {
 }
 hooks.onShow = ctx => {
   layout(ctx);
-  ctx.onClick('[data-location]', button=>openLocation(ctx,availableItems().map.products[Number(button.dataset.location)]));
+  ctx.onClick('[data-location]', button=>openLocation(ctx,availableItems().map.locations[Number(button.dataset.location)]));
   ctx.onAction('backToMap',()=>ctx.setParams({id:undefined,item:undefined}));
   if (ctx.params.item) {
     const a = availableItems().map;

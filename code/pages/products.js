@@ -32,7 +32,7 @@ function productPage(s, avail, ctx) {
     const p = products.find((x) => x.id === ctx.params.id);
     if (p) {
       const media = relatedMedia(p, items);
-      return `<section class="content productDetail" data-page-scroll><div class="productNav">${btn(ctx.params.fromMap ? 'backToMap' : 'browse:products', ctx.params.fromMap ? 'Back to map' : category ? 'Back to collection' : 'All products', 'arrow-left', 'outline')}<div class="productPager"></div></div>
+      return `<section class="content productDetail" data-page-scroll><div class="productNav">${btn(ctx.params.fromMap ? 'backToMap' : 'browse:products', ctx.params.fromMap ? 'Back to ' + esc(s.moduleContent?.map?.title || 'map') : category ? 'Back to collection' : 'All products', 'arrow-left', 'outline')}<div class="productPager"></div></div>
       <div class="productIntro"><div class="thumb">${productImage(p, items)}</div><div><h1>${esc(p.title)}</h1>${productCart(p)}
       ${p.subtitle ? `<h2>${esc(p.subtitle)}</h2>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
       ${

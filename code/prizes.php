@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/game-rules.php';
 
 function checkPrizes(array $games): void
 {
@@ -7,7 +8,7 @@ function checkPrizes(array $games): void
         fail('Check the scoring settings.');
     }
     foreach ($games['levels'] ?? [] as $game => $levels) {
-        if (!in_array($game, ['match','puzzle','twentyOne','wheel'], true) || !is_array($levels) ||
+        if (!in_array($game, SHOW_GAMES, true) || !is_array($levels) ||
             !array_is_list($levels) || count($levels) > 10) fail('Check the prize levels.');
         $previous = 0;
         foreach ($levels as $level) {
@@ -40,6 +41,12 @@ function rememberPrizes(array $show): void
 function prizePoints(string $game, int $value, array $rules): int
 {
     // Keep in step with roundPoints. The display reports the outcome, never the award.
+    if ($game === 'scratch' && $value >= 0 && $value <= 9) return 10 * ($value + 1);
+    if ($game === 'quiz' && $value >= 0 && $value <= 3) return (int)round(100 * $value / 3);
+    if ($game === 'reaction' && $value >= 0 && $value <= 3600000)
+        return max(10, 100 - intdiv(max(0, $value - 300), 10));
+    if (in_array($game, ['differences','productMatch'], true) && $value >= 0 && $value <= 100000)
+        return max(10, 100 - 10 * $value);
     if ($game === 'wheel' && $value >= 0 && $value < 10) return [100,30,60,10,80,40,90,20,70,50][$value];
     if ($game === 'puzzle' && $value >= 1) return max(10, min(100, intdiv(12000, $value)));
     if ($game === 'match' && $value >= $rules['pairs']) return (int)round(100 * $rules['pairs'] / $value);

@@ -12,6 +12,7 @@ function mapEditor() {
     ${moduleSwitch('enabled','Enable map',!!show.modules.map)}
     <div class="mapEditor">
       <div>
+        <label class="field">Map name<input name="mapTitle" maxlength="32" placeholder="Map" value="${esc(draft.title || '')}"></label>
         <label class="field">Map image<select class="stationSelect" name="picture">
           <option value="">Choose from Media</option>${options(images,draft.imageId,m=>m.title)}</select></label>
         <label class="field">Product collection<select class="stationSelect" name="collection">
@@ -19,7 +20,9 @@ function mapEditor() {
           ${options(groups.filter(g=>g.products.length),draft.collectionId,g=>tree.label(g.id)+(tree.path(g.id).some(p=>p.moduleOnly)?' · Modules only':''))}
         </select></label>
         <label class="field">Product or location<select class="stationSelect" name="location"></select></label>
-        <p class="hint">Select a product, then tap the image to place or move its pin. To hide this content from Products and Media, choose Modules only in Collections.</p>
+        <label class="field">Pin name (optional)<input name="pinLabel" maxlength="64" placeholder="Use product name"></label>
+        <p class="hint">Choose a product, then click the image to place or move its pin. Any photo, city map or floor plan works.</p>
+        <button type="button" class="btn outline" data-add-pin>${icon('plus')}New pin</button>
         <div id="mapPins"></div>
       </div>
       <div class="mapPreview"></div>
@@ -27,7 +30,14 @@ function mapEditor() {
     <div class="foot"><button class="btn primary" type="submit">Save changes</button></div>
   </form>`;
   const form = $('#mapForm');
-  const { picture,collection,location } = form.elements;
+  const { picture,collection,location,pinLabel,mapTitle } = form.elements;
+  let selected = -1;
+  const selectPin = (index) => {
+    selected = index;
+    const pin = draft.pins[index];
+    location.value = pin?.productId || '';
+    pinLabel.value = pin?.label || '';
+  };
   const preview = form.querySelector('.mapPreview');
   const list = form.querySelector('#mapPins');
   const products = () => {
@@ -41,35 +51,52 @@ function mapEditor() {
     const names = new Map(products().map(p=>[p.id,p.title]));
     const image = images.find(m=>m.id===picture.value);
     preview.innerHTML = image ? `<div class="mapCanvas"><img draggable="false" alt="${esc(image.title)}" src="${esc(image.src)}">
-      ${draft.pins.map((pin,i)=>`<button type="button" class="locationPin" aria-label="Select pin ${i+1}" aria-pressed="${location.value===pin.productId}" data-select-pin="${i}" style="left:${pin.x}%;top:${pin.y}%"><b>${i+1}</b></button>`).join('')}</div>` :
+      ${draft.pins.map((pin,i)=>`<button type="button" class="locationPin" aria-label="Select pin ${i+1}" aria-pressed="${selected===i}" data-select-pin="${i}" style="left:${pin.x}%;top:${pin.y}%"><b>${i+1}</b></button>`).join('')}</div>` :
       '<p class="hint">Choose a published image or add a map to your media library.</p>';
-    list.innerHTML = draft.pins.map((pin,i)=>`<div><button type="button" data-select-pin="${i}" class="btn outline" aria-pressed="${location.value===pin.productId}">${i+1}. ${esc(names.get(pin.productId) || 'Unavailable · remove pin')}</button>
+    list.innerHTML = draft.pins.map((pin,i)=>`<div><button type="button" data-select-pin="${i}" class="btn outline" aria-pressed="${selected===i}">${i+1}. ${esc((pin.label ? pin.label+' · ' : '') + (names.get(pin.productId) || 'Unavailable · remove pin'))}</button>
       <button type="button" class="btn outline" data-clear-pin="${i}" aria-label="Remove pin ${i+1}">${icon('x')}</button></div>`).join('');
   }
   choices();
   redraw();
-  location.onchange = redraw;
+  location.onchange = () => {
+    // Picking a different product starts another pin. Re-select a pin to move it.
+    if (selected !== -1) {
+      selected = -1;
+      pinLabel.value = '';
+    }
+    redraw();
+  };
+  pinLabel.oninput = () => {
+    if (selected < 0) return;
+    draft.pins[selected].label = pinLabel.value.trim();
+    redraw();
+  };
   picture.onchange = redraw;
-  collection.onchange = () => { choices(); redraw(); };
+  collection.onchange = () => { selectPin(-1); choices(); redraw(); };
   form.onclick = e => {
     const pick = e.target.closest('[data-select-pin]');
     const remove = e.target.closest('[data-clear-pin]');
-    if (pick) location.value = draft.pins[Number(pick.dataset.selectPin)].productId;
-    else if (remove) draft.pins.splice(Number(remove.dataset.clearPin),1);
+    if (pick) selectPin(Number(pick.dataset.selectPin));
+    else if (e.target.closest('[data-add-pin]')) { selectPin(-1); location.focus(); }
+    else if (remove) { draft.pins.splice(Number(remove.dataset.clearPin),1); selectPin(-1); }
     else if (e.target.matches('.mapCanvas img')) {
       if (!location.value) return notify('Choose a product first.');
       const rect = e.target.getBoundingClientRect();
       const percent = n=>Math.max(0,Math.min(100,Number((100*n).toFixed(4))));
       const productId = location.value;
       const pin = {productId, x:percent((e.clientX-rect.left)/rect.width),y:percent((e.clientY-rect.top)/rect.height)};
-      const old = draft.pins.find(row=>row.productId===productId);
-      if (old) Object.assign(old,pin);
-      else draft.pins.push(pin);
+      pin.label = pinLabel.value.trim();
+      if (selected >= 0) draft.pins[selected] = pin;
+      else {
+        if (draft.pins.length >= 250) return notify('This map has reached 250 pins.');
+        selected = draft.pins.push(pin) - 1;
+      }
     } else return;
     redraw();
   };
   form.onsubmit = submit(async () => {
     const enabled=form.elements.enabled.checked;
+    draft.title=mapTitle.value.trim();
     draft.imageId=picture.value;
     draft.collectionId=collection.value;
     if (enabled && (!draft.imageId || !draft.pins.length)) throw Error('Choose an image and add a pin.');

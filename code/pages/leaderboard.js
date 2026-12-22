@@ -55,7 +55,7 @@ function shareWinningScore(ctx, log, button) {
     try {
       if (!preview) {
         await BoothSync.save([{ kind:'score', slug:key, device:device.uuid, version:show.version, id, name,
-          game:log.game, value:log.moves ?? log.seconds ?? log.wins ?? log.segment, ties:log.ties, ts:Date.now() }]);
+          game:log.game, value:log.moves ?? log.seconds ?? log.wins ?? log.segment ?? log.value, ties:log.ties, ts:Date.now() }]);
         flush();
       }
       entries.set(log.game, { id, points:log.points });

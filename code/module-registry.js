@@ -5,7 +5,10 @@
 function visitorTabs(available) {
   const tabs = [];
   for (const [name, page] of visitorNav.pages) {
-    if (page.menu && (!available || page.menu.available(available))) tabs.push({ name, ...page.menu });
+    if (page.menu && (!available || page.menu.available(available))) {
+      const title = available && page.menu.displayName?.(available);
+      tabs.push({ name, ...page.menu, title: title || page.menu.title });
+    }
   }
   return tabs.sort((a, b) => a.order - b.order);
 }
@@ -49,7 +52,7 @@ function registerVisitorModule(definition, setup) {
   }
   visitorNav.register(name, {
     menu: {
-      title, icon, order: 50, available: enabled,
+      title, icon, order: 50, available: enabled, displayName: hooks.displayName,
       cover(a) {
         if (hooks.cover) return hooks.cover(a);
         const id = hooks.coverId?.(a);
@@ -74,6 +77,7 @@ function registerVisitorModule(definition, setup) {
         <booth-scroll label="${name}"><div class="moduleBody">${body}</div></booth-scroll></section>`;
     },
     beforeShow(ctx) { render(ctx); hooks.beforeShow?.(ctx); },
+    restartOnSelect: hooks.restartOnSelect,
     onShow: hooks.onShow,
     beforeHide: hooks.beforeHide,
     onHide: hooks.onHide,
