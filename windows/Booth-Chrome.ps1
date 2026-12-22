@@ -3,15 +3,15 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Plan','Apply','Restore','Start')][string]$Action='Plan',
-    [string]$ShowUrl='http://127.0.0.1:8765/pwa/',
+    [string]$ShowUrl='http://127.0.0.1:8765/app/',
     [string]$KioskAccount='Booth2Lead'
 )
 $ErrorActionPreference='Stop'
 $uri=[Uri]$ShowUrl
-if (-not $uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.Fragment -or $uri.AbsolutePath -ne '/pwa/' -or
+if (-not $uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.Fragment -or $uri.AbsolutePath -ne '/app/' -or
     ($uri.Scheme -ne 'https' -and -not ($uri.IsLoopback -and $uri.Scheme -eq 'http')) -or
     $uri.Query) {
-    throw 'Use the /pwa/ address on a dedicated visitor host with HTTPS (loopback allowed for testing).'
+    throw 'Use the /app/ address on a dedicated visitor host with HTTPS (loopback allowed for testing).'
 }
 $origin=$uri.GetLeftPart([System.UriPartial]::Authority)
 $root='HKCU:\Software\Policies\Google\Chrome'
@@ -68,7 +68,7 @@ if($Action -eq 'Restore'){
     return
 }
 if($Action -eq 'Apply'){
-    $response=Invoke-WebRequest -UseBasicParsing -Uri "$origin/pwa/api.php?op=ping" -MaximumRedirection 0 -TimeoutSec 15
+    $response=Invoke-WebRequest -UseBasicParsing -Uri "$origin/app/api.php?op=ping" -MaximumRedirection 0 -TimeoutSec 15
     if($response.Headers['X-Booth2Lead-Visitor'] -ne '1' -or -not ($response.Content | ConvertFrom-Json).visitorOnly){
         throw 'Set B2L_VISITOR_ONLY=1 on a visitor-only host before applying kiosk policy.'
     }
@@ -95,4 +95,4 @@ if(-not $chrome){throw 'Chrome not found.'}
 if(-not (Test-Path -LiteralPath $state)){
     Write-Warning 'Verify managed browser policies before public use.'
 }
-& $chrome '--kiosk' '--no-first-run' '--no-default-browser-check' "--user-data-dir=$profile" $uri.AbsoluteUri
+& $chrome '--kiosk' '--no-first-run' '--no-default-browser-check' "--user-data-dir=$profile" ($uri.AbsoluteUri + '#desktop')

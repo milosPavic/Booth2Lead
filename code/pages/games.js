@@ -1,19 +1,44 @@
 'use strict';
+// A photo never has a mark over it. Each pair has a single visual to remember.
+// Standalone shapes fill only the remaining slots after three looks per photo.
+const matchSymbols = [
+  ['Star', '#b55100', 'M12 1 15.4 8 23 9 17.5 14.4 19 22 12 18.4 5 22 6.5 14.4 1 9 8.6 8Z'],
+  ['Heart', '#c7274c', 'M12 22 3 13C-3 6 6-2 12 5 18-2 27 6 21 13Z'],
+  ['Lightning', '#6045c4', 'M13 1 3 14H11L10 23 21 9H13L16 1Z'],
+  ['Moon', '#243b86', 'M16 2A10.5 10.5 0 1 0 22 16 9.4 9.4 0 0 1 16 2Z'],
+  ['Tree', '#087656', 'M12 1 4 11H8L2 19H10V23H14V19H22L16 11H20Z'],
+  ['Music', '#9d287a', 'M9 5 22 2V16A4 3.5 0 1 1 19 12.6V7L12 8.6V19A4 3.5 0 1 1 9 15.6Z'],
+  ['Cloud', '#116ba4', 'M5 19A5 5 0 0 1 5 9 7 7 0 0 1 18.5 9.2 5 5 0 0 1 19 19Z'],
+  ['Crown', '#965e08', 'M1 5 7 10 12 2 17 10 23 5 20 17H4ZM4 19H20V22H4Z'],
+  ['Diamond', '#008087', 'M12 1 22 12 12 23 2 12Z'],
+  ['Arrow', '#235bb6', 'M1 9H13V3L23 12 13 21V15H1Z'],
+  ['Umbrella', '#b34317', 'M11 3V1H13V3Q22 4 23 13Q20 10 17 13Q15 11 13 12V19A4 4 0 0 1 5 19H8A1 1 0 0 0 10 19V12Q9 11 7 13Q4 10 1 13Q2 4 11 3Z'],
+  ['Plus', '#9c334a', 'M9 2H15V9H22V15H15V22H9V15H2V9H9Z'],
+];
 function gameDeck(images, pairs) {
   const pool = shuffle(images);
-  const marks = ['●', '★', '◆', '▲', '♥', '✚', '☀', '■', '✿'];
+  const looks = ['original', 'black and white', 'diagonal color and black and white'];
   return Array.from({ length: pairs }, (_, n) => {
-    const item = pool[n % pool.length];
-    const mark = pairs > pool.length ? marks[Math.floor(n / pool.length)] : '';
-    return { ...item, mark, title: item.title + (mark ? ' ' + mark : '') };
+    const look = Math.floor(n / pool.length);
+    if (look < looks.length) {
+      const item = pool[n % pool.length];
+      return { ...item, look, title: item.title + (look ? ' · ' + looks[look] : '') };
+    }
+    const [title, color, path] = matchSymbols[n - 3 * pool.length];
+    return { title, color, path };
   });
+}
+function matchFace(card) {
+  if (card.path) return `<span class="pairSymbol" style="color:${card.color}"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="${card.path}"/></svg></span>`;
+  const photo = `<img draggable="false" src="${esc(card.src)}" alt="">`;
+  return `<span class="pairPhoto" data-look-id="${card.look}">${photo}${card.look === 2 ? photo : ''}</span>`;
 }
 const activities = [
   {
     id: 'puzzle',
     title: 'Puzzle',
     icon: 'layout-grid',
-    description: 'Fit all 36 pieces into the square.',
+    description: 'Fit 36 pieces. Finish faster for more points.',
     help: 'Each round uses one photo for a 6 × 6 puzzle.',
     min: 1,
   },
@@ -21,8 +46,8 @@ const activities = [
     id: 'match',
     title: 'Match cards',
     icon: 'layers',
-    description: 'Find all the matching pairs.',
-    help: 'Use at least two photos. A symbol distinguishes pairs when photos repeat.',
+    description: 'Find every pair in as few moves as possible.',
+    help: 'Match identical cards. Extra pairs use black-and-white photos, then a diagonal split between color and black and white.',
     min: 2,
   },
   {
@@ -43,23 +68,212 @@ function sourceForGame(cfg, id) {
 function gamesEnabled(cfg) {
   return cfg?.enabled ?? activities.some(({ id }) => !!cfg?.[id]);
 }
+function distinctPhotos(photos) {
+  const seen = new Set();
+  return photos.filter((m) => {
+    const key = m.src || m.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 function gameOptions(s, items) {
   const cfg = previewData.games || s.games || {};
   const visible = items.filter((m) => m.type === 'image');
+  const extras = s.gameImages || (s.media || []).filter((m) => m.gamesOnly && !m.visible);
+  const selectable = [...visible, ...extras, ...(previewData.games?.uploads || [])];
   const cards = [];
   for (const game of activities) {
     if (cfg.enabled === false || !cfg[game.id]) continue;
     const source = sourceForGame(cfg, game.id);
     const allowed = new Set(source.items);
-    const images = source.mode === 'random' ? visible : visible.filter((m) => allowed.has(m.id));
+    const photos = source.mode === 'random' ? visible : selectable.filter((m) => allowed.has(m.id));
+    const images = game.id === 'match' ? distinctPhotos(photos) : photos;
     if (images.length < game.min) continue;
     const cover = images.find((m) => !cards.some((c) => c.cover?.id === m.id)) || images[0];
     cards.push({ ...game, images, cover });
   }
   return { cards, pairs: cfg.pairs || 12 };
 }
+// Every completed round earns up to 100 points. Only this visit counts.
+function roundPoints(game, result) {
+  if (game === 'puzzle') return Math.max(10, Math.min(100, Math.floor(12000 / result.seconds)));
+  if (game === 'match') return Math.round((100 * result.pairs) / result.moves);
+  return Math.round((100 * result.wins) / result.hands);
+}
+function gameConfig() {
+  return previewData.games || show.games || {};
+}
+function gameStanding(game) {
+  const rounds = (session?.games || []).filter((log) => log.game === game && log.complete);
+  const total = rounds.reduce((sum, log) => sum + log.points, 0);
+  const levels = gameConfig().levels?.[game] || [];
+  const earned = levels.filter((level) => level.score <= total).at(-1);
+  const next = levels.find((level) => level.score > total);
+  return { rounds, total, earned, next, claim: prizeVisit.claims[game] };
+}
+function prizeCode(id) {
+  return id.replaceAll('-', '').slice(0, 12).toUpperCase().match(/.{4}/g).join(' ');
+}
+// The same controls and round score are used on the board and at the finish.
+function backToGames() {
+  return `<button type="button" class="btn outline" data-back aria-label="Back to games">${icon('arrow-left', 23)}</button>`;
+}
+function newGameButton(game) {
+  return `<button type="button" class="btn primary" data-game="${game}" aria-label="New game">${icon('play', 18)}New game</button>`;
+}
+function roundScore(detail, points) {
+  return `<div class="roundScore"><span class="moveCount">${esc(detail)}</span> · <strong>${points} pts</strong></div>`;
+}
+// All games use the same frame. Only the board, optional tools and game-specific progress vary.
+function gameStage(ctx, game, layout, board, { tools = '', onTick } = {}) {
+  const stage = ctx.node.querySelector('.content');
+  const title = activities.find((item) => item.id === game).title;
+  stage.className = 'content playing ' + layout;
+  stage.innerHTML = `<div class="gameHead">
+    <div class="gameNav">${backToGames()}<h2>${title}</h2></div>
+    <div class="roundScore">
+      <span class="moveCount"></span>
+      <span class="roundClock" role="timer" aria-label="Elapsed time">${icon('timer', 22)}<span>00:00</span></span>
+      <strong>0 pts</strong>
+    </div>
+    <div class="gameActions">${tools}${newGameButton(game)}</div>
+  </div>${board}`;
+  const clock = stage.querySelector('.roundClock span');
+  const started = performance.now();
+  function tick() {
+    const seconds = Math.floor((performance.now() - started) / 1000);
+    clock.textContent = gameTime(seconds);
+    onTick?.(stage, seconds);
+    return seconds;
+  }
+  tick();
+  ctx.clock = setInterval(tick, 1000);
+  return { stage, tick };
+}
+function gameTime(seconds) {
+  return time(seconds).padStart(5, '0');
+}
+// Only the current round is shown here. Completed rounds accumulate in Games for prizes.
+function showProgress(stage, detail, points) {
+  const line = stage.querySelector('.roundScore');
+  line.querySelector('.moveCount').textContent = detail;
+  line.querySelector('strong').textContent = points + ' pts';
+}
+function prizeButton(game, { earned, claim }) {
+  if (!earned) return '';
+  return `<button type="button" class="btn primary" data-prize="${game}">${claim ? 'View code' : 'Claim'}</button>`;
+}
+function resultArt(won) {
+  if (!won) return `<div class="resultCards" aria-hidden="true"><b>A♠</b><b>K♥</b></div>`;
+  return `<svg class="resultCup" aria-hidden="true" viewBox="0 0 180 108" fill="none">
+    <g stroke-linecap="round" stroke-width="4">
+      <path d="M33 30l-7-5m10 48-8 4m120-49 6-5m-6 51 7 5" stroke="var(--detail)"/>
+      <path d="M18 51h9m126 0h9M50 12l-3-7m83 7 3-7" stroke="#efad26"/>
+    </g>
+    <path d="M64 24H46Q45 52 72 55M116 24h18q1 28-26 31" stroke="#de8915" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M84 60h12v14q0 8 10 12H74q10-4 10-12z" fill="#db8811"/>
+    <path d="M60 16h60v13c0 22-13 39-30 39S60 51 60 29z" fill="#ffcb40"/>
+    <path d="M109 16h11v13c0 22-13 39-30 39-6 0-11-2-15-5 26 3 34-17 34-47" fill="#f2a016"/>
+    <rect x="56" y="11" width="68" height="9" rx="4.5" fill="#ffda67"/>
+    <path d="M90 26l4.4 9 10 1.5-7.2 7L99 53l-9-4.7-9 4.7 1.8-9.5-7.2-7 10-1.5z" fill="#fff9df"/>
+    <rect x="72" y="83" width="36" height="7" rx="3.5" fill="#ffca40"/>
+    <path d="M69 90h42l3 11H66z" fill="var(--ink)"/>
+    <rect x="63" y="99" width="54" height="5" rx="2.5" fill="var(--ink)"/>
+  </svg>`;
+}
+function finishGame(ctx, log, result, detail, outcome = 'win') {
+  if (log.complete || ctx.signal.aborted || !session?.games.includes(log)) return;
+  clearInterval(ctx.clock);
+  const game = log.game;
+  Object.assign(log, result, { complete: true, points: roundPoints(game, result) });
+  if (show.modules.analytics) record();
+  const standing = gameStanding(game);
+  const prize = standing.claim?.level || standing.earned;
+  const title = { win: 'You won!', tie: "It’s a tie!", loss: 'Dealer won' }[outcome];
+  const stage = ctx.node.querySelector('.playing');
+  // Preserve the board's layout and final clock while the result is open.
+  stage.querySelectorAll('.gameHead button').forEach((b) => b.remove());
+  for (const child of stage.children) child.inert = true;
+  stage.insertAdjacentHTML('beforeend', `<div class="gameResult" role="dialog" aria-labelledby="roundTitle" aria-describedby="roundStats">
+    <div class="resultPanel">
+      ${resultArt(outcome === 'win')}
+      <h2 id="roundTitle" tabindex="-1">${title}</h2>
+      <div id="roundStats">${roundScore(detail, log.points)}</div>
+      ${prize ? `<div class="resultPrize">${icon('badge-check', 22)}<b>${esc(prize.name)}</b>${prizeButton(game, standing)}</div>` : ''}
+      ${outcome === 'win' && show.modules.leaderboard ? scoreButton(log) : ''}
+      <div class="resultActions">${backToGames()}${newGameButton(game)}</div>
+    </div>
+  </div>`);
+  const share = stage.querySelector('[data-share-score]');
+  if (share) share.onclick = () => shareWinningScore(ctx, log, share);
+  stage.querySelector('#roundTitle').focus({ preventScroll: true });
+}
+function openPrize(game) {
+  const { rounds, earned, next, total, claim } = gameStanding(game);
+  if (!session || !earned) return;
+  const visit = prizeVisit;
+  const level = claim?.level || earned;
+  const title = claim ? 'Prize code' : 'Claim your prize';
+  const notice = preview ? 'Preview only. No prize will be issued.' :
+    'Show this code to booth staff. They can verify it after the display syncs.';
+  dialog(title, `<div class="prizeDetail">
+    <small>${activities.find((a) => a.id === game).title} · ${claim?.score ?? total} pts</small>
+    <h3>${esc(level.name)}</h3>
+    ${claim ? `<strong>${preview ? 'DEMO' : prizeCode(claim.id)}</strong><p>${notice}</p>` :
+    `<p>One prize per game this visit.${next ? ' Keep playing for ' + esc(next.name) + ' at ' + next.score + ' pts.' : ''}</p>`}
+    <p class="error" role="alert"></p>
+    <div>${!claim ? '<button class="btn outline" data-dismiss>Keep playing</button>' : ''}
+    <button class="btn primary" data-confirm>${claim ? 'Done' : 'Claim prize'}</button></div>
+  </div>`, 'prizeDialog');
+  const confirm = modal.querySelector('[data-confirm]');
+  if (claim) {
+    confirm.onclick = closeDialog;
+    return;
+  }
+  modal.querySelector('[data-dismiss]').onclick = closeDialog;
+  confirm.disabled = visit.busy;
+  confirm.onclick = async () => {
+    if (visit.busy || visit !== prizeVisit || visit.claims[game]) return;
+    confirm.disabled = visit.busy = true;
+    const id = crypto.randomUUID();
+    try {
+      if (!preview) await queuePrize({
+        id, game, version: show.version, visit: visit.id,
+        results: rounds.map((r) => r.seconds ?? r.moves ?? r.wins),
+      });
+      visit.claims[game] = { id, level, score: total };
+      if (visit !== prizeVisit) return;
+      document.querySelectorAll(`[data-prize="${game}"]`).forEach((b) => (b.textContent = 'View code'));
+      if (confirm.isConnected) openPrize(game);
+    } catch {
+      if (confirm.isConnected) modal.querySelector('.error').textContent = 'Could not save your claim. Please try again.';
+    } finally {
+      visit.busy = confirm.disabled = false;
+      if (visit === prizeVisit && modal.matches('.prizeDialog')) modal.querySelector('[data-confirm]').disabled = false;
+    }
+  };
+}
+function gameSummary(id) {
+  const standing = gameStanding(id);
+  const { total, earned, next, claim } = standing;
+  const level = claim?.level || earned || next;
+  const label = level ? `${esc(level.name)} · ${level.score} pts` : 'Up to 100 pts per round';
+  return `<div class="gameSummary"><div><b>${total} pts</b><small>${label}</small></div>${prizeButton(id, standing)}</div>`;
+}
 function gamesMenu({ cards }) {
-  return `<section class="content"><h1>Games</h1><div class="grid browse gameMenu">${cards.map(({ id, title, description, cover }) => `<article><button class="openGroup" data-game="${id}"><span class="thumb">${cover ? `<img src="${esc(cover.src)}" alt="">` : ''}${id === 'twentyOne' ? '<span class="tablePreview" aria-hidden="true"><b>A♠</b><b>K♥</b></span>' : ''}</span><span class="groupInfo"><strong class="groupName">${title}</strong><small>${description}${icon('arrow-right', 21)}</small></span></button></article>`).join('')}</div></section>`;
+  const menu = cards.map(({ id, title, description, cover }) => {
+    const is21 = id === 'twentyOne';
+    const hint = is21 ? `Win as many of ${gameConfig().hands || 5} hands as you can.` : description;
+    const photo = cover ? `<img src="${esc(cover.src)}" alt="">` : '';
+    const preview = is21 ? '<span class="tablePreview" aria-hidden="true"><b>A♠</b><b>K♥</b></span>' : '';
+    return catalogCard({
+      title, subtitle: hint, image: photo + preview, game: id, arrow: true, footer: gameSummary(id),
+    });
+  });
+  const board = show.modules.leaderboard ? btn('standings', 'Leaderboard', 'chart', 'outline openBoard') : '';
+  return `<section class="content catalogPane">${catalogBar([], 'Games', '', null, '', board)}
+    <booth-scroll label="games"><div class="grid browse gameMenu">${menu.join('')}</div></booth-scroll></section>`;
 }
 
 function shuffle(values) {
@@ -80,30 +294,32 @@ function playRound(ctx, game) {
   const games = availableItems().games;
   const settings = games.cards.find((c) => c.id === game);
   if (!settings) return;
+  ctx.setParams({ game }, false);
   const { images } = settings;
   const { pairs } = games;
+  node.querySelector('.kiosk > header').inert = true;
   clearTimeout(ctx.timer);
+  clearInterval(ctx.clock);
   let first = null,
     moves = 0,
     busy = false;
   const matched = new Set();
   const log = { game, complete: false };
-  if (session && show.modules.analytics) {
+  if (session) {
     session.games.push(log);
-    record();
+    if (show.modules.analytics) record();
   }
   if (game === 'puzzle') return startJigsaw(ctx, shuffle(images)[0], log);
   if (game === 'twentyOne') return start21(ctx, shuffle(images)[0], log);
   const pool = gameDeck(images, pairs);
-  const title = 'Match cards';
+  const moveLabel = () => moves + (moves === 1 ? ' move' : ' moves');
   const grid = { 8: 4, 10: 5, 12: 6, 15: 6, 18: 6 }[pairs];
   const keys = pool.map((_, i) => i);
   const tiles = shuffle(keys.concat(keys));
-  const stage = node.querySelector('.content');
-  stage.className = 'content playing cardTable';
-  stage.innerHTML = `<div class="gameHead"><button type="button" class="btn outline" data-back>${icon('arrow-left')}Games</button><h2>${title}</h2><span class="moveCount" role="status">0 moves</span><button class="btn outline" type="button" data-game="${game}">${icon('refresh-cw', 17)}Restart</button></div>
+  const { stage } = gameStage(ctx, game, 'cardTable', `
   <div class="gameLayout"><div class="board match" style="--cols:${grid};--rows:${(pairs * 2) / grid}"></div>
-  <div class="instructions"><strong class="pairProgress">0 / ${pairs} pairs</strong><p>${pool[0].mark ? 'Match the photo and symbol.' : 'Find the matching photos.'}</p></div></div>`;
+  <div class="instructions"><strong class="pairProgress">0 / ${pairs} pairs</strong><p>Find two identical cards.</p></div></div>`);
+  showProgress(stage, moveLabel(), 0);
   const board = stage.querySelector('.board');
   const mark = gameLogo();
   function drawTile(i, revealed = false) {
@@ -115,7 +331,7 @@ function playRound(ctx, game) {
       el.setAttribute('aria-label', revealed || matched.has(i) ? pool[pos].title : 'Card ' + (i + 1));
       el.innerHTML =
         revealed || matched.has(i)
-          ? `<img draggable="false" src="${esc(pool[pos].src)}" alt="">${pool[pos].mark ? `<b class="pairMark">${pool[pos].mark}</b>` : ''}`
+          ? matchFace(pool[pos])
           : mark;
     }
   }
@@ -135,7 +351,9 @@ function playRound(ctx, game) {
       const j = first;
       first = null;
       moves++;
-      stage.querySelector('.moveCount').textContent = moves + (moves === 1 ? ' move' : ' moves');
+      const found = matched.size / 2 + Number(tiles[i] === tiles[j]);
+      const accuracy = roundPoints('match', { pairs: found, moves });
+      showProgress(stage, moveLabel(), Math.floor(accuracy * found / pairs));
       {
         drawTile(i, true);
         if (tiles[i] === tiles[j]) {
@@ -160,38 +378,48 @@ function playRound(ctx, game) {
   });
   function complete() {
     busy = true;
-    log.complete = true;
-    if (show.modules.analytics) record();
     board.classList.add('won');
-    stage.querySelector('.instructions').innerHTML =
-      `<h2 role="status">Well done!</h2><p>You finished in ${moves} ${moves === 1 ? 'move' : 'moves'}.</p><button class="btn primary" data-game="${game}">Play again ${icon('arrow-right')}</button><button class="btn outline" data-back>All games</button>`;
+    finishGame(ctx, log, { moves, pairs }, moveLabel());
   }
 }
 visitorNav.register('games', {
+  menu: { title: 'Games', icon: 'sparkles', order: 30, available: (a) => a.games.cards.length > 0 },
+  content: (s, a) => gamesMenu(a.games),
+  restartOnSelect: true,
+  route: {
+    write: ({ params }) => ({ game: params.game }),
+    read(query, { games }) {
+      if (!games.cards.length) return null;
+      const game = games.cards.find((c) => c.id === query.get('game'));
+      return { params: { game: game?.id } };
+    },
+  },
   beforeShow(ctx) {
     renderVisitor(ctx, true);
   },
   onShow(ctx) {
-    idle();
-    ctx.node.addEventListener(
-      'click',
-      (e) => {
-        const button = e.target.closest('[data-game],[data-back]');
-        if (!button) return;
-        if (button.hasAttribute('data-back')) visitorNav.navigate('games');
-        else playRound(ctx, button.dataset.game);
-      },
-      { signal: ctx.signal },
-    );
+    if (ctx.params.game) playRound(ctx, ctx.params.game);
+    ctx.onAction('standings', () => {
+      if (hasLeaderboard(show)) visitorNav.navigate('leaderboard', {mode:'visit'});
+    });
+    ctx.onClick('[data-game],[data-back],[data-prize]', (button) => {
+      if (button.dataset.prize) return openPrize(button.dataset.prize);
+      if (button.hasAttribute('data-back')) visitorNav.navigate('games');
+      else playRound(ctx, button.dataset.game);
+    });
   },
-  update({ node }) {
+  update(ctx) {
+    const { node } = ctx;
+    if (node.querySelector('.gameMenu')) return renderVisitor(ctx, true);
+    // The live board owns its timer, dealt cards and pieces until the round ends.
     const basketButton = node.querySelector('[data-act="basket"]');
     if (basketButton) {
       basketButton.innerHTML = cartIcon();
       basketButton.setAttribute('aria-label', cartLabel());
     }
   },
-  beforeHide(ctx) {
+  onHide(ctx) {
+    clearInterval(ctx.clock);
     clearTimeout(ctx.timer);
   },
 });

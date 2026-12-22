@@ -1,0 +1,332 @@
+// IndexedDB is shared by the installed kiosk and its service worker.
+const BoothSync = (() => {
+  const home = typeof document === 'undefined' ? new URL('../app/', self.location.href) : new URL('./app/', document.baseURI);
+  const legacy = new URL('../pwa/', home).pathname;
+  function showPath(path) {
+    if (typeof path === 'string' && path.startsWith(legacy))
+      path = home.pathname + path.slice(legacy.length);
+    if (typeof path !== 'string' || !path.startsWith(home.pathname) ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/$/.test(path.slice(home.pathname.length)))
+      throw Error('Invalid show URL.');
+    return path;
+  }
+  const showId = (path) => showPath(path).slice(home.pathname.length, -1);
+  function service(op, owner) {
+    const path = owner?.url ? showPath(owner.url) : home.pathname;
+    return new URL(path + 'ajax.php?op=' + op, home).href;
+  }
+  const db = new Promise((resolve, reject) => {
+    const open = indexedDB.open('booth2lead', 1);
+    open.onupgradeneeded = () => {
+      for (const name of ['device', 'catalog', 'outbox']) open.result.createObjectStore(name);
+    };
+    open.onsuccess = () => resolve(open.result);
+    open.onerror = () => reject(open.error);
+  });
+  async function transaction(name, fn) {
+    const conn = await db;
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction(name, 'readwrite'),
+        store = tx.objectStore(name);
+      const request = fn(store);
+      tx.oncomplete = () => resolve(request?.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+  const get = (name, key) => transaction(name, (s) => s.get(key));
+  const put = (name, key, value) => transaction(name, (s) => s.put(value, key));
+  // v64 saved shows by a website label. The UUID in the saved route now keys
+  // the device, catalog, staff state and queue in a single offline transaction.
+  async function upgradeShowIds() {
+    const conn = await db;
+    return new Promise((resolve, reject) => {
+      const tx = conn.transaction(['device','catalog','outbox'], 'readwrite');
+      const devices = tx.objectStore('device'), catalogs = tx.objectStore('catalog'), rows = tx.objectStore('outbox');
+      const keys = devices.getAllKeys(), owners = devices.getAll(), moved = new Map();
+      tx.oncomplete = () => resolve(moved);
+      tx.onabort = () => reject(Error('Could not upgrade saved shows. Original data retained.'));
+      owners.onsuccess = () => {
+        const used = new Set(keys.result);
+        for (const [i, owner] of owners.result.entries()) {
+          if (!owner.url) continue;
+          const id = showId(owner.url), old = keys.result[i];
+          if (old === id) continue;
+          if (used.has(id)) return tx.abort();
+          used.add(id);
+          moved.set(old,id);
+          devices.add({ ...owner, url: showPath(owner.url), previousCache: old }, id);
+          devices.delete(old);
+          for (const prefix of ['', '@staff:', '@sync:', '@attempts:']) {
+            const req = catalogs.get(prefix + old);
+            req.onsuccess = () => {
+              const item = req.result;
+              if (item === undefined) return;
+              if (!prefix) Object.assign(item, { slug: id, previousCache: old });
+              if (prefix === '@staff:' && item) item.previousSalt = old;
+              catalogs.add(item, prefix + id);
+              catalogs.delete(prefix + old);
+            };
+          }
+        }
+        if (!moved.size) return;
+        const active = catalogs.get('@active');
+        active.onsuccess = () => {
+          if (moved.has(active.result)) catalogs.put(moved.get(active.result),'@active');
+        };
+        const ids = rows.getAllKeys(), items = rows.getAll();
+        items.onsuccess = () => {
+          for (const [i, row] of items.result.entries()) {
+            if (!moved.has(row.slug)) continue;
+            row.slug = moved.get(row.slug);
+            rows.add(row, [row.slug,row.id]);
+            rows.delete(ids.result[i]);
+          }
+        };
+      };
+    });
+  }
+  async function device(slug) {
+    await transaction('device', (store) => {
+      const request = store.get(slug);
+      request.onsuccess = () => {
+        const value = request.result || { uuid: crypto.randomUUID() };
+        // Reuse the same device key, slot and pending records after a path change.
+        if (value.url?.startsWith(legacy)) {
+          value.url = showPath(value.url);
+          store.put(value, slug);
+        }
+        if (!value.secret) {
+          value.secret = Array.from(crypto.getRandomValues(new Uint8Array(32)), (n) =>
+            n.toString(16).padStart(2, '0'),
+          ).join('');
+          store.put(value, slug);
+        }
+      };
+    });
+    return get('device', slug);
+  }
+  const headers = (slug, d) => ({ 'X-Display-Key': d.secret, 'X-Display-Id': d.uuid, 'X-Show': slug });
+  let working;
+  async function savedShows(canRank) {
+    const slugs = await transaction('device', (s) => s.getAllKeys());
+    const saved = [];
+    for (const slug of slugs) {
+      const d = await get('device', slug);
+      if (!d?.approved || d.blocked || !d.secret) continue;
+      const catalog = await get('catalog', slug);
+      if (catalog?.slug === slug)
+        saved.push({ slug, leaderboard: !!canRank?.(catalog), boardMode: d.boardMode === true, version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title, company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined });
+    }
+    return saved;
+  }
+  // Keep release requests separate from visitor data. A disconnected display
+  // cannot send ordinary visits and cannot be opened from the chooser.
+  const releases = new Map();
+  function releasePending(slug) {
+    if (!releases.has(slug))
+      releases.set(slug, releaseOne(slug).finally(() => releases.delete(slug)));
+    return releases.get(slug);
+  }
+  async function releaseOne(slug) {
+    const owner = await get('device', slug);
+    if (!owner?.pendingRelease) return true;
+    await caches.delete(BoothSync.cacheName(slug));
+    if (owner.previousCache) await caches.delete(BoothSync.cacheName(owner.previousCache));
+    if (!navigator.onLine) return false;
+    const res = await fetch(service('release-display', owner), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Booth': '1', ...headers(slug, owner) },
+      body: JSON.stringify({ slug, device: owner.uuid }),
+      signal: AbortSignal.timeout(6500),
+    });
+    if (!res.ok) return false;
+    const result = await res.json();
+    if (!result.ok) return false;
+    await transaction('device', (store) => {
+      const q = store.get(slug);
+      q.onsuccess = () => {
+        if (q.result?.pendingRelease && q.result.uuid === owner.uuid) {
+          if (result.blocked) store.put({ ...owner, pendingRelease: false, blocked: true }, slug);
+          else store.delete(slug);
+        }
+      };
+    });
+    return true;
+  }
+  async function retryReleases() {
+    const keys = await transaction('device', (store) => store.getAllKeys());
+    for (const slug of keys) {
+      if ((await get('device', slug))?.pendingRelease) await releasePending(slug).catch(() => {});
+    }
+  }
+  async function removeShow(slug, uuid) {
+    // Test the outbox and retire the pairing in one transaction. Never delete
+    // visitor records, shared libraries, or another show's cache.
+    const conn = await db;
+    await new Promise((resolve, reject) => {
+      const tx = conn.transaction(['device','catalog','outbox'], 'readwrite');
+      const devices = tx.objectStore('device'), catalogs = tx.objectStore('catalog');
+      const owner = devices.get(slug), active = catalogs.get('@active');
+      const rows = tx.objectStore('outbox').getAll();
+      let problem = 'Could not remove the show.';
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(Error(problem));
+      rows.onsuccess = () => {
+        if (!owner.result || owner.result.uuid !== uuid) return tx.abort();
+        if (rows.result.some((row) => row.slug === slug)) {
+          problem = 'Data is still waiting to send. Connect and sync before removing this show.';
+          tx.abort();
+          return;
+        }
+        devices.put({ ...owner.result, approved: false, pendingRelease: true }, slug);
+        catalogs.delete(slug);
+        catalogs.delete('@sync:' + slug);
+        catalogs.delete('@staff:' + slug);
+        catalogs.delete('@attempts:' + slug);
+        if (active.result === slug) catalogs.delete('@active');
+      };
+    });
+    const released = await releasePending(slug).catch(() => false);
+    if (!released) scheduleSync();
+    return released;
+  }
+  // The page and worker share the outbox. A draft survives a crash but is
+  // neither an upload nor part of the staff's pending count until finalized.
+  const isDraft = (row) => row.kind === 'analytics' && row.finished === false;
+  const tab = 'b2l-visit-' + crypto.randomUUID();
+  async function recoverVisits() {
+    // A second window using this profile must not end an active visit.
+    // The browser releases this lock when the document is destroyed.
+    if (navigator.locks) {
+      await new Promise((ready, reject) => {
+        navigator.locks.request(tab, () => {
+          ready();
+          return new Promise(() => {});
+        }).catch(reject);
+      });
+    }
+    const drafts = (await transaction('outbox', (s) => s.getAll())).filter(isDraft);
+    if (!drafts.length) return;
+    const active = new Set(navigator.locks ? (await navigator.locks.query()).held.map((l) => l.name) : []);
+    await transaction('outbox', (s) => {
+      for (const row of drafts) {
+        if (active.has(row.tab)) continue;
+        const key = [row.slug, row.id], q = s.get(key);
+        q.onsuccess = () => {
+          // A concurrently completed or acknowledged row must stay that way.
+          const latest = q.result;
+          if (!latest || !isDraft(latest) || latest.tab !== row.tab) return;
+          delete latest.tab;
+          latest.finished = true;
+          s.put(latest, key);
+        };
+      }
+    });
+  }
+  async function send() {
+    // Older installations keyed by UUID alone. Read keys and rows in one snapshot
+    // so those records can finish uploading without being reassigned to another show.
+    const items = await transaction('outbox', (s) => {
+      const keys = s.getAllKeys(), rows = s.getAll();
+      return { get result() { return rows.result.map((row, i) => [keys.result[i], row]); } };
+    });
+    const failed = new Set(), denied = new Set();
+    let networkFailures = 0;
+    for (const [id, item] of items) {
+      if (isDraft(item)) continue;
+      // One server serves every show. Don't wait for a network timeout per
+      // visitor if the venue Wi-Fi is connected but has no route to the server.
+      if (!navigator.onLine || networkFailures >= 2) throw Error('Sync pending');
+      if (denied.has(item.slug)) continue;
+      const owner = await get('device', item.slug);
+      if (!owner?.approved || owner.blocked || !owner.secret || owner.uuid !== item.device) continue;
+      let res;
+      try {
+        res = await fetch(service('visit', owner), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Booth': '1',
+            ...headers(item.slug, owner),
+          },
+          body: JSON.stringify(item),
+          signal: AbortSignal.timeout(12000),
+        });
+        networkFailures = 0;
+        // One rejected record must not hold up the rest of a show's uploads.
+        if (res.status === 403) denied.add(item.slug);
+        if (!res.ok || !(await res.json()).ok) throw Error('Sync pending');
+      } catch {
+        if (!res) networkFailures++;
+        failed.add(item.slug);
+        continue;
+      }
+      await transaction('outbox', (s) => {
+        const q = s.get(id);
+        q.onsuccess = () => {
+          if (q.result?.slug === item.slug && q.result.ts === item.ts) s.delete(id);
+        };
+      });
+    }
+    return failed;
+  }
+  async function flush(slug) {
+    if (!working) working = send().finally(() => (working = null));
+    const failed = await working;
+    if (slug ? failed.has(slug) : failed.size) throw Error('Sync pending');
+  }
+  async function save(rows) {
+    const batch = structuredClone(rows);
+    await transaction('outbox', (s) => {
+      for (const row of batch) {
+        if (isDraft(row)) row.tab = tab;
+        s.put(row, [row.slug, row.id]);
+      }
+    });
+    if (batch.some((row) => !isDraft(row))) scheduleSync();
+  }
+  function scheduleSync() {
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker.ready.then((reg) => reg.sync?.register('b2l-send')).catch(() => {});
+  }
+  return {
+    device,
+    headers,
+    savedShows,
+    recoverVisits,
+    removeShow,
+    retryReleases,
+    releasePending,
+    showPath,
+    showId,
+    upgradeShowIds,
+    service,
+    cacheName: (slug) => 'b2l-show-v2-' + slug,
+    updateOnStart: () => get('catalog', '@updateOnStart'),
+    setUpdateOnStart: (enabled) => put('catalog', '@updateOnStart', enabled),
+    autoStart: () => get('catalog', '@autoStart'),
+    setAutoStart: (enabled) => put('catalog', '@autoStart', enabled),
+    mark: (slug, d) => put('device', slug, d),
+    // @ is reserved and cannot occur in a show slug.
+    active: () => get('catalog', '@active'),
+    activate: (slug) => put('catalog', '@active', slug),
+    save,
+    flush,
+    catalog: (slug) => get('catalog', slug),
+    storeCatalog: (s) => put('catalog', s.slug, s),
+    staff: (slug) => get('catalog', '@staff:' + slug),
+    saveStaff: (slug, check) => put('catalog', '@staff:' + slug, check),
+    attempts: (slug) => get('catalog', '@attempts:' + slug),
+    saveAttempts: (slug, value) => put('catalog', '@attempts:' + slug, value),
+    lastSync: (slug) => get('catalog', '@sync:' + slug),
+    saveSync: (slug, ts) => put('catalog', '@sync:' + slug, ts),
+    async queue(slug) {
+      const rows = await transaction('outbox', (s) => s.getAll());
+      const counts = { leads: 0, analytics: 0, surveys: 0, prizes: 0, scores: 0 };
+      for (const row of rows)
+        if (row.slug === slug && !isDraft(row))
+          counts[row.kind === 'contact' ? 'leads' : row.kind === 'survey' ? 'surveys' : row.kind === 'prize' ? 'prizes' : row.kind === 'score' ? 'scores' : 'analytics']++;
+      return counts;
+    },
+  };
+})();

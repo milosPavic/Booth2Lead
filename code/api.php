@@ -1,131 +1,22 @@
 <?php
 
 declare(strict_types=1);
-ini_set('display_errors', '0');
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Content-Type-Options: nosniff');
-function reply($data, int $status = 200): never
-{
-    http_response_code($status);
-    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-    exit;
+
+// Website and authenticated editor only. No device operations are dispatched here.
+define('BOOTH_STUDIO_API', true);
+require __DIR__.'/api-bootstrap.php';
+if ($visitorHost || isset($_SERVER['HTTP_X_BOOTH']) || isset($_SERVER['HTTP_X_DISPLAY_KEY'])) {
+    fail('Use the display service.', 403);
 }
-function fail(string $msg, int $status = 400): never
-{
-    reply(['error' => $msg], $status);
-}
-$local = in_array($_SERVER['REMOTE_ADDR'], ['127.0.0.1','::1'], true) && preg_match('/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i', $_SERVER['HTTP_HOST']);
-$action = $_GET['op'] ?? '';
-$pinned = getenv('B2L_SHOW') ?: '';
-// A shared visitor host can pair any show, but must never serve editor operations.
-$visitorHost = $pinned !== '' || getenv('B2L_VISITOR_ONLY') === '1';
-$public = $_SERVER['REQUEST_METHOD'] === 'GET' ? (in_array($action, ['kiosk','ping'], true) || (isset($_GET['file']) && ($visitorHost || defined('BOOTH_VISITOR_API') || isset($_SERVER['HTTP_X_DISPLAY_KEY'])))) : in_array($action, ['pair','register','visit','status'], true);
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, ['phone-open','phone-poll','phone-cancel','phone-claim','phone-submit'], true)) {
-    $public = true;
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > ($action === 'phone-open' ? 131072 : 4096)) {
-        fail('Request too large.', 413);
-    }
-}
-if ((defined('BOOTH_VISITOR_API') || $visitorHost) && !$public) {
-    fail('Visitor access only.', 403);
-}
-if ($pinned !== '') {
-    if (!$public || ($action === 'kiosk' && ($_GET['show'] ?? '') !== $pinned)) {
-        fail('Visitor access only.', 403);
-    }
-    header('X-Booth2Lead-Show: '.$pinned);
-}
-if (!$local && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off')) {
-    fail('HTTPS required.', 403);
-}
-if (($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '') === 'cross-site') {
-    fail('Local access only', 403);
-}
-set_exception_handler(function (Throwable $e) {
-    error_log($e->getMessage());
-    fail('Could not save or load local data.', 500);
-});
-require_once __DIR__.'/storage.php';
-if (BOOTH_TEST) {
-    header('X-Booth2Lead-Test: 1');
-}
-$dir = BOOTH_DATA_DIR;
-if (!is_dir($dir)) {
-    mkdir($dir, 0700, true);
-}
-$types = ['image/jpeg' => 'jpg','image/png' => 'png','image/webp' => 'webp','video/mp4' => 'mp4','video/webm' => 'webm','application/pdf' => 'pdf'];
-require_once __DIR__.'/database.php';
 $db = boothDatabase();
+require __DIR__.'/show-service.php';
 require_once __DIR__.'/accounts.php';
-$companyId = null;
-if (!$public) {
-    $account = studioAccount($db, $action, (bool)$local);
-    $companyId = $account['companyId'];
-    if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['show'])) {
-        requireOwnedShow($_GET['show'], $companyId);
-    }
+$account = studioAccount($db, $action, (bool)$local);
+$companyId = $account['companyId'];
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['show'])) {
+    requireOwnedShow($_GET['show'], $companyId);
 }
-function run($sql, $args = [])
-{
-    global $db;
-    $r = $db->prepare($sql);
-    $r->execute($args);
-    return $r;
-}
-// Read legacy labels without changing the stored show until its owner saves it.
-function withCollections(array $show): array
-{
-    if (!isset($show['collections'])) {
-        $groups = [];
-        foreach ($show['media'] as $item) {
-            $name = trim($item['category'] ?? '');
-            if ($name === '') {
-                continue;
-            }
-            $id = 'group-'.substr(hash('sha256', $name), 0, 16);
-            $groups[$id] ??= ['id' => $id, 'title' => $name, 'description' => '', 'visible' => true,
-                'cover' => '', 'icon' => '', 'items' => []];
-            $groups[$id]['items'][] = $item['id'];
-        }
-        $show['collections'] = array_values($groups);
-    }
-    foreach ($show['media'] as $i => $item) {
-        unset($show['media'][$i]['category']);
-    }
-    $show['home'] ??= ($show['slug'] === 'milan-2027' && $show['version'] === 1 && $show['collections']) ? 'collections' : 'media';
-    // Keep example content limited to the original, unedited showroom.
-    if ($show['slug'] === 'milan-2027' && $show['version'] === 1 && $show['company'] === 'Forma Studio' &&
-        !isset($show['products']) && array_column($show['media'], 'id') === ['demo-0','demo-1','demo-2','demo-3','demo-4','demo-5']) {
-        $show['games'] = ['puzzle' => true,'match' => true,'items' => ['demo-0','demo-2','demo-4','demo-5']];
-        $show['products'] = [];
-        foreach ([
-            ['linea','Linea Armchair','Lounge seating','A sculpted lounge chair with a deep seat and a warm orange finish.',"Upholstery — Woven fabric\nBase — Solid wood",['demo-0','demo-1','demo-3']],
-            ['halo','Halo Pendant','Lighting','A pendant that brings a soft pool of light to the table.',"Mount — Ceiling\nLight — Warm white",['demo-2','demo-3']],
-            ['shell','Shell Chair','Dining seating','A compact chair with a curved back for dining and meeting spaces.',"Seat — Moulded shell\nBase — Four legs",['demo-4','demo-5']]
-        ] as [$id,$title,$subtitle,$description,$specs,$items]) {
-            $show['products'][] = compact('id', 'title', 'subtitle', 'description', 'specs', 'items') + ['visible' => true,'cover' => ''];
-        }
-    }
-    // Offer the card game only in the bundled sample. Client shows opt in.
-    if ($show['slug'] === 'milan-2027' && $show['company'] === 'Forma Studio' &&
-        ($show['games']['items'] ?? []) === ['demo-0','demo-2','demo-4','demo-5'] && !isset($show['games']['sources'])) {
-        $show['games']['twentyOne'] ??= true;
-    }
-    // Older editor and kiosk builds read .stations.length. Empty arrays keep them
-    // compatible and discard obsolete device assignments without touching visibility.
-    foreach (['collections','products'] as $key) {
-        if (!is_array($show[$key] ?? null)) {
-            continue;
-        }
-        foreach ($show[$key] as $index => $entry) {
-            if (is_array($entry)) {
-                $show[$key][$index]['stations'] = [];
-            }
-        }
-    }
-    return $show;
-}
+
 function checkBranding(array $s): void
 {
     if (!array_key_exists('branding', $s)) {
@@ -146,8 +37,7 @@ function checkBranding(array $s): void
         if (!is_string($id) || !preg_match('/^cf-[a-f0-9]{32}$/D', $id) || in_array($id, $choices, true) ||
             !is_string($font['name'] ?? null) || trim($font['name']) === '' ||
             !is_string($font['src'] ?? null) ||
-            !preg_match('~^api\.php\?file=([a-f0-9]{32}\.(woff2?|ttf|otf))$~D', $font['src'], $parts) ||
-            !is_file(BOOTH_DATA_DIR.'/'.$parts[1])) {
+            !preg_match('~^api\.php\?file=([a-f0-9]{32}\.(woff2?|ttf|otf))$~D', $font['src'])) {
             fail('Invalid custom font.');
         }
         $choices[] = $id;
@@ -165,8 +55,7 @@ function checkBranding(array $s): void
     foreach (['logo', 'backgroundImage'] as $field) {
         $src = array_key_exists($field, $b) ? $b[$field] : ($field === 'logo' ? null : '');
         if (!is_string($src) || ($src !== '' &&
-            (!preg_match('~^api\.php\?file=([a-f0-9]{32}\.(jpg|png|webp))$~D', $src, $match) ||
-            !is_file(BOOTH_DATA_DIR.'/'.$match[1])))) {
+            !preg_match('~^api\.php\?file=[a-f0-9]{32}\.(jpg|png|webp)$~D', $src))) {
             fail('Use an uploaded JPG, PNG or WebP image.');
         }
     }
@@ -182,63 +71,7 @@ function checkBranding(array $s): void
         }
     }
 }
-function artworkIndex(): array
-{
-    static $index = null;
-    return $index ??= json_decode(file_get_contents(__DIR__.'/collection-index.json'), true, 512, JSON_THROW_ON_ERROR);
-}
-function artwork(array $keys): array
-{
-    $entries = [];
-    if (!$keys) {
-        return $entries;
-    }
-    $index = artworkIndex();
-    $handle = fopen(__DIR__.'/collection-art.dat', 'rb');
-    foreach (array_unique($keys) as $k) {
-        if (!is_string($k) || !isset($index[$k])) {
-            continue;
-        }
-        [$offset,$length] = $index[$k];
-        fseek($handle, $offset);
-        $entries[$k] = fread($handle, $length);
-    }
-    fclose($handle);
-    return $entries;
-}
-function withArtwork(array $s): array
-{
-    // Only render artwork from the packaged, trusted SVG registry.
-    unset($s['collectionArt']);
-    $keys = array_filter(array_column($s['collections'], 'icon'));
-    if ($keys) {
-        $s['collectionArt'] = artwork($keys);
-    }
-    return $s;
-}
-// Walk parent links independently of the order in which the editor sent the rows.
-function collectionPath(array $row, array $index): array
-{
-    $path = [];
-    while (true) {
-        $id = $row['id'];
-        if (isset($path[$id])) {
-            fail('A collection cannot contain itself.');
-        }
-        $path[$id] = $row;
-        if (count($path) > BOOTH_MAX_COLLECTION_DEPTH) {
-            fail('Collections can have up to '.BOOTH_MAX_COLLECTION_DEPTH.' levels.');
-        }
-        $parent = array_key_exists('parentId', $row) ? $row['parentId'] : '';
-        if ($parent === '') {
-            return $path;
-        }
-        if (!is_string($parent) || !isset($index[$parent])) {
-            fail('Choose an existing parent collection.');
-        }
-        $row = $index[$parent];
-    }
-}
+
 function checkCollections(array $s): void
 {
     $media = array_column($s['media'], 'id');
@@ -295,7 +128,7 @@ function checkAttract(array $s): void
         return;
     }
     $loop = $s['attract'];
-    if (!is_array($loop) || !in_array($loop['mode'] ?? null, ['welcome', 'video'], true) ||
+    if (!is_array($loop) || !in_array($loop['mode'] ?? null, ['welcome', 'video', 'leaderboard'], true) ||
         !in_array($loop['tap'] ?? null, ['welcome', 'start'], true) ||
         !is_int($loop['seconds'] ?? null) || $loop['seconds'] < 5 || $loop['seconds'] > 86400 ||
         !is_string($loop['hint'] ?? null) || !is_string($loop['mediaId'] ?? null) ||
@@ -310,8 +143,7 @@ function checkAttract(array $s): void
         fail('Choose a prompt time before the inactivity timeout.');
     }
     if ($loop['src'] !== '' &&
-        (!preg_match('~^api\.php\?file=([a-f0-9]{32}\.(mp4|webm))$~D', $loop['src'], $match) ||
-        !is_file(BOOTH_DATA_DIR.'/'.$match[1]))) {
+        !preg_match('~^api\.php\?file=[a-f0-9]{32}\.(mp4|webm)$~D', $loop['src'])) {
         fail('Use an uploaded MP4 or WebM video.');
     }
     if ($loop['mediaId'] !== '') {
@@ -342,8 +174,7 @@ function checkProducts(array $s): void
             fail('Check the product details.');
         }
         if ($p['cover'] !== '' &&
-            (!preg_match('~^api\.php\?file=([a-f0-9]{32}\.(jpg|png|webp))$~D', $p['cover'], $match) ||
-            !is_file(BOOTH_DATA_DIR.'/'.$match[1]))) {
+            !preg_match('~^api\.php\?file=[a-f0-9]{32}\.(jpg|png|webp)$~D', $p['cover'])) {
             fail('Choose a valid product image.');
         }
         $ids[$id] = true;
@@ -390,132 +221,12 @@ function checkBusinessCard(array &$data): void
     }
     $data['businessCard'] = $card;
 }
-function publicCatalog(array $s, bool $forDisplay = true): array
-{
-    if (($s['games']['enabled'] ?? true) === false) {
-        unset($s['games']);
-    }
-    if (empty($s['modules']['checkin'])) {
-        unset($s['checkin']);
-    }
-    if (empty($s['modules']['badge'])) {
-        unset($s['prefix']);
-    }
-    if (empty($s['survey']['enabled'])) {
-        unset($s['survey']);
-    }
-    unset($s['showCode'],$s['importQueue'],$s['mailEnabled'],$s['savedBadges'],$s['badgeStations']);
-    unset($s['phoneReady']);
-    $s['phoneEntry'] = phoneAvailable($s);
-    if (!activeBadge($s)) {
-        unset($s['badgeProfile']);
-    }
-    if ($forDisplay && ($s['survey']['placement'] ?? '') === 'only') {
-        // A dedicated survey display downloads only its branding and questions.
-        $s['collections'] = $s['media'] = $s['products'] = [];
-        unset($s['games'],$s['collectionArt'],$s['branding']['backgroundImage'],$s['branding']['backgroundMediaId']);
-        $s['modules'] = ['basket' => false,'checkin' => false,'badge' => false,'analytics' => false];
-        $s['attract'] = ['mode' => 'welcome','mediaId' => '','seconds' => $s['attract']['seconds'] ?? 120]
-            + array_intersect_key($s['attract'] ?? [], ['promptAfter' => true]);
-    }
-    if (empty($s['modules']['businesscard'])) {
-        unset($s['businessCard']);
-    }
-    $s['delivery'] = ['mode' => (($s['delivery']['mode'] ?? 'staff') === 'auto' && mailEnabled()) ? 'auto' : 'staff'];
-    foreach ($s['media'] as &$file) {
-        unset($file['filename']);
-    }
-    unset($file);
-    $assigned = $allowed = $groups = $assignedProducts = $allowedProducts = [];
-    $productIds = array_column(array_filter($s['products'] ?? [], fn ($p) => !empty($p['visible'])), 'id');
-    $visible = array_values(array_filter($s['media'], fn ($m) => !empty($m['visible'])));
-    $itemIds = array_column($visible, 'id');
-    $index = array_column($s['collections'], null, 'id');
-    $included = [];
-    foreach ($s['collections'] as $c) {
-        foreach ($c['items'] as $id) {
-            $assigned[$id] = true;
-        }
-        foreach ($c['products'] ?? [] as $id) {
-            $assignedProducts[$id] = true;
-        }
-        $path = collectionPath($c, $index);
-        if (in_array(false, array_column($path, 'visible'), true)) {
-            continue;
-        }
-        $c['items'] = array_values(array_intersect($c['items'], $itemIds));
-        $c['products'] = array_values(array_intersect($c['products'] ?? [], $productIds));
-        foreach ($c['products'] as $id) {
-            $allowedProducts[$id] = true;
-        }
-        if (!$c['items'] && !$c['products']) {
-            continue;
-        }
-        foreach ($c['items'] as $id) {
-            $allowed[$id] = true;
-        }
-        // Preserve empty parents as navigation steps. Never copy a child's memberships.
-        $groups[$c['id']] = $c;
-        $included += $path;
-    }
-    $visibleGroups = [];
-    foreach ($s['collections'] as $c) {
-        $id = $c['id'];
-        if (isset($included[$id])) {
-            $visibleGroups[] = $groups[$id] ?? array_replace($c, ['items' => [], 'products' => []]);
-        }
-    }
-    $s['collections'] = $visibleGroups;
-    if (isset($s['branding']['customFonts'])) {
-        $b = $s['branding'];
-        $selected = [$b['headingFont'], $b['subtitleFont'], $b['bodyFont']];
-        $s['branding']['customFonts'] = array_values(array_filter($b['customFonts'], fn ($font) => in_array($font['id'], $selected, true)));
-    }
-    $s['media'] = array_values(array_filter($visible, fn ($m) =>
-        isset($allowed[$m['id']]) || ($s['home'] === 'media' && !isset($assigned[$m['id']]))));
-    $mediaIds = array_column($s['media'], 'id');
-    if (isset($s['branding']['backgroundMediaId']) && !in_array($s['branding']['backgroundMediaId'], $mediaIds, true)) {
-        $s['branding']['backgroundMediaId'] = '';
-    }
-    if (isset($s['games'])) {
-        // Legacy clients expect an items array even when new shows use separate pools.
-        $s['games']['items'] = array_values(array_intersect($s['games']['items'] ?? [], $mediaIds));
-        foreach ($s['games']['sources'] ?? [] as $name => $source) {
-            $s['games']['sources'][$name]['items'] = $source['mode'] === 'choose'
-                ? array_values(array_intersect($source['items'], $mediaIds)) : [];
-        }
-    }
-    $products = [];
-    foreach ($s['products'] ?? [] as $p) {
-        if ($p['visible'] && (!isset($assignedProducts[$p['id']]) || isset($allowedProducts[$p['id']]))) {
-            unset($p['importKey'],$p['url']);
-            $p['items'] = array_values(array_intersect($p['items'], $mediaIds));
-            $products[] = $p;
-        }
-    }
-    $s['products'] = $products;
-    if (isset($s['attract'])) {
-        $loop = &$s['attract'];
-        if ($loop['mode'] !== 'video' || $loop['mediaId'] !== '') {
-            $loop['src'] = $loop['filename'] = '';
-        }
-        if ($loop['mediaId'] !== '' && !in_array($loop['mediaId'], array_column($s['media'], 'id'), true)) {
-            $loop['mode'] = 'welcome';
-            $loop['mediaId'] = '';
-        }
-        unset($loop);
-    }
-    return withArtwork($s);
-}
-function loadShow($slug)
-{
-    $s = run('SELECT body FROM shows WHERE slug=?', [$slug])->fetchColumn();
-    if (!$s) {
-        fail('Show not found', 404);
-    }return withCollections(json_decode($s, true));
-}
+
 function editorShow(array $s): array
 {
+    prepareLegacyPublication($s);
+    $s['showId'] = showUuid($s['slug']);
+    unset($s['contactFormHistory']);
     // Keep pairing independent of edits and catalog versions.
     for ($i = 0; $i < 20; $i++) {
         $code = run('SELECT code FROM show_codes WHERE slug=?', [$s['slug']])->fetchColumn();
@@ -531,63 +242,12 @@ function editorShow(array $s): array
     }
     fail('Could not allocate a show code.', 503);
 }
-require __DIR__.'/display-access.php';
-require __DIR__.'/delivery.php';
-require __DIR__.'/phone-service.php';
-require __DIR__.'/badge-service.php';
-require __DIR__.'/survey.php';
-if ($action === 'ping' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    if ($visitorHost) header('X-Booth2Lead-Visitor: 1');
-    reply(['visitorOnly' => $visitorHost]);
-}
-if (isset($_GET['file']) && $public) {
-    $owner = $_SERVER['HTTP_X_SHOW'] ?? '';
-    authorizedDisplay($owner);
-    $visible = publicCatalog(loadShow($owner));
-    $files = [];
-    array_walk_recursive($visible, function ($v, $key) use (&$files) {
-        if (in_array($key, ['src','cover','logo','backgroundImage'], true) && is_string($v)) {
-            $files[] = $v;
-        }
-    });
-    if (!is_string($_GET['file']) || !in_array('api.php?file='.$_GET['file'], $files, true)) {
-        fail('Media unavailable.', 404);
-    }
-}
+
 if (isset($_GET['file'])) {
-    $types += ['font/woff2' => 'woff2', 'font/woff' => 'woff', 'font/otf' => 'otf', 'font/ttf' => 'ttf'];
     $name = $_GET['file'];
-    if (!$public && (!is_string($name) || !ownsUpload($name, $companyId))) {
-        fail('Media unavailable.', 404);
-    }
-    $path = "$dir/$name";
-    if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp|mp4|webm|pdf|woff2?|otf|ttf)$/D', $name, $mat) || !is_file($path)) {
-        fail('Media unavailable', 404);
-    }
-    header('Content-Type: '.array_search($mat[1], $types, true));
-    header($public ? 'Cache-Control: private, max-age=86400' : 'Cache-Control: private, no-store');
-    header('Accept-Ranges: bytes');
-    $len = filesize($path);
-    $a = 0;
-    $b = $len - 1;
-    if (preg_match('/^bytes=(\d+)-(\d*)$/', $_SERVER['HTTP_RANGE'] ?? '', $m)) {
-        $a = (int)$m[1];
-        if ($m[2] !== '') {
-            $b = min($b, (int)$m[2]);
-        }
-        if ($a > $b) {
-            fail('Invalid range', 416);
-        }
-        http_response_code(206);
-        header("Content-Range: bytes $a-$b/$len");
-    }
-    header('Content-Length: '.($b - $a + 1));
-    $h = fopen($path, 'rb');
-    fseek($h, $a);
-    for ($n = $b - $a + 1;$n > 0 && !feof($h);$n -= strlen($piece)) {
-        $piece = fread($h, min(65536, $n));
-        echo $piece;
-    }exit;
+    $file = is_string($name) ? ownedEditorMedia($name,$companyId) : null;
+    if (!$file) fail('Media unavailable.',404);
+    serveUpload($name,false,dirname($file));
 }
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($action === 'dashboard') {
@@ -596,34 +256,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if ($action === 'artwork') {
         reply(artwork(array_slice(explode(',', (string)($_GET['ids'] ?? '')), 0, 48)));
     }
+    if ($action === 'prizes' && isset($_GET['show'])) listPrizes($_GET['show']);
     if ($action === 'survey-results') {
-        surveyResults($_GET['show'] ?? '');
+        reply(surveyReport($_GET['show'] ?? ''));
     }
     if ($action === 'display-status') {
         $s = loadShow($_GET['show'] ?? '');
-        $rows = run('SELECT d.number,a.state,a.challenge,a.requested,s.seen,s.version,s.content,s.leads,s.analytics,s.data_error,s.drained,s.last_lead,s.last_analytics,COALESCE(q.pending,0) AS surveys,q.received AS last_survey
+        $summary = ['showCode'=>run('SELECT code FROM show_codes WHERE slug=?',[$s['slug']])->fetchColumn(),
+            'slots'=>displaySlots($s['slug'])];
+        if (!empty($_GET['compact'])) reply($summary);
+        $rows = run('SELECT d.uuid,d.number,a.state,a.challenge,a.requested,s.seen,s.version,s.content,s.leads,s.analytics,s.data_error,s.drained,s.last_lead,s.last_analytics,0 AS surveys,NULL AS last_survey,COALESCE(p.pending,0) AS prizes,p.received AS last_prize
             FROM devices d LEFT JOIN display_access a ON d.slug=a.slug AND d.uuid=a.uuid LEFT JOIN display_status s ON d.slug=s.slug AND d.uuid=s.uuid
-            LEFT JOIN survey_status q ON q.slug=d.slug AND q.uuid=d.uuid
-            WHERE d.slug=? ORDER BY d.number', [$s['slug']])->fetchAll(PDO::FETCH_ASSOC);
-        reply(['serverTime' => time(),'version' => $s['version'],'devices' => $rows]);
+            LEFT JOIN prize_status p ON p.slug=d.slug AND p.uuid=d.uuid
+            WHERE d.slug=? AND a.state IN (\'approved\',\'blocked\',\'disconnected\') ORDER BY d.number', [$s['slug']])->fetchAll(PDO::FETCH_ASSOC);
+        $rows = array_map(fn($row) => displayReport($s['slug'],$row),$rows);
+        reply($summary + ['serverTime' => time(),'version' => $s['version'],'devices' => $rows]);
     }
     if ($action === 'devices') {
         reply(run('SELECT number,created FROM devices WHERE slug=? ORDER BY number', [$_GET['show'] ?? ''])->fetchAll(PDO::FETCH_ASSOC));
     }
-    if ($action === 'kiosk') {
-        authorizedDisplay($_GET['show'] ?? '');
-        $s = loadShow($_GET['show'] ?? '');
-        if (isset($_GET['version']) && (string)$s['version'] === $_GET['version']) {
-            reply(['unchanged' => true,'version' => $s['version']]);
-        }
-        reply(publicCatalog($s));
-    }
     if ($action === 'visits') {
         reply(editorVisits($_GET['show'] ?? ''));
     }
-    reply(array_map(fn ($b) => editorShow(withCollections(json_decode($b, true))), run('SELECT body FROM shows WHERE company_id=? ORDER BY id', [$companyId])->fetchAll(PDO::FETCH_COLUMN)));
+    if ($action !== '') fail('Unknown workspace operation.', 403);
+    $shows = run('SELECT s.slug,s.body,r.uuid FROM shows s LEFT JOIN show_routes r ON r.slug=s.slug
+        WHERE s.company_id=? ORDER BY s.id',[$companyId])->fetchAll(PDO::FETCH_ASSOC);
+    reply(array_map(static function ($row) {
+        showUuid($row['slug'],$row['uuid']);
+        return editorShow(withCollections(showDraft($row['slug'],$row['body'])));
+    },$shows));
 }
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' || (($_SERVER['HTTP_X_STUDIO'] ?? '') !== '1' && !($public && ($_SERVER['HTTP_X_BOOTH'] ?? '') === '1'))) {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['HTTP_X_STUDIO'] ?? '') !== '1') {
     fail('Unsupported request', 403);
 }
 if ($action === 'font') {
@@ -653,10 +316,11 @@ if ($action === 'font') {
         }
     }
     $name = bin2hex(random_bytes(16)).'.'.$ext;
+    $dir = editorUploadFolder($_GET['show'] ?? null,$companyId);
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) {
         fail('Could not store the font.');
     }
-    rememberUpload($name, $companyId);
+    rememberUpload($name, $companyId, (int)$f['size']);
     reply(['src' => 'api.php?file='.$name]);
 }
 if ($action === 'upload') {
@@ -669,81 +333,41 @@ if ($action === 'upload') {
         fail('Use a JPG, PNG, WebP, MP4, WebM or PDF file.');
     }
     $name = bin2hex(random_bytes(16)).'.'.$types[$mime];
+    $dir = editorUploadFolder($_GET['show'] ?? null,$companyId);
     if (!move_uploaded_file($f['tmp_name'], "$dir/$name")) {
         fail('Could not store file.');
     }
-    rememberUpload($name, $companyId);
+    rememberUpload($name, $companyId, (int)$f['size']);
     reply(['id' => substr($name, 0, 32),'src' => 'api.php?file='.$name,'bytes' => $f['size'],'type' => $mime === 'application/pdf' ? 'pdf' : explode('/', $mime)[0],'cover' => '']);
 }
 $data = json_decode(file_get_contents('php://input'), true);
-if (in_array($action, ['phone-claim','phone-submit','phone-open','phone-poll','phone-cancel'], true)) {
-    if (!is_array($data)) {
-        fail('Invalid request.');
-    }
-    if ($action === 'phone-claim' || $action === 'phone-submit') {
-        $data['step'] = $action === 'phone-claim' ? 'claim' : 'submit';
-        phoneClient($data);
-    }
-}
-if ($action === 'pair' || ($action === 'register' && !empty($data['code']))) {
-    $code = $data['code'] ?? '';
-    if (!is_string($code) || !preg_match('/^[0-9a-f]{6}$/iD', $code)) {
-        fail('Enter a six-character show code.');
-    }
-    $code = strtoupper($code);
-    $minute = intdiv(time(), 60);
-    $client = hash('sha256', $_SERVER['REMOTE_ADDR']);
-    run('DELETE FROM pairing_attempts WHERE minute<?', [$minute]);
-    if ((int) run('SELECT attempts FROM pairing_attempts WHERE client=?', [$client])->fetchColumn() >= 10) {
-        fail('Too many attempts. Try again in one minute.', 429);
-    }
-    $target = run('SELECT slug FROM show_codes WHERE code=?', [$code])->fetchColumn();
-    if ($target === false || ($pinned !== '' && $target !== $pinned)) {
-        run('INSERT INTO pairing_attempts VALUES (?,?,1) ON DUPLICATE KEY UPDATE attempts=attempts+1', [$client,$minute]);
-        fail('Code not found. Check the code in Show settings.', 404);
-    }
-    if ($action === 'pair') {
-        reply(['slug' => $target]);
-    }
-    if (($data['slug'] ?? '') !== $target) {
-        fail('Invalid request.', 403);
-    }
-}
 $slug = $data['slug'] ?? '';
-if ($pinned !== '' && $slug !== $pinned) {
-    fail('Visitor access only.', 403);
-}
 if (!preg_match('/^[a-z0-9-]{1,64}$/D', $slug)) {
     fail('Choose a valid show name.');
 }
-if (!$public && $action !== 'save') {
+if ($action !== 'save') {
     requireOwnedShow($slug, $companyId);
 }
-if ($action === 'register') {
-    registerDisplay($data, $slug);
-}
-if (in_array($action, ['phone-open','phone-poll','phone-cancel'], true)) {
-    phoneDisplay($data, $action);
-}
+if ($action === 'collect-prize') collectPrize($slug, $data);
 if (in_array($action, ['badge-save','badge-test','badge-retry'], true)) {
     badgeAdmin($data, $action, $slug);
 }
 if ($action === 'delivery') {
     manageDelivery($data);
 }
+if ($action === 'new-code') {
+    rotateShowCode($data, $slug);
+}
 if ($action === 'access') {
     setDisplayAccess($data, $slug);
 }
-if (in_array($action, ['visit','status'], true)) {
-    authorizedDisplay($slug, $data['device'] ?? '');
-}
 if ($action === 'save') {
-    unset($data['phoneReady'], $data['companyId'], $data['company_id']);
-    validateUploadOwnership($data, $companyId);
+    unset($data['phoneReady'], $data['companyId'], $data['company_id'], $data['gameImages'], $data['games']['uploads']);
+    $uploads = validateUploadOwnership($data, $companyId);
     if (isset($data['phoneEntry']) && !is_bool($data['phoneEntry'])) {
         fail('Check phone entry settings.');
     }
-    unset($data['showCode'],$data['collectionArt'],$data['mailEnabled'],$data['savedBadges'],$data['badgeStations'],$data['badgeProfile'],$data['keys']);
+    unset($data['showId'],$data['showCode'],$data['slots'],$data['collectionArt'],$data['mailEnabled'],$data['savedBadges'],$data['badgeStations'],$data['badgeProfile'],$data['keys']);
     if (!is_array($data['modules'] ?? null)) {
         fail('Check the module settings.');
     }
@@ -752,6 +376,7 @@ if ($action === 'save') {
             fail('Check the module settings.');
         }
     }
+    if (array_key_exists('leaderboard', $data['modules']) && !is_bool($data['modules']['leaderboard'])) fail('Check the leaderboard setting.');
     if (isset($data['checkin'])) {
         $entry = $data['checkin'];
         if (!is_array($entry) || !is_string($entry['heading'] ?? null) || strlen($entry['heading']) > 380 || !is_bool($entry['askName'] ?? null)) {
@@ -759,6 +384,7 @@ if ($action === 'save') {
         }
         $data['checkin'] = ['heading' => trim($entry['heading']),'askName' => $entry['askName']];
     }
+    prepareVisitorModules($data);
     checkBusinessCard($data);
     checkDelivery($data);
     prepareSurvey($data);
@@ -766,6 +392,10 @@ if ($action === 'save') {
         fail('Please enter show details.');
     }
     foreach ($data['media'] as $m) {
+        if (!is_bool($m['gamesOnly'] ?? false) ||
+            (!empty($m['gamesOnly']) && (($m['type'] ?? '') !== 'image' || !empty($m['visible'])))) {
+            fail('Games-only images cannot be visible in the gallery.');
+        }
         if (!preg_match('~^(assets/[a-z0-9.-]+|api\.php\?file=[0-9a-f]{32}\.[a-z0-9]+)$~D', $m['src']) || !preg_match('~^(assets/[a-z0-9.-]+)?$~D', $m['cover'] ?? '') || !trim($m['title'])) {
             fail('Invalid media item.');
         }
@@ -788,6 +418,7 @@ if ($action === 'save') {
             !is_bool($games['twentyOne'] ?? false)) {
             fail('Check the game settings.');
         }
+        checkPrizes($games);
         $pools = [];
         if (array_key_exists('items', $games)) {
             $pools[] = $games['items'];
@@ -822,133 +453,29 @@ if ($action === 'save') {
     $db->beginTransaction();
     $entry = run('SELECT body,company_id FROM shows WHERE slug=? FOR UPDATE', [$slug])->fetch(PDO::FETCH_ASSOC);
     if ($entry && (int)$entry['company_id'] !== $companyId) fail('Show unavailable.', 404);
-    $cur = $entry['body'] ?? null;
-    if (($cur ? json_decode($cur, true)['version'] : 0) !== $version) {
+    $original = $entry ? showDraft($slug,$entry['body']) : [];
+    if (($original['version'] ?? 0) !== $version) {
         $db->rollBack();
         fail('This show changed in another window. Reload before editing.', 409);
     }
-    $original = $cur ? json_decode($cur, true) : [];
+    prepareContactForms($data, $original);
     if (isset($original['badgeProfile'])) {
         $data['badgeProfile'] = $original['badgeProfile'];
     }
+    // Reserve the website row and its stable UUID in this transaction before
+    // creating the first private folder. Neither becomes visible until commit.
+    $pointer = draftPointer($data);
     if ($entry) {
-        run('UPDATE shows SET body=? WHERE slug=? AND company_id=?', [json_encode($data),$slug,$companyId]);
+        run('UPDATE shows SET body=? WHERE slug=? AND company_id=?', [$pointer,$slug,$companyId]);
     } else {
-        run('INSERT INTO shows(slug,body,company_id) VALUES (?,?,?)', [$slug,json_encode($data),$companyId]);
+        run('INSERT INTO shows(slug,body,company_id) VALUES (?,?,?)', [$slug,$pointer,$companyId]);
     }
-    rememberSurvey($data);
+    $staged = attachShowUploads($slug,$companyId,$uploads);
+    storeShowDraft($data);
+    rememberPrizes($data);
     $db->commit();
+    foreach ($staged as $file) @unlink($file);
+    publishAppSettings(publicCatalog(withCollections($data)));
     reply(editorShow($data));
 }
-if ($action === 'status') {
-    $uuid = $data['device'] ?? '';
-    if (!is_string($uuid) || !run('SELECT number FROM devices WHERE slug=? AND uuid=?', [$slug,$uuid])->fetchColumn()) {
-        fail('Display not registered.', 403);
-    }
-    $version = $data['version'] ?? null;
-    $content = $data['content'] ?? null;
-    $leads = $data['leads'] ?? null;
-    $analytics = $data['analytics'] ?? null;
-    $error = !empty($data['dataError']);
-    if (!is_int($version) || $version < 0 || !is_int($leads) || $leads < 0 || !is_int($analytics) || $analytics < 0 ||
-        !in_array($content, ['ready','downloading','waiting','failed'], true)) {
-        fail('Invalid status report.');
-    }
-    $now = time();
-    $surveys = $data['surveys'] ?? 0;
-    if (!is_int($surveys) || $surveys < 0) {
-        fail('Invalid status report.');
-    }
-    $drained = (!$error && !$leads && !$analytics && !$surveys) ? $now : null;
-    run('INSERT INTO survey_status(slug,uuid,pending) VALUES (?,?,?) ON DUPLICATE KEY UPDATE pending=VALUES(pending)', [$slug,$uuid,$surveys]);
-    run(
-        'INSERT INTO display_status(slug,uuid,seen,version,content,leads,analytics,data_error,drained) VALUES (?,?,?,?,?,?,?,?,?)
-        ON DUPLICATE KEY UPDATE seen=VALUES(seen),version=VALUES(version),content=VALUES(content),
-        leads=VALUES(leads),analytics=VALUES(analytics),data_error=VALUES(data_error),drained=COALESCE(VALUES(drained),drained)',
-        [$slug,$uuid,$now,$version,$content,$leads,$analytics,(int)$error,$drained]
-    );
-    reply(['serverTime' => $now,'version' => loadShow($slug)['version']]);
-}
-if ($action === 'visit') {
-    $s = loadShow($slug);
-    $number = run('SELECT number FROM devices WHERE slug=? AND uuid=?', [$slug,$data['device'] ?? ''])->fetchColumn();
-    if (!$number) {
-        fail('Device not registered for this booth.', 403);
-    }
-    if (($data['kind'] ?? '') === 'survey') {
-        receiveSurvey($slug, (int)$number, $data);
-    }
-    unset($data['delivery']);
-    $data['station'] = (int)$number;
-    $uuid = $data['device'];
-    unset($data['device']);
-    if (!in_array($data['kind'] ?? '', ['analytics','contact'], true)) {
-        fail('Unknown visit type');
-    }
-    if ($data['kind'] === 'analytics') {
-        $data['name'] = $data['email'] = $data['badge'] = '';
-        $data['requested'] = [];
-        $data['consent'] = false;
-    }
-    if (!preg_match('/^[a-f0-9-]{36}$/D', $data['id'] ?? '') || !is_array($data['views'] ?? null) || !is_array($data['requested'] ?? null)) {
-        fail('Invalid visit.');
-    }
-    if (!empty($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-        fail('Check the email address.');
-    }
-    if (($data['consent'] ?? false) !== true && (!empty($data['email']) || ($data['badge'] ?? '') !== '' || !empty($data['name']))) {
-        fail('Please confirm consent.');
-    }
-    if (empty($data['tracking'])) {
-        $data['views'] = [];
-        $data['productViews'] = [];
-    }
-    $ts = (int)$data['ts'];
-    $db->beginTransaction();
-    $prior = run('SELECT slug,body,ts FROM visits WHERE id=? FOR UPDATE', [$data['id']])->fetch(PDO::FETCH_ASSOC);
-    $old = [];
-    if ($prior) {
-        $old = json_decode($prior['body'], true);
-        if ($prior['slug'] !== $slug || ($old['station'] ?? null) !== (int)$number || ($old['kind'] ?? '') !== $data['kind']) {
-            fail('Invalid visit.', 409);
-        }
-    }
-    // The kiosk only receives an opaque receipt. Keep phone-entered identity on the server.
-    if (isset($data['phoneRef']) || isset($old['phoneRef'])) {
-        if (empty($old['phoneRef']) || !is_string($data['phoneRef'] ?? null) ||
-            !hash_equals($old['phoneRef'], $data['phoneRef']) || ($data['consent'] ?? false) !== true) {
-            fail('Invalid phone receipt.', 403);
-        }
-        $data['name'] = $old['name'];
-        $data['email'] = $old['email'];
-        $data['badge'] = '';
-        if (!empty($old['requested'])) {
-            $data['requested'] = $old['requested'];
-            $data['mailMode'] = $old['mailMode'];
-        }
-    }
-    if (!$prior || $ts > (int)$prior['ts']) {
-        prepareBadgeVisit($s, $data);
-        if ($prior) {
-            run('UPDATE visits SET body=?,ts=? WHERE id=? AND slug=?', [json_encode($data),$ts,$data['id'],$slug]);
-        } else {
-            run('INSERT INTO visits(id,slug,body,ts) VALUES (?,?,?,?)', [$data['id'],$slug,json_encode($data),$ts]);
-        }
-    } else {
-        unset($data['badgeRef']);
-    }
-    $db->commit();
-    if (!empty($data['badgeRef']) && run("SELECT 1 FROM visits WHERE id=? AND slug=? AND JSON_UNQUOTE(JSON_EXTRACT(body,'$.badgeRef'))=?", [$data['id'],$slug,$data['badgeRef']])->fetchColumn()) {
-        doBadgeMatch($s, $data['badgeRef']);
-    }
-    if ($data['kind'] === 'contact' && !empty($data['requested'])) {
-        $stored = json_decode(run('SELECT body FROM visits WHERE id=? AND slug=?', [$data['id'],$slug])->fetchColumn(), true);
-        if ($stored) {
-            requestDelivery($s, $stored);
-        }
-    }
-    $field = $data['kind'] === 'contact' ? 'last_lead' : 'last_analytics';
-    run("INSERT INTO display_status(slug,uuid,$field) VALUES (?,?,?) ON DUPLICATE KEY UPDATE $field=VALUES($field)", [$slug,$uuid,time()]);
-    reply(['ok' => true]);
-}
-fail('Unknown operation');
+fail('Unknown workspace operation.', 403);

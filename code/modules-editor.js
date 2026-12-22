@@ -15,9 +15,13 @@ function moduleNav() {
   );
 }
 function moduleStatus(id) {
-  const on = moduleEnabled(id);
+  const on = moduleEnabled(id) || (id === 'checkin' && show.modules.basket);
   if (on && id !== 'survey' && surveyTakesOver()) return '<span class="moduleState paused">Paused</span>';
-  return `<span class="moduleState ${on ? 'on' : ''}">${on ? 'On' : 'Off'}</span>`;
+  let label = on ? 'On' : 'Off';
+  if (id === 'checkin' && on) {
+    label = show.modules.checkin ? (show.modules.basket ? 'Entry & Send' : 'At entry') : 'On Send';
+  }
+  return `<span class="moduleState ${on ? 'on' : ''}">${label}</span>`;
 }
 function modules() {
   $('#panel').innerHTML = `<section class="moduleList panel" aria-label="Show modules">${schema.modules
@@ -88,28 +92,74 @@ function initBusinessCard(form) {
   });
   render();
 }
+function contactOptions(stage) {
+  const basket = stage === 'basket';
+  const config = show.contactForms?.[stage];
+  const field = (key, label, on, locked = false) => `<label class="tick"><input type="checkbox"
+    name="${stage}${key}" ${on ? 'checked' : ''} ${locked ? 'disabled' : ''}>${label}</label>`;
+  const scanner = !basket && show.modules.badge;
+  return `<div class="contactOptions">
+    ${field('Name', 'Show optional name field', (basket ? config : show.checkin)?.askName !== false)}
+    ${field('Consent', 'Require an “I agree” checkbox', scanner || config?.requireConsent !== false, scanner)}
+    ${field('Tracking', 'Offer to link views to contact details', config?.offerTracking !== false, !show.modules.analytics)}
+    ${scanner ? '<p class="hint">Badge scans require explicit consent.</p>' : ''}
+  </div>`;
+}
+function readContactOptions(fields, stage) {
+  const settings = {
+    requireConsent: fields[stage+'Consent'].checked,
+    offerTracking: fields[stage+'Tracking'].checked,
+  };
+  if (stage === 'basket') settings.askName = fields.basketName.checked;
+  if (stage === 'checkin' && show.modules.badge)
+    settings.requireConsent = show.contactForms?.checkin?.requireConsent !== false;
+  return settings;
+}
+function contactHint() {
+  return `<p class="hint contactHint">Without “I agree”, visitors see a short notice about email use.
+    ${show.modules.analytics ? 'Views are linked only if the visitor opts in.' : 'Enable Analytics to offer linked views.'}</p>`;
+}
+function checkinSettings() {
+  return `<div class="captureSteps">
+    <section class="captureStep" aria-label="At entry">
+      ${moduleSwitch('checkin', 'At the start of a visit', show.modules.checkin)}
+      <p class="hint">${show.modules.badge ? 'The badge scanner still opens when email check-in is off.' : 'Ask for an email before browsing. Visitors can skip this step.'}</p>
+      <div id="entryOptions">
+        ${contactOptions('checkin')}
+        <label class="field">Check-in heading<input name="heading" maxlength="95" value="${esc(show.checkin?.heading)}" placeholder="Visitor check-in"></label>
+      </div>
+    </section>
+    <section class="captureStep" aria-label="On Send">
+      ${moduleSwitch('basket', 'When visitors tap Send', show.modules.basket)}
+      <p class="hint">Enable the basket and ask for an email. Saved details and consent are reused for this visit.</p>
+      <div id="sendOptions">${contactOptions('basket')}</div>
+    </section>
+  </div>${contactHint()}`;
+}
 function moduleSettings(id) {
+  const definition = schema.modules.find((m) => m.name === id);
   const label = {
-    checkin: 'Enable visitor check-in',
     basket: 'Enable basket',
     businesscard: 'Enable digital business card',
-  }[id];
-  let content = '';
-  if (id === 'checkin')
-    content = `<label class="field">Check-in heading<input name="heading" maxlength="95" value="${esc(show.checkin?.heading)}" placeholder="Visitor check-in"></label>
-  <label class="tick"><input type="checkbox" name="askName" ${show.checkin?.askName !== false ? 'checked' : ''}>Show optional name field</label>
-  <p class="hint">Visitors can enter an email or continue as guests. The basket asks guests for an email when they request materials.</p>`;
-  if (id === 'basket') content = deliverySettings();
+  }[id] || 'Enable ' + definition.title;
+  let content = definition.visitor ? fields(definition.fields || [], show.moduleContent?.[id] || {}) : '';
+  if (id === 'leaderboard') content = `<section class="captureStep"><h3>Live scores</h3>
+    <p>After a win, players can share their first name or nickname and an optional last initial. Only the best shared round per game and visit counts.</p>
+    <p>On a second display, select this show and choose <b>Leaderboard</b>. It rotates through the top 8 for each game. Each connected display uses one slot.</p>
+    <p class="hint">Live standings need internet. Kiosks save scores offline and send them when reconnected.</p>
+    ${showCatalog(show).games.cards.length ? '' : '<p class="hint">Enable a playable game in Games to use the leaderboard.</p>'}</section>`;
+  if (id === 'checkin') content = checkinSettings();
+  if (id === 'basket') content = deliverySettings() +
+    `<section class="captureStep"><h3>When visitors tap Send</h3>${contactOptions('basket')}${contactHint()}</section>`;
   if (id === 'businesscard') content = businessSettings();
   $('#panel').innerHTML = `<form id="moduleForm" class="panel">
-    ${moduleSwitch(id, label, moduleEnabled(id))}
-    <div class="moduleOptions">${content}</div>
+    ${id === 'checkin' ? content : `${moduleSwitch(id, label, moduleEnabled(id))}
+    <div class="moduleOptions">${content}</div>`}
     ${
       id === 'checkin'
         ? `<div class="phoneOption">
     <label class="tick"><input type="checkbox" name="phoneEntry" ${show.phoneEntry !== false ? 'checked' : ''}>Offer phone entry by QR code</label>
-    <p class="hint">Available at check-in and in the basket for guests. Each code is valid for one scan within 90 seconds. The visitor confirms four digits shown on the display.</p>
-    <p class="hint">${show.phoneReady ? 'Available on connected displays. Preview uses the touch keyboard only.' : 'QR requires a public HTTPS address (B2L_PUBLIC_URL). This local demo uses the touch keyboard.'}</p></div>`
+    <p class="hint">${show.phoneReady ? 'A one-time QR code expires after 90 seconds. Visitors confirm four digits from the display.' : 'Phone entry requires a public HTTPS address. This local demo uses the touch keyboard.'}</p></div>`
         : ''
     }
     <div class="foot"><button type="submit" class="btn primary">Save changes</button></div></form>`;
@@ -118,20 +168,38 @@ function moduleSettings(id) {
   if (id === 'businesscard') initBusinessCard(form);
   const options = form.querySelector('.moduleOptions');
   const paint = () => {
+    if (id === 'checkin') {
+      const entry = form.elements.checkin.checked;
+      $('#entryOptions').hidden = !entry && !show.modules.badge;
+      form.elements.heading.closest('label').hidden = !entry;
+      form.elements.checkinName.closest('label').hidden = !entry;
+      $('#sendOptions').hidden = !form.elements.basket.checked;
+      form.querySelector('.phoneOption').hidden = !entry && !form.elements.basket.checked;
+      form.querySelector('.contactHint').hidden = !entry && !show.modules.badge && !form.elements.basket.checked;
+      return;
+    }
     options.hidden = !form.elements[id].checked;
-    if (id === 'businesscard')
-      options.querySelectorAll('input').forEach((input) => { input.disabled = options.hidden; });
+    if (id === 'businesscard' || definition.visitor)
+      options.querySelectorAll('input,textarea').forEach((input) => { input.disabled = options.hidden; });
   };
   form.elements[id].addEventListener('change', paint);
+  if (id === 'checkin') form.elements.basket.addEventListener('change', paint);
   paint();
   form.onsubmit = submit(async (f) => {
     const fields = f.elements,
       enabled = fields[id].checked;
     const next = { ...show, modules: { ...show.modules, [id]: enabled } };
+    if (definition.visitor && definition.fields?.length)
+      next.moduleContent = { ...show.moduleContent, [id]: readFields(definition.fields, f) };
     if (id === 'businesscard' && enabled) next.businessCard = readBusinessCard(f);
+    if (id === 'checkin' || id === 'basket') {
+      next.contactForms = { ...show.contactForms, basket: readContactOptions(fields, 'basket') };
+    }
     if (id === 'checkin') {
+      next.modules.basket = fields.basket.checked;
+      next.contactForms.checkin = readContactOptions(fields, 'checkin');
       next.phoneEntry = fields.phoneEntry.checked;
-      next.checkin = { heading: fields.heading.value.trim(), askName: fields.askName.checked };
+      next.checkin = { heading: fields.heading.value.trim(), askName: fields.checkinName.checked };
     }
     if (id === 'basket' && enabled)
       next.delivery = {
@@ -149,7 +217,7 @@ function analyticsSettings() {
     'Tracking settings',
     `<form id="trackingForm" class="pad">
     ${moduleSwitch('analytics', 'Enable engagement analytics', show.modules.analytics)}
-    <p class="hint">Track visits, views and time spent on each item. Visitors decide whether to link this activity with their contact details. Turning tracking off keeps existing reports and survey responses.</p>
+    <p class="hint">Visits, views and viewing time appear after each visit ends and the display syncs. Use Visitor check-in to choose when to offer visitors the option to link views to their contact details. Turning tracking off keeps existing reports and survey responses.</p>
     ${footer()}</form>`,
   );
   $('#trackingForm').onsubmit = submit((f) =>

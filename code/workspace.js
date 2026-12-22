@@ -62,7 +62,8 @@ function showCard(s, stats) {
   const cover = s.branding?.backgroundImage || first?.src;
   const connected = stats.devices || 0;
   const content = connected ? `${stats.current}/${connected} up to date` : 'No displays paired';
-  const pending = stats.uploadError ? 'Upload error' : stats.pending ? stats.pending + ' pending' : 'Queue empty';
+  const pending = stats.uploadError ? 'Check uploads' : stats.pending ? stats.pending + ' pending'
+    : stats.online === connected && stats.confirmed === connected ? 'Data synced at last report' : 'Data unconfirmed';
   const image = cover ? `<img alt="" loading="lazy" src="${esc(cover)}">` : icon('store',44);
   const metric = (label,value) => `<div><strong>${value}</strong><small>${label}</small></div>`;
   return `<article class="workspaceTile">

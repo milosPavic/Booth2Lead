@@ -6,7 +6,7 @@
   let token = location.hash.slice(1);
   history.replaceState(null, '', location.pathname);
   const send = async (step, body = {}) => {
-    const response = await fetch('../pwa/api.php?op=phone-' + step, {
+    const response = await fetch('../app/ajax.php?op=phone-' + step, {
       method: 'POST',
       cache: 'no-store',
       credentials: 'omit',
@@ -42,10 +42,19 @@
       'Enter the four digits now shown on the display. Finish here while the display stays open.';
     $('#name').hidden = !info.askName;
     $('#analytics').hidden = !info.analytics;
+    fields.tracking.disabled = !info.analytics;
+    const requireConsent = info.requireConsent !== false;
+    fields.consent.required = requireConsent;
+    fields.consent.disabled = !requireConsent;
+    fields.consent.closest('label').hidden = !requireConsent;
+    $('#contactNotice').hidden = requireConsent;
+    $('#contactNotice').textContent = basket
+      ? info.company + ' will use your email to follow up about the items you selected.'
+      : 'By checking in, you share your details with ' + info.company + ' for follow-up about this visit.';
     $('#agree').textContent =
       'I agree to share my details with ' +
       info.company +
-      (basket ? ' to receive my selection and follow-up.' : ' for follow-up about this visit.');
+      (basket ? ' to receive my selection.' : ' for follow-up about this visit.');
     if (basket) {
       $('button').textContent = 'Request my selection (' + info.itemCount + ')';
     }
@@ -60,8 +69,8 @@
           pin: fields.pin.value,
           email: fields.email.value.trim(),
           name: fields.namedItem('name').value.trim(),
-          consent: fields.consent.checked,
-          tracking: fields.tracking.checked,
+          consent: requireConsent && fields.consent.checked,
+          tracking: info.analytics && fields.tracking.checked,
         });
         end(
           'Thank you!',

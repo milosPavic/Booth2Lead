@@ -3,7 +3,7 @@ param([string]$ShowUrl='', [switch]$Local)
 $ErrorActionPreference = 'Stop'
 if ($Local) {
     if ($ShowUrl) {throw 'Choose either -Local or a hosted URL.'}
-    $ShowUrl='http://127.0.0.1:8765/pwa/'
+    $ShowUrl='http://127.0.0.1:8765/app/'
 } elseif (!$ShowUrl) {
     $settings = Join-Path $PSScriptRoot '..\code\devp\kiosk-host.txt'
     $lines = @(Get-Content -LiteralPath $settings | ForEach-Object { $_.Trim() } | Where-Object { $_ -and !$_.StartsWith('#') })
@@ -11,10 +11,10 @@ if ($Local) {
     $ShowUrl=$lines[0]
 }
 $uri = [uri]$ShowUrl
-if (!$uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.AbsolutePath -cne '/pwa/' -or
+if (!$uri.IsAbsoluteUri -or $uri.UserInfo -or $uri.AbsolutePath -cne '/app/' -or
     $uri.Query -or $uri.Fragment -or (!$Local -and ($uri.Scheme -ne 'https' -or $uri.IsLoopback -or $uri.Host -match '\.invalid$|\.example$|\.example\.(org|com|net)$')) -or
-    $ShowUrl -cne $uri.AbsoluteUri -or $ShowUrl -cnotmatch '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/pwa/$') {
-    throw 'Use https://your-visitor-host/pwa/ or a local loopback test server. No parameters allowed.'
+    $ShowUrl -cne $uri.AbsoluteUri -or $ShowUrl -cnotmatch '^https?://[A-Za-z0-9.-]+(:[0-9]{1,5})?/app/$') {
+    throw 'Use https://your-visitor-host/app/ or a local loopback test server. No parameters allowed.'
 }
 $build = Join-Path $PSScriptRoot 'build'
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'

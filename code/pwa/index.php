@@ -1,38 +1,11 @@
 <?php
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self' blob:; font-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'");
-header('Permissions-Policy: camera=(), microphone=(), geolocation=(), picture-in-picture=(), display-capture=()');
-?><!doctype html>
-<html lang="en"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
-<meta name="google" content="notranslate">
-<base href="../">
-<title>Booth2Lead</title>
-<link rel="icon" href="./assets/icon-192.png">
-<link rel="manifest" href="./pwa/manifest.webmanifest">
-<link rel="stylesheet" href="./pwa/pwa.css">
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./touch-keys.css">
-<script defer src="./touch-keys.js"></script>
-<script defer src="./pwa/qrcode.js"></script>
-<script defer src="./business-card.js"></script>
-<script defer src="./pwa/phone-entry.js"></script>
-<script defer src="./navigation.js"></script>
-<script defer src="./pages/attract.js"></script>
-<script defer src="./pages/welcome.js"></script>
-<script defer src="./collection-tree.js"></script>
-<script defer src="./pages/gallery.js"></script>
-<script defer src="./pages/products.js"></script>
-<script defer src="./pdf-reader.js"></script>
-<script defer src="./player.js"></script>
-<script defer src="./pages/jigsaw.js"></script>
-<script defer src="./pages/twenty-one.js"></script>
-<script defer src="./pages/games.js"></script>
-<script defer src="./pages/survey.js"></script>
-<script defer src="./idle-prompt.js"></script>
-<script defer src="./visitor.js"></script>
-<script defer src="./pwa/sync.js"></script>
-<script defer src="./pwa/record.js"></script>
-<script defer src="./pwa/boot.js"></script></head>
-<body><div id="root"><div class="loading">Loading&hellip;</div></div>
-<dialog id="modal"></dialog><div id="notice" role="status" aria-live="polite"></div></body></html>
+declare(strict_types=1);
+
+// Keep old bookmarks and desktop shortcuts. Only a validated show UUID is forwarded.
+require_once dirname(__DIR__).'/app/paths.php';
+$mount = appMount();
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '';
+$id = appRoute(substr($path, strlen($mount) - 1));
+header('Cache-Control: no-store');
+header('Location: '.$mount.'app/'.($id ? $id.'/' : ''), true, 302);
+exit;

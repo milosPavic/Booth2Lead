@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS uploads (
 CREATE TABLE IF NOT EXISTS show_codes (
   slug VARCHAR(64) PRIMARY KEY, code CHAR(6) NOT NULL UNIQUE, FOREIGN KEY(slug) REFERENCES shows(slug)
 ) ENGINE=InnoDB;
+-- Permanent public routing ID. Independent of show codes, devices and content versions.
+CREATE TABLE IF NOT EXISTS show_routes (
+  slug VARCHAR(64) PRIMARY KEY, uuid CHAR(36) NOT NULL UNIQUE, FOREIGN KEY(slug) REFERENCES shows(slug)
+) ENGINE=InnoDB;
+-- A provisioned event can override the company plan. Never accept capacity from a catalog edit.
+CREATE TABLE IF NOT EXISTS show_display_limits (
+  slug VARCHAR(64) PRIMARY KEY, capacity INT UNSIGNED NOT NULL CHECK (capacity > 0),
+  FOREIGN KEY(slug) REFERENCES shows(slug)
+) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS devices (
   slug VARCHAR(64) NOT NULL, uuid CHAR(36) NOT NULL, number INT UNSIGNED NOT NULL, created BIGINT NOT NULL,
   PRIMARY KEY(slug,uuid), UNIQUE(slug,number), FOREIGN KEY(slug) REFERENCES shows(slug)
@@ -85,6 +94,22 @@ CREATE TABLE IF NOT EXISTS deliveries (
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS download_counts (
   token CHAR(36) NOT NULL, item INT NOT NULL, uses INT NOT NULL, PRIMARY KEY(token,item)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS game_rules (
+  slug VARCHAR(64) NOT NULL, version BIGINT NOT NULL, body LONGTEXT NOT NULL,
+  PRIMARY KEY(slug,version), FOREIGN KEY(slug) REFERENCES shows(slug)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS game_claims (
+  slug VARCHAR(64) NOT NULL, id CHAR(36) NOT NULL, code CHAR(12) NOT NULL,
+  version BIGINT NOT NULL, station INT NOT NULL, visit CHAR(36) NOT NULL, game VARCHAR(15) NOT NULL,
+  score INT NOT NULL, threshold INT NOT NULL, prize VARCHAR(80) NOT NULL,
+  submitted BIGINT NOT NULL, collected BIGINT DEFAULT NULL,
+  PRIMARY KEY(slug,id), UNIQUE(slug,code), UNIQUE(slug,station,visit,game),
+  INDEX(slug,submitted), FOREIGN KEY(slug,version) REFERENCES game_rules(slug,version)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS prize_status (
+  slug VARCHAR(64) NOT NULL, uuid CHAR(36) NOT NULL, pending INT DEFAULT 0, received BIGINT,
+  PRIMARY KEY(slug,uuid), FOREIGN KEY(slug,uuid) REFERENCES devices(slug,uuid)
 ) ENGINE=InnoDB;
 CREATE TABLE IF NOT EXISTS survey_forms (
   slug VARCHAR(64) NOT NULL, revision VARCHAR(64) NOT NULL, version BIGINT NOT NULL, body LONGTEXT NOT NULL,

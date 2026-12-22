@@ -6,11 +6,13 @@ function releaseLoop() {
 }
 function attractEditor() {
   const cfg = (loopDraft ||= loopFor(show));
+  const boardEnabled = hasLeaderboard(show);
   let preferredAfter = cfg.promptAfter || defaultPromptAfter(cfg.seconds);
   const videos = show.media.filter((m) => m.type === 'video');
   $('#panel').innerHTML = `<form id="loopForm"><div class="panel brandControls">
   <fieldset><legend>On inactivity timeout</legend>
-    <div class="seg" id="modeChoice">${btn('setIdle:welcome', 'Welcome screen', 'house') + btn('setIdle:video', 'Looping video', 'circle-play')}</div>
+    <div class="seg" id="modeChoice">${btn('setIdle:welcome', 'Welcome screen', 'house') + btn('setIdle:video', 'Looping video', 'circle-play') +
+      (boardEnabled || cfg.mode === 'leaderboard' ? btn('setIdle:leaderboard', 'Leaderboard', 'chart') : '')}</div>
     <label class="field">Inactivity timeout<div class="delay"><input name="seconds" type="number" min="5" max="86400" step="1" value="${cfg.seconds}" required><span>seconds</span>
     ${btn('delay:90', '90s', '', 'outline') + btn('delay:120', '120s', '', 'outline')}</div></label>
     <label class="tick"><input type="checkbox" name="usePrompt" ${cfg.promptAfter ? 'checked' : ''}>Show “Touch to continue”</label>
@@ -20,7 +22,7 @@ function attractEditor() {
   <fieldset id="videoOptions"><legend>Attract video</legend>
     <label class="field">Video source<select class="stationSelect" name="mediaId"><option value="">Upload a dedicated video</option>${videos.length ? `<optgroup label="Media library">${videos.map((m) => `<option value="${m.id}">${esc(m.title)}</option>`).join('')}</optgroup>` : ''}</select></label>
     <div id="clipUpload"><label class="btn outline fontButton">${icon('cloud-upload', 17)}Choose video<input type="file" name="clip" aria-label="Choose video" accept="video/mp4,video/webm"></label>
-    <small class="fontNote" id="clipName"></small></div>
+    <small class="fontNote" id="clipName"></small>${videoUploadTips()}</div>
     <p id="clipNote">If the video is hidden or unavailable, the welcome screen appears instead.</p>
     <label class="tick"><input type="checkbox" name="sound" ${cfg.sound ? 'checked' : ''}>Play sound on the attract loop</label>
     <p class="fontNote">Uses the display’s volume. The small preview stays muted.</p>
@@ -67,15 +69,19 @@ function attractEditor() {
     $('#clipNote').hidden = !cfg.mediaId;
     $('#clipName').textContent = cfg.filename || 'MP4 or WebM · up to 100 MB';
     const stage = $('#idleMock');
+    const board = cfg.mode === 'leaderboard' && boardEnabled;
     if (!video) {
-      if (!stage.querySelector('iframe')) {
+      const mode = board ? 'leaderboard' : 'welcome';
+      if (!stage.querySelector('iframe') || stage.dataset.mode !== mode) {
+        stage.dataset.mode = mode;
         stage.innerHTML =
           '<div class="mock" inert><iframe title="Welcome preview" tabindex="-1"></iframe></div>';
         const frame = stage.querySelector('iframe');
         frame.onload = () => {
           if (!frame.isConnected || !frame.contentDocument?.body) return;
           const b = brandFor(show);
-          frame.contentDocument.body.innerHTML = visitorScreen(show, b, true);
+          frame.title = board ? 'Leaderboard preview' : 'Welcome preview';
+          frame.contentDocument.body.innerHTML = board ? boardMarkup(show,b,'idle',true) : visitorScreen(show, b, true);
           paintBrand(frame.contentDocument.body.firstElementChild, b);
         };
         frame.srcdoc =
@@ -99,7 +105,10 @@ function attractEditor() {
       stage.innerHTML = `<div>${icon('circle-play', 45)}Select a video to preview it</div>`;
     }
     error.textContent = '';
-    $('#loopSummary').textContent = video
+    $('#loopSummary').textContent = cfg.mode === 'leaderboard'
+      ? board ? 'Show live scores after inactivity. Tap anywhere to open the welcome screen.'
+        : 'Enable Leaderboard and Games to show live scores. Until then, the welcome screen appears.'
+      : video
       ? (cfg.sound ? 'The video repeats with sound when allowed. ' : 'The video repeats without sound. ') + 'A tap ' +
         (cfg.tap === 'start' ? 'starts a visit using your check-in settings.' : 'opens the welcome screen.')
       : 'Visitors return to the welcome screen after the selected timeout.';

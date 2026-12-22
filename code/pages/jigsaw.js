@@ -52,8 +52,6 @@ function jigsawPaths() {
   });
 }
 function startJigsaw(ctx, image, log) {
-  const stage = ctx.node.querySelector('.content');
-  stage.className = 'content playing jigsaw';
   const paths = jigsawPaths();
   const img = `<image href="${esc(image.src)}" width="${puzzleSide}" height="${puzzleSide}" preserveAspectRatio="xMidYMid slice"/>`;
   const order = shuffle(paths.map((_, i) => i));
@@ -70,11 +68,8 @@ function startJigsaw(ctx, image, log) {
     );
   }
   const labels = paths.map((_, i) => `Row ${Math.floor(i / puzzleSize) + 1} column ${(i % puzzleSize) + 1}`);
-  stage.innerHTML = `<div class="gameHead">
-    <button type="button" class="btn outline" data-back>${icon('arrow-left')}Games</button>
-    <h2>Puzzle</h2><span class="moveCount" role="status">0 / ${puzzleCount}</span>
-    <button class="btn outline" data-hint aria-pressed="false">${icon('eye')}Hint</button>
-    <button class="btn outline" type="button" data-game="puzzle">${icon('refresh-cw', 17)}Restart</button></div>
+  const placed = new Set();
+  const { stage, tick } = gameStage(ctx, log.game, 'jigsaw', `
     <div class="jigsawSpace">
     <div class="jigsawSquare"><svg viewBox="0 0 ${puzzleSide} ${puzzleSide}" role="group" aria-label="Puzzle board">
     <g class="guide">${img}</g>
@@ -99,12 +94,17 @@ function startJigsaw(ctx, image, log) {
       <svg viewBox="${x} ${y} 156 156" aria-hidden="true"><clipPath id="loose-${i}"><path d="${paths[i]}"/></clipPath>
       <g clip-path="url(#loose-${i})">${img}</g><path d="${paths[i]}" fill="none" stroke="#ffffffcc" stroke-width="1.2"/></svg></button>`;
       })
-      .join('')}</div><div class="gameMessage" role="status">Drag each piece into the square.</div>`;
+      .join('')}</div><div class="gameMessage" role="status">Drag each piece into the square.</div>`, {
+    tools: `<button class="btn outline" type="button" data-hint aria-label="Hint" aria-pressed="false">${icon('eye')}Hint</button>`,
+    onTick(board, seconds) {
+      const possible = roundPoints(log.game, { seconds: Math.max(1, seconds) });
+      showProgress(board, `${placed.size} / ${puzzleCount}`, Math.floor(possible * placed.size / puzzleCount));
+    },
+  });
   const board = stage.querySelector('.jigsawSquare');
   const space = stage.querySelector('.jigsawSpace');
   const message = stage.querySelector('.gameMessage');
   const hint = stage.querySelector('[data-hint]');
-  const placed = new Set();
   let selected, drag;
   hint.onclick = () => hint.setAttribute('aria-pressed', board.classList.toggle('hintOn'));
   function select(button) {
@@ -131,14 +131,11 @@ function startJigsaw(ctx, image, log) {
     slot.ownerSVGElement.append(slot.parentElement);
     slot.removeAttribute('tabindex');
     slot.setAttribute('aria-disabled', 'true');
-    stage.querySelector('.moveCount').textContent = placed.size + ' / ' + puzzleCount;
+    const seconds = Math.max(1, tick());
     message.textContent = 'Keep going!';
     if (placed.size === puzzleCount) {
-      log.complete = true;
-      if (show.modules.analytics) record();
       board.classList.add('solved');
-      hint.hidden = true;
-      message.innerHTML = `<strong>Well done!</strong><button class="btn primary" data-game="puzzle">Play again ${icon('arrow-right')}</button><button class="btn outline" data-back>All games</button>`;
+      finishGame(ctx, log, { seconds }, gameTime(seconds));
     }
   }
   function resetDrag() {

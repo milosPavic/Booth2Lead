@@ -9,16 +9,79 @@ function requireOwnedShow(mixed $slug, int $companyId): void
         fail('Show unavailable.', 404);
     }
 }
-function rememberUpload(string $name, int $companyId): void
+function editorUploadFolder(mixed $slug, int $companyId): string
+{
+    requirePublisher();
+    if ($slug !== null) {
+        requireOwnedShow($slug,$companyId);
+        return prepareShowMedia($slug);
+    }
+    // Older editors can upload before the first save.
+    if (!BOOTH_PRIVATE_DIR) fail('Select a show before uploading.');
+    $dir = BOOTH_PRIVATE_DIR.'/pending';
+    ensureFolder($dir);
+    return $dir;
+}
+
+// Called only after upload ownership has been verified. Old editor URLs carry
+// just the file ID. Never use this workspace lookup for kiosk or share requests.
+function editorMediaSource(string $name, int $companyId): ?string
+{
+    requirePublisher();
+    if (!preg_match('~^'.SHOW_MEDIA_PATTERN.'$~D',$name)) return null;
+    if (BOOTH_PRIVATE_DIR && is_file($path = BOOTH_PRIVATE_DIR.'/pending/'.$name) && !is_link($path)) return $path;
+    static $folders = [];
+    $folders[$companyId] ??= run('SELECT r.uuid FROM shows s JOIN show_routes r ON s.slug=r.slug WHERE s.company_id=?',
+        [$companyId])->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($folders[$companyId] as $id) {
+        $dir = showMediaFolder($id);
+        $path = $dir.'/'.$name;
+        if (is_file($path) && !is_link($path) && !is_link($dir) && !is_link(dirname($dir))) return $path;
+    }
+    return null;
+}
+
+function attachShowUploads(string $slug, int $companyId, array $uploads): array
+{
+    if (!$uploads) return [];
+    $staged = [];
+    $dir = prepareShowMedia($slug);
+    foreach ($uploads as $name) {
+        $target = $dir.'/'.$name;
+        checkShowWrite($target,'media');
+        if (is_file($target)) continue;
+        $source = editorMediaSource($name,$companyId);
+        if (!$source) fail('File unavailable in this workspace.',404);
+        copyShowMedia($source,$target);
+        if (BOOTH_PRIVATE_DIR && dirname($source) === BOOTH_PRIVATE_DIR.'/pending') $staged[] = $source;
+    }
+    return $staged;
+}
+
+function rememberUpload(string $name, int $companyId, int $bytes): void
 {
     run('INSERT INTO uploads(filename,company_id,bytes) VALUES (?,?,?)',
-        [$name,$companyId,filesize(BOOTH_DATA_DIR.'/'.$name)]);
+        [$name,$companyId,$bytes]);
 }
-function ownsUpload(string $filename, int $companyId): bool
+function ownedEditorMedia(string $filename, int $companyId): ?string
 {
-    return (bool)run('SELECT 1 FROM uploads WHERE filename=? AND company_id=?', [$filename,$companyId])->fetchColumn();
+    if (!preg_match('~^'.SHOW_MEDIA_PATTERN.'$~D',$filename)) return null;
+    // The editor URL is a lookup hint only. Verify the upload and the show
+    // against the authenticated workspace in one query, even with a forged hint.
+    $query = parse_url($_SERVER['HTTP_REFERER'] ?? '',PHP_URL_QUERY);
+    $hint = preg_match('/(?:^|&)show=([a-z0-9-]{1,64})(?:&|$)/D',(string)$query,$m) ? $m[1] : '';
+    $owner = run('SELECT r.uuid FROM uploads u
+        LEFT JOIN shows s ON s.company_id=u.company_id AND s.slug=?
+        LEFT JOIN show_routes r ON r.slug=s.slug
+        WHERE u.filename=? AND u.company_id=?',[$hint,$filename,$companyId])->fetch(PDO::FETCH_ASSOC);
+    if (!$owner) return null;
+    if ($owner['uuid']) {
+        $path = showMediaFolder($owner['uuid']).'/'.$filename;
+        if (is_file($path)) return $path;
+    }
+    return editorMediaSource($filename,$companyId);
 }
-function validateUploadOwnership(array $data, int $companyId): void
+function validateUploadOwnership(array $data, int $companyId): array
 {
     $names = [];
     array_walk_recursive($data, function($value) use (&$names) {
@@ -29,6 +92,7 @@ function validateUploadOwnership(array $data, int $companyId): void
         $count = run("SELECT COUNT(*) FROM uploads WHERE company_id=? AND filename IN ($marks)",[$companyId,...$batch])->fetchColumn();
         if ((int)$count !== count($batch)) fail('File unavailable in this workspace.',404);
     }
+    return array_keys($names);
 }
 function workspaceSetupAvailable(bool $local): bool
 {
@@ -154,24 +218,36 @@ function workspaceStats(int $companyId): array
     $numbers = run("SELECT v.slug,
         COUNT(DISTINCT COALESCE(NULLIF(LOWER(TRIM(JSON_VALUE(v.body,'$.email'))),''),
             NULLIF(JSON_VALUE(v.body,'$.badge'),''))) AS leads,
-        SUM(CASE WHEN JSON_VALUE(v.body,'$.kind')='analytics' THEN 1 ELSE 0 END) AS visits
+        SUM(CASE WHEN JSON_VALUE(v.body,'$.kind')='analytics' AND JSON_VALUE(v.body,'$.fileVersion') IS NULL THEN 1 ELSE 0 END) AS visits
         FROM visits v JOIN shows s ON v.slug=s.slug WHERE s.company_id=? GROUP BY v.slug",[$companyId]);
     foreach ($numbers as $row) {
         $result[$row['slug']] = ['leads'=>(int)$row['leads'],'visits'=>(int)$row['visits']];
     }
-    $displays = run("SELECT a.slug,COUNT(*) AS devices,
-        SUM(CASE WHEN d.seen>=? THEN 1 ELSE 0 END) AS online,
-        SUM(CASE WHEN d.content='ready' AND d.version=JSON_VALUE(s.body,'$.version') THEN 1 ELSE 0 END) AS current_content,
-        SUM(COALESCE(d.leads,0)+COALESCE(d.analytics,0)+COALESCE(q.pending,0)) AS pending,
-        MAX(COALESCE(d.data_error,0)) AS upload_error
-        FROM display_access a JOIN shows s ON s.slug=a.slug
+    $displays = run("SELECT s.slug,r.uuid AS route,JSON_VALUE(s.body,'$.version') AS current_version,a.uuid,
+        d.seen,d.version,d.content,d.leads,d.analytics,d.data_error,d.drained,
+        0 AS surveys,COALESCE(p.pending,0) AS prizes
+        FROM shows s LEFT JOIN show_routes r ON r.slug=s.slug LEFT JOIN display_access a ON a.slug=s.slug AND a.state='approved'
         LEFT JOIN display_status d ON a.slug=d.slug AND a.uuid=d.uuid
-        LEFT JOIN survey_status q ON a.slug=q.slug AND a.uuid=q.uuid
-        WHERE s.company_id=? AND a.state='approved' GROUP BY a.slug",[time()-65,$companyId]);
+        LEFT JOIN prize_status p ON a.slug=p.slug AND a.uuid=p.uuid
+        WHERE s.company_id=?",[$companyId]);
+    $recent = time()-65;
     foreach ($displays as $row) {
-        $result[$row['slug']] = ($result[$row['slug']] ?? []) + [
-            'devices'=>(int)$row['devices'], 'online'=>(int)$row['online'],
-            'current'=>(int)$row['current_content'], 'pending'=>(int)$row['pending'], 'uploadError'=>(bool)$row['upload_error']];
+        $slug = $row['slug'];
+        showUuid($slug,$row['route']);
+        if (!isset($result[$slug]['devices'])) {
+            $result[$slug] ??= ['leads'=>0,'visits'=>0];
+            $result[$slug]['visits'] += analyticsCount($slug);
+            $result[$slug] += ['devices'=>0,'online'=>0,'current'=>0,'confirmed'=>0,'pending'=>0,'uploadError'=>false];
+        }
+        if (!$row['uuid']) continue;
+        $d = displayReport($slug,$row);
+        $result[$slug]['devices']++;
+        if ($d['seen'] >= $recent) $result[$slug]['online']++;
+        if ($d['content']==='ready' && $d['version']==$row['current_version']) $result[$slug]['current']++;
+        $pending = $d['leads'] + $d['analytics'] + $d['surveys'] + $d['prizes'];
+        $result[$slug]['pending'] += $pending;
+        if ($d['data_error']) $result[$slug]['uploadError'] = true;
+        if (!$pending && !$d['data_error'] && $d['seen'] && $d['drained']===$d['seen']) $result[$slug]['confirmed']++;
     }
     return $result;
 }

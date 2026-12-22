@@ -25,10 +25,10 @@ if (!is_string($token) || !preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[8
     problem();
 }
 require_once dirname(__DIR__).'/storage.php';
-$dir = BOOTH_DATA_DIR;
+require_once dirname(__DIR__).'/show-files.php';
 require_once dirname(__DIR__).'/database.php';
 $db = boothDatabase();
-$q = $db->prepare('SELECT slug,expires,max_downloads,snapshot FROM deliveries WHERE token=? AND expires>?');
+$q = $db->prepare('SELECT d.slug,r.uuid,d.expires,d.max_downloads,d.snapshot FROM deliveries d JOIN show_routes r ON r.slug=d.slug WHERE d.token=? AND d.expires>?');
 $q->execute([$token,time()]);
 $row = $q->fetch(PDO::FETCH_ASSOC);
 $q->closeCursor();
@@ -51,7 +51,9 @@ if ($download || $preview) {
     $item = $items[$i];
     $src = $preview ? ($item['photo'] ?? '') : ($item['src'] ?? '');
     if (preg_match('/^api\.php\?file=([0-9a-f]{32}\.(jpg|png|webp|pdf|mp4|webm))$/D', $src, $m)) {
+        $dir = showMediaFolder($row['uuid']);
         $path = $dir.'/'.$m[1];
+        if (is_link($dir) || is_link(dirname($dir)) || is_link($path)) problem();
     } elseif (preg_match('~^assets/([a-z0-9-]+\.(jpg|png|webp|pdf|mp4|webm))$~D', $src, $m)) {
         $path = dirname(__DIR__).'/assets/'.$m[1];
     } else {
@@ -66,9 +68,10 @@ if ($download || $preview) {
     }
     if ($preview) {
         // Repeated cover requests should not stream the original full-resolution upload.
-        $key = hash('sha256', $src);
-        $thumb = $dir.'/preview-'.$key.'.jpg';
-        if (!is_file($thumb) && extension_loaded('gd')) {
+        $key = hash('sha256', $row['uuid'].'/'.$src);
+        $thumb = BOOTH_PRIVATE_DIR ? BOOTH_PRIVATE_DIR.'/previews/'.$key.'.jpg' : null;
+        if ($thumb && !is_file($thumb) && extension_loaded('gd')) {
+            ensureFolder(dirname($thumb));
             $dimensions = @getimagesize($path);
             if ($dimensions && $dimensions[0] * $dimensions[1] <= 18000000 && filesize($path) <= 12582912) {
                 $loader = ['jpg' => 'imagecreatefromjpeg','png' => 'imagecreatefrompng','webp' => 'imagecreatefromwebp'][$m[2]];
@@ -82,7 +85,7 @@ if ($download || $preview) {
                 }
             }
         }
-        if (is_file($thumb)) {
+        if ($thumb && is_file($thumb)) {
             $path = $thumb;
             $mime = 'image/jpeg';
         } elseif (filesize($path) > 1500000) {

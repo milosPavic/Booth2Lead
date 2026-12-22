@@ -61,7 +61,7 @@ Računica ilustruje nekoliko obima prodaje. Za procenu zarade treba uračunati i
 1. Klijent otvara besplatan nalog, pravi sajam i isprobava sadržaj u **Preview** prikazu.
 2. U editoru bira **Activate Show**, odabira paket i plaća.
 3. Plaćena licenca omogućava aktivaciju sajma. Za direktni transfer predlog je ručna potvrda ovlašćenog administratora posle evidentiranog priliva. Za kartice server proverava potvrdu procesora. Ponovljena potvrda iste uplate aktivira licencu samo jednom.
-4. Osoblje pokreće Windows aplikaciju ili otvara posebnu adresu `/pwa/` na tabletu, unosi **Show code** i čeka odobrenje uređaja i prvo potpuno preuzimanje sadržaja. Kod za povezivanje ne služi kao dokaz uplate.
+4. Osoblje pokreće Windows aplikaciju ili otvara posebnu adresu `/app/` na tabletu, unosi **Show code** i čeka prvo potpuno preuzimanje sadržaja ako ima slobodnog mesta. Kod za povezivanje ne služi kao dokaz uplate.
 5. Pri sinhronizaciji server proverava licencu. Za već aktivirane ekrane predvideti rezervni period rada bez mreže. Dogovoriti trajanje pre puštanja naplate.
 6. Prekid mreže ili promena paketa ne smeju prekinuti posetu niti sprečiti naknadno slanje već sačuvanih kontakata, anketa i analitike.
 

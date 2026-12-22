@@ -1,4 +1,4 @@
-from client import admin, api, access, URL, uuid, secrets, time
+from client import admin, api, allow_displays, URL, uuid, secrets, time
 
 def folder(key, title, parent='', media=(), products=()):
     return dict(id=key, title=title, parentId=parent, items=list(media), products=list(products),
@@ -24,10 +24,10 @@ for parent in ['armchairs', 'missing', 'furniture', 'seating', None, 5]:
 api('save', dict(s, collections=s['collections']+[folder('extra','Extra','chairs')]), admin=True, expected=400)
 s = admin('save', s)
 devices = []
+allow_displays(slug,2)
 for n in range(2):
     d = dict(uuid=str(uuid.uuid4()), slug=slug, secret=secrets.token_hex(32))
     d['number'] = api('register', dict(uuid=d['uuid'],slug=slug,code=s['showCode']),d)['number']
-    access(d,'approved')
     devices.append(d)
 def catalog():
     a, b = [api('kiosk&show='+slug, d=d) for d in devices]

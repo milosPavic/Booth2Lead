@@ -51,10 +51,10 @@ function openBusinessCard() {
   const form = $('#cardSignup');
   form.onsubmit = submit(async (f) => {
     const prior = session;
-    const details = { ...readContact(f), cardSignup: true };
+    const details = { ...readContact(f, 'card'), cardSignup: true };
     // A standalone signup on the welcome screen ends here, even when the visitor walks away.
     const visit = prior ? { ...prior, ...details } : newVisit(details);
-    if (!(await record(visit, prior ? statsID : crypto.randomUUID())))
+    if (!(await record(visit, prior ? statsID : crypto.randomUUID(), !prior)))
       throw Error('Unable to save your contact. Please try again.');
     if (!form.isConnected || prior !== session) return;
     if (prior) {

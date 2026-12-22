@@ -98,10 +98,16 @@
       "description": "Choose activities and images for visitors to play with."
     },
     {
+      "name": "leaderboard",
+      "title": "Leaderboard",
+      "icon": "chart-no-axes-column",
+      "description": "Show winning scores on a dedicated screen."
+    },
+    {
       "name": "checkin",
       "title": "Visitor check-in",
       "icon": "user",
-      "description": "Let visitors leave their contact details when they arrive."
+      "description": "Choose which details to ask for at entry and when visitors tap Send."
     },
     {
       "name": "badge",

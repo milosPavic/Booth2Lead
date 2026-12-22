@@ -14,7 +14,7 @@
 
 - `code/` je zajednički web koren za online editor, API i PWA.
 - [code/devp/](code/devp/README.md) čuva plan razvoja i podešavanja za razvoj.
-- `data/` sadrži privatna podešavanja i otpremljene fajlove. Za rezervnu kopiju sačuvaj i logički izvoz baze MariaDB, fajlove i ključeve za šifrovanje.
+- `shows/<uuid>/` sadrži privatne podatke sajma i otpremljene fajlove. Lokalna konfiguracija servera je u `%LOCALAPPDATA%\Booth2Lead\config`. Za rezervnu kopiju sačuvaj i logički izvoz baze MariaDB, fajlove i ključeve za šifrovanje.
 - [test/](test/README.md) sadrži provere i pokretač za zasebnu bazu `booth2lead_test`. Radni editor koristi port 8765, a testni port 8768.
 
 ## Proba na Windows računaru
@@ -41,7 +41,10 @@ Dodir slike, naslova ili praznog dela ulazne strane otvara podrazumevani tab. Pr
 - Za premeštanje stavke označi je u ciljnoj kolekciji i ukloni kvačicu u izvornoj. Ostavi obe kvačice ako stavka treba da bude na oba mesta. Za premeštanje cele grane prevuci njen red u stablu. Na dodirnom ekranu povuci za tačkice na desnoj ivici reda. Narandžasti okvir smešta granu unutar odabrane kolekcije, a linija iznad ili ispod smešta je na isti nivo kao ciljni red. Esc prekida prevlačenje. Alternativno koristi olovku i **Parent collection**. Opcija **Top level** vraća granu na prvi nivo. Strelice pomeraju kolekciju među drugim kolekcijama istog roditelja.
 - Na štandu nadređena kolekcija prikazuje i sadržaj svih vidljivih potkolekcija, bez duplikata. Skrivanje roditelja privremeno skriva granu. Pre brisanja roditelja premesti potkolekcije.
 - **Products** i **Media** imaju filter po kolekcijama. **In collections** prikazuje materijale iz vidljivih kolekcija. **All media** uključuje i vidljive fajlove bez kolekcije. Materijali koji pripadaju isključivo skrivenim kolekcijama izostaju i iz povezanih materijala, igara i izbora videa iz biblioteke.
-- **Analytics** odvojeno prikazuje otvaranja proizvoda, preglede medija i zahteve. Materijal dodat iz kolekcije ili sa stranice proizvoda zadržava taj izvor čak i ako posetilac kasnije promeni tab. Podaci o igrama prikazuju broj započetih i završenih partija.
+- **Video tips** je uz upload u Media library, uz povezivanje CSV fajlova i uz poseban video za Attract loop. Podržani su MP4 i WebM do 100 MB. Za horizontalni ekran preporučujemo 1920 × 1080, a za uspravni 1080 × 1920. Video se čuva bez konverzije. Za 4K proveri reprodukciju na uređaju koji nosiš na sajam.
+- U tabu **Media** levo biraš kolekciju, a desno tip fajla (**IMG**, **VID** ili **PDF**). Levo **ALL** prikazuje sve kolekcije uz izabrani tip fajla. Desno **ALL** vraća sve tipove u izabranoj kolekciji. Ako ima mnogo kolekcija, prevuci njihovu listu levo ili desno. Uvećane slike i video prate isti izbor pri listanju. Prikaz proizvoda zadržava sve svoje povezane materijale.
+- U korpi se prvo vide odabrane stavke. **×** uklanja jednu stavku, a **Clear basket** traži potvrdu i prazni izbor za tekuću posetu. **Send** skuplja listu i otvara polja za kontakt. Pre potvrde možeš promeniti izbor preko **Edit basket** i zadržati uneti mejl. **Send** sam po sebi ne šalje podatke.
+- **Analytics** prikazuje posetu kad se ona završi i kiosk dobije potvrdu servera. Ako nema mreže, poseta čeka u lokalnom redu. Izveštaj odvojeno prikazuje otvaranja proizvoda, preglede medija i zahteve. Materijal dodat iz kolekcije ili sa stranice proizvoda zadržava taj izvor čak i ako posetilac kasnije promeni tab. Podaci o igrama prikazuju broj započetih i završenih partija.
 
 ## Moduli
 
@@ -51,7 +54,7 @@ U meniju **Show setup** uređuješ sadržaj i izgled štanda. Klik na naslov **M
 | --- | --- |
 | Survey | Pitanja, položaj ankete i rezultati |
 | Games | Zajednički prekidač za sve igre, izbor igara, fotografija i veličine špila |
-| Visitor check-in | Naslov prijave, opciono ime i mogućnost unosa podataka preko telefona |
+| Visitor check-in | Posebna podešavanja za ulaz i Send, opciono ime, saglasnost, povezivanje pregleda i unos telefonom |
 | Badge scanner | Čuvanje ID-a ili povezivanje sa registracijom sajma. Može da radi samostalno ili zajedno sa prijavom mejlom. |
 | Basket & Email | Korpa, način isporuke, obaveštenja osoblju i ograničenja linkova |
 | Digital Business Card | Vizitkarta izlagača sa QR kodom i opcionim unosom mejla |
@@ -64,13 +67,17 @@ U grupi **Engagement** su **Leads**, **Analytics** i **Sync status**. U **Analyt
 
 ## Unos na dodir i preko telefona
 
+U **Modules → Visitor check-in** nezavisno izaberi **At the start of a visit** i **When visitors tap Send**. Drugi prekidač upravlja istom korpom kao **Basket & Email**. Novi sajam podrazumevano traži samo mejl na **Send**. Postojeći sajmovi zadržavaju svoja podešavanja. Ako su oba prekidača isključena, skener bedževa i digitalna vizitkarta i dalje imaju svoja pravila.
+
+Za svaki korak biraš da li se prikazuje polje za ime, da li je potrebna potvrda **I agree** i da li posetilac može da poveže preglede sa kontaktom. Kada je potvrda isključena, posetilac vidi kratko obaveštenje o upotrebi mejla. Ranije unet mejl i datu potvrdu u istoj poseti ne tražimo ponovo. Bez izričitog izbora pregledi ostaju odvojeni od kontakta. Izbor iz korpe ostaje uz zahtev za slanje. U CSV-u **Contact consent** beleži da li je posetilac označio polje, a **Consent checkbox confirmed at** na kom koraku je to uradio. Sam zahtev za materijale nije prijava za marketing.
+
 Posle prijave u gornjoj traci pored dugmeta **Exit** i u korpi vidi se samo skraćena adresa, na primer `jo•••@•••.com`. Ako je prijava preko telefona, server vraća kiosku samo ovakvu oznaku i potvrdu prijave. Za novi početak u korpi izaberi **Not you? Start over**. Posle **Exit**, uspešnog čuvanja zahteva ili isteka vremena neaktivnosti kiosk uklanja oznaku i prazni korpu. Završna anketa je odvojena od kontakta. Sledeća poseta ima nov ID čak i ako se koristi isti mejl.
 
 Dodirni polje za mejl, ime ili tekstualni odgovor u anketi. Tastatura se otvara ispod polja. **Next** prelazi na sledeće polje, a **Done** zatvara tastaturu i vraća obrazac bez slanja. Dugme **#+=** sadrži dodatne znakove i slova č, ć, š, đ i ž. Za mejl postoje prečice za domene. Tastatura radi i bez mreže. Polje za skener ostaje spremno za fizički čitač. Posle Enter prikazuje da li pročitani kod odgovara očekivanom formatu. Potvrdu organizatora proveri u **Leads**.
 
-U **Modules → Visitor check-in** opcija **Offer phone entry by QR code** važi za prijavu i za korpu gosta koji još nije ostavio kontakt. Na povezanom ekranu posetilac bira **Use my phone**, skenira QR svojim telefonom, prepisuje četiri cifre koje se pojave na kiosku, unosi podatke i potvrđuje saglasnost. Na kiosku nastavlja tamo gde je stao. Mejl sa telefona ostaje na serveru i može se koristiti za zahtev iz korpe bez ponovnog unošenja.
+U **Modules → Visitor check-in** opcija **Offer phone entry by QR code** važi za prijavu i za korpu gosta koji još nije ostavio kontakt. Na povezanom ekranu posetilac bira **Use my phone**, skenira QR svojim telefonom, prepisuje četiri cifre koje se pojave na kiosku, unosi podatke i potvrđuje saglasnost ako je ta opcija uključena. Na kiosku nastavlja tamo gde je stao. Mejl sa telefona ostaje na serveru i može se koristiti za zahtev iz korpe bez ponovnog unošenja.
 
-Za stvarni telefon postavi `B2L_PUBLIC_URL` na javnu HTTPS adresu korena aplikacije, dostupnu i preko mobilne mreže. Proveri da su na toj adresi dostupni `/phone/` i `/pwa/api.php`, da dele istu bazu sa kiosk serverom i da je editor zaštićen. Na instalaciji sa odvojenim domenima podesi istu osnovnu adresu u svim PHP procesima. Sinhronizuj ekrane posle promene. Lokalni `127.0.0.1`, **Preview** i rad bez mreže koriste tastaturu. Telefonu ne treba instalacija aplikacije.
+Za stvarni telefon postavi `B2L_PUBLIC_URL` na javnu HTTPS adresu korena aplikacije, dostupnu i preko mobilne mreže. Proveri da su na toj adresi dostupni `/phone/` i `/app/ajax.php`, da dele istu bazu sa kiosk serverom i da je editor zaštićen. Na instalaciji sa odvojenim domenima podesi istu osnovnu adresu u svim PHP procesima. Sinhronizuj ekrane posle promene. Lokalni `127.0.0.1`, **Preview** i rad bez mreže koriste tastaturu. Telefonu ne treba instalacija aplikacije.
 
 Server generiše QR sa vremenom izdavanja i 32 nasumična bajta. QR važi najviše 90 sekundi i koristi se jednom. Prvo otvaranje menja ga za privremenu vezu sa telefonom. Za unos na telefonu posetilac ima do 120 sekundi dok je ekran aktivan. Posle pet pogrešnih pokušaja povezivanje se prekida. **New QR code** odmah zamenjuje prethodni kod i uparivanje, a neiskorišćeni kod se po isteku automatski obnavlja dok je forma otvorena. **Enter here** vraća tastaturu. Posle prekida mreže server odbija unos bez javljanja kioska duže od 12 sekundi. Važi i podešeno vreme neaktivnosti štanda. Nema dodatnog odbrojavanja za posetioca.
 
@@ -106,7 +113,7 @@ Za rad sa pravim licencama koristi zaštićen HTTPS server sa prijavom u editor,
 php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
 ```
 
-Ako su editor i PWA na dva domena, oba PHP procesa moraju koristiti isti ključ i istu bazu. Na lokalnoj probi bez ove promenljive aplikacija pravi `data/badge.key` van javnog direktorijuma. Lokalni editor nema administratorsku prijavu. Koristi probne vrednosti. Ne deli fajl sa ključem, ne šalji ga ekranima i ne menjaj ga bez migracije šifrovanih podataka. API ključevi se čuvaju šifrovani na serveru. Uključivanje modula ne kupuje licencu.
+Ako su editor i PWA na dva domena, oba PHP procesa moraju koristiti isti ključ i istu bazu. Na lokalnoj probi bez ove promenljive aplikacija pravi `%LOCALAPPDATA%\Booth2Lead\config\badge.key` van javnog direktorijuma. Lokalni editor nema administratorsku prijavu. Koristi probne vrednosti. Ne deli fajl sa ključem, ne šalji ga ekranima i ne menjaj ga bez migracije šifrovanih podataka. API ključevi se čuvaju šifrovani na serveru. Uključivanje modula ne kupuje licencu.
 
 ## Anketa za posetioce
 
@@ -120,6 +127,8 @@ U **Survey → Questions** unesi naslov, uključi **Enable survey** i izaberi ka
 | **With kiosk → End of visit** | Posle **End visit** ili potvrđenog zahteva iz korpe sledi anketa koju je moguće preskočiti. Istek vremena zbog neaktivnosti samo završava posetu. |
 
 Ako nema drugih vidljivih sadržaja, uključena anketa se otvara samostalno. **Add question** dodaje pitanje. Izaberi ocenu 1–5, jedan odgovor, više odgovora ili tekst do 500 znakova. Za izbor unesi 2–12 opcija, svaku u poseban red. Dozvoljeno je do 20 pitanja. **Required** se odnosi na odgovor ako posetilac popunjava anketu.
+
+Svaki sajam ima svoj privatni folder `shows/<uuid>/`. Slike, video, PDF i fontovi koje klijent otpremi su u `media/`. U `content/` su katalog, konfiguracija i pravila koja kiosk čita. Kiosk koristi `app/ajax.php` za upis u `live/` aktivnog sajma. Editor objavljuje sadržaj preko `api.php`. UUID iz adrese aplikacije je ujedno ime foldera na serveru. Osoblje za povezivanje unosi samo šest znakova. Promena PIN-a čuva postojeću adresu. Pitanja ankete su u `content/forms/`, a svako popunjavanje dobija svoj JSON fajl u `live/responses/`. Pri prenosu starije instalacije sačuvaj sve fajlove i [uvezi stare ankete](code/devp/README.md#prenos-postojećih-anketa).
 
 **Survey → Results** prikazuje broj odgovora po pitanju, prosečnu ocenu, procente i komentare. Kod višestrukog izbora zbir procenata može preći 100%. **Export CSV** daje red po predatoj anketi za izabranu verziju, uz vreme i broj ekrana. Različite verzije pitanja se prikazuju odvojeno. Odgovori se čuvaju odvojeno od kontakata bez automatskog dodavanja imena ili mejla. Posetilac može sam uneti lične podatke u slobodan tekst. Po povratku veze potvrđene ankete se šalju na server. Broj neposlatih anketa vidi se u **Sync status**.
 
@@ -164,13 +173,37 @@ U **Modules → Games** uključi **Enable games** i izaberi igre. Za svaku igru 
 
 - **Random from Media** pri novoj partiji bira među slikama dostupnim na štandu, uključujući naknadno dodate slike.
 - **Choose images → Add images** otvara biblioteku. Pretraži po nazivu, izaberi kolekciju ili uključi **Selected only**. Izbor se pamti pri promeni strane. **Select page** označava fotografije na trenutnoj strani, do 24 odjednom. **Use selected** potvrđuje izbor za jednu igru. Klik na malu sličicu ispod igre uklanja tu fotografiju iz izbora i zadržava original u biblioteci. **Cancel** odbacuje izmene iz prozora.
+- **Choose images → Upload for game** dodaje više slika odjednom i odmah ih bira za tu igru. Posle **Save games** vide se u biblioteci sa oznakom **Games only**. U drugoj igri ih možeš izabrati preko **Add images**. Kiosk preuzima samo slike koje su izabrane za uključene igre. Ne prikazuje ih u galeriji, povezanim materijalima, korpi ili nasumičnom izboru drugih igara.
+- Postojećoj slici možeš u **Media library → Edit details → Image visibility** postaviti **Visible in gallery**, **Games only** ili **Hidden everywhere**.
 - **Preview** proba trenutni izbor. **Save games** ga čuva za taj sajam. Skriveni materijali se izostavljaju. Puzzle zahteva jednu dostupnu sliku, a Match cards najmanje dve. Igra se pojavljuje kada ima dovoljno slika. Stariji zajednički izbor fotografija ostaje sačuvan zasebno za ove dve igre.
 
 **Puzzle** nasumično bira jednu od dozvoljenih slika, meša 36 delova i menja oblik spojeva. Prevuci deo na odgovarajuće mesto u centralnom kvadratu 6 × 6 ili izaberi deo, pa njegovo mesto. Prazna polja imaju svetlocrveni obris i blago zatamnjenu sliku na 80% neprozirnosti. Uklopljen deo prikazuje original u punoj boji sa zelenim obrisom i kvačicom. **Hint** privremeno posvetli fotografiju. Po završetku svi obrisi i kvačice nestaju.
 
-**Match cards** zahteva najmanje dve slike. Izaberi 16, 20, 24, 30 ili 36 karata, podrazumevano 24. Za 24 karte izaberi 12 različitih slika ako želiš parove bez dodatnih oznaka. Ako se fotografije ponavljaju, potrebno je upariti i simbol.
+**Match cards** zahteva najmanje dve slike. Izaberi 16, 20, 24, 30 ili 36 karata, podrazumevano 24. Igra prvo bira originale, zatim crno-bele verzije u belom okviru i na kraju verzije podeljene po dijagonali. Gornja leva polovina takve karte je crno-bela, a donja desna ostaje u boji. Za 24 karte je dovoljno 12 originala, 6 slika u dve verzije ili 4 slike u tri verzije. Svaki par ima dve identične karte. Ako ni tri verzije ne popune špil, preostale parove čine veliki samostalni simboli. Verzije se prikazuju na uređaju i ne zahtevaju preuzimanje dodatnih slika.
 
 **21** je partija protiv računara bez uloga. **Hit** dodaje kartu, **Stand** završava potez. As vredi 1 ili 11, slike 10, a delilac staje na 17. Cilj je biti bliže 21 od delioca bez prekoračenja. Izbor slika se koristi za pozadinu stola. Kada nema dostupne fotografije, sto je jednobojan. Obe igre sa kartama koriste logo klijenta ili njegove inicijale na poleđini.
+
+### Bodovi i nagrade
+
+Sve tri igre koriste isto zaglavlje. Između strelice i dugmeta **New game** stoje napredak, proteklo vreme i bodovi. Sat je uvek na sredini, kreće od **00:00** i staje na kraju partije. Vreme utiče na bodove samo u igri **Puzzle**. Na kraju se preko table prikazuju ishod i rezultat (npr. **12 moves · 100 pts**). Tabla ostaje vidljiva. I tokom partije i na kraju **New game** pokreće novu partiju iste igre, a dugme sa strelicom **←** vraća posetioca na izbor igara.
+
+Svaka završena partija donosi do 100 poena. Prekinuta partija ne donosi poene. U meniju **Games** vidi se zbir završenih partija za svaku igru tokom posete. Kada je dostignut prag za nagradu, **Claim** se pojavljuje i na završnom ekranu. **End visit** i istek vremena poništavaju sve rezultate za sledećeg posetioca.
+
+- **Puzzle** donosi 100 poena do 120 sekundi. Posle toga broj poena je 12.000 podeljeno trajanjem u sekundama, zaokruženo naniže, uz minimum od 10.
+- **Match cards** donosi 100 puta broj parova podeljen brojem poteza, zaokruženo na najbliži ceo broj. Dve okrenute karte su jedan potez.
+- **21** ima 3, 5, 10 ili 20 deljenja. Podrazumevano je 5. Tri pobede u pet deljenja donose 60 poena. Za ishod partije porede se pobede igrača i delioca. Ako ih imaju jednako, partija je nerešena. Samo osvojena deljenja donose poene.
+
+U **Modules → Games** klikni **Add prize level**, unesi **Winning score** i **Prize name** i sačuvaj. Možeš dodati do 10 nivoa po igri sa različitim pragovima od 1 do 10.000. Bez nivoa se prikazuju samo poeni. **Preview** koristi probni kod.
+
+**Claim** nudi najvišu dostignutu nagradu. Posetilac može da nastavi ka višem nivou ili da potvrdi jednu nagradu po igri tokom posete. Kad se pojavi kod, neka ga pokaže osoblju ili sačuva fotografiju pre završetka posete. Kiosk čuva zahtev lokalno i šalje ga po povratku veze. Osoblje u **Games → Prize claims** proverava kod i potvrđuje preuzimanje pomoću **Mark collected → Confirm pickup**. Uručiti nagradu tek posle uspešne potvrde. Kod se ne može potvrditi dvaput.
+
+### Leaderboard
+
+Uključi **Modules → Leaderboard**. Igrač posle pobede može da izabere **Add to leaderboard**. Opcija je dobrovoljna. Za javni prikaz se koriste izabrano ime ili nadimak, opcioni inicijal i rezultat.
+
+Na početku aplikacije izaberi **Show** za rad sa posetiocima ili **Leaderboard** za poseban ekran. U režimu Show lista se otvara iz Games. U **Attract loop** se može izabrati kao prikaz posle neaktivnosti. Za zajedničku listu uživo treba veza sa serverom. [Detalji rada i provera](code/devp/ROADMAP.md#leaderboard).
+
+Pri prenosu sačuvaj i privatni direktorijum `shows/` sa medijima i JSON fajlovima uz bazu. [Arhitektura aplikacije](code/devp/app_architecture.txt) opisuje razdvajanje modula i podataka.
 
 ## Attract loop i čitači
 
@@ -182,22 +215,36 @@ Video koristi sopstvenu traku, dodir za pauzu, premotavanje i uvećanje u aplika
 
 ## Povezivanje i sinhronizacija ekrana
 
-Na svaki računar sa Google Chromeom instaliraj isti Windows paket za svoj server. Pokreni prečicu sa desktopa. Na drugim računarima koristi zajednički HTTPS server. Lokalna adresa 127.0.0.1 radi samo na računaru na kojem je server. Unesi **Show code** iz menija editora. U **Sync status** uporedi ID zahteva sa onim na ekranu i izaberi **Approve** za taj uređaj. Zahtev važi 10 minuta. Svaki uređaj odobravaš jednom po profilu i sajmu.
+Na svaki računar sa Google Chromeom instaliraj isti Windows paket za svoj server. Na drugim računarima koristi zajednički HTTPS server. Adresa `127.0.0.1` važi samo na računaru sa lokalnim serverom. Pokreni aplikaciju sa desktopa i unesi šest znakova iz **Show code** u editoru. Čuvaj kod među osobljem. Ako je ranije javno deljen, promeni ga pre sledećeg povezivanja.
 
-Pri prvom pokretanju pregledač napravi nasumični identifikator. Server ga veže za štand i izdaje uzastopni broj, na primer **01**, **02**, **03**, **04**. Za fizičko obeležavanje aktiviraj uređaje jedan po jedan i prati redosled u **Analytics**. Dve kartice istog profila dele broj. Drugi profil i brisanje podataka sajta mogu dati novi broj. PWA pamti sajam pri sledećem pokretanju i proverava izmene ako ima vezu. Bez mreže koristi poslednji potpuno preuzet katalog. Pre polaska na sajam proveri i pokretanje bez mreže.
+U editoru **Devices** prikazuje broj zauzetih mesta i ukupan broj ekrana. Novi sajam podrazumevano ima jedno mesto. Klik otvara **Sync status**. Uređaj bez mreže zadržava svoje mesto. **Disconnect** ga oslobađa i za ponovno povezivanje traži važeći kod. **Block** oslobađa mesto i blokira konkretni profil čak i sa kodom. Obe promene deluju na uređaju kad se javi serveru. Prvo pošalji podatke koji čekaju. Ako se uređaj izgubi, promeni i kod preko **New code**. Promena koda ostavlja pristup već povezanih ekrana i njihov sadržaj nepromenjenim.
 
-Na početnoj strani ili videu zadrži prst četiri sekunde u gornjem levom uglu ili pritisni Ctrl+Alt+S. Tu su **Sync with server** i **Change show**. Pre isključenja veze sačekaj potvrdu da je katalog spreman za rad van mreže. Dok ima neposlatih podataka, sačuvaj podatke pregledača. Za sinhronizaciju može poslužiti i mobilni hotspot.
+Pri prvom povezivanju kontroler pronalazi stalni URL sajma `/app/<UUID>/` i proverava slobodno mesto pri registraciji. Svi ekrani istog sajma dobijaju isti URL i katalog. Svaki profil po sajmu dobija poseban identitet, privatni ključ za pristup i uzastopni broj. Oznaka **#1 · v10** dole desno znači uređaj 1 sa verzijom sajma 10. Verzija aplikacije prikazuje se na ekranu za izbor sajma. Brisanje podataka pregledača ili prelazak na drugi profil zahteva novo povezivanje.
 
-U editoru **Sync status** pokazuje poslednje javljanje, verziju sadržaja i stanje slanja poseta i kontakata po uređaju. Otvorena aplikacija se redovno javlja, približno svakih 20 sekundi. Novi sadržaj primenjuje između poseta. Kontakt i analitika idu sa uređaja na server. **Block** zaustavlja pristup serveru. Uređaj bez mreže saznaje za blokadu pri sledećem povezivanju. Blokada ne briše lokalnu kopiju.
+U meniju `/app/` izaberi sajam i pritisni **Next**, ili **Enter new code** za drugi sajam. Pritisni **×** uz sajam za uklanjanje lokalne kopije i oslobađanje mesta. **Update on startup** proverava prvo aplikaciju pa sve povezane sajmove. Podrazumevano je uključeno na računaru, isključeno na Androidu i iOS-u. Kada je ova opcija isključena i uređaj je na mreži, pritisni **Update** za jednokratnu proveru aplikacije i svih sajmova. Izabrani sajam ostaje označen i čeka **Next**. Izbor se pamti za ovaj profil, kao i **Start last show in 10s**. Dodir u meniju prekida odbrojavanje. Bez mreže radi poslednji potpuno preuzeti katalog izabranog sajma. Posle posete ostaješ na istom sajmu. Pre polaska proveri pokretanje bez mreže.
+
+Pri prvom povezivanju svakog sajma sačekaj **Ready offline**. U istom profilu možeš kasnije da ugasiš računar i ponovo ga pokreneš bez interneta. Kiosk čuva prijave, zahteve iz korpe, analitiku, odgovore na ankete i zahteve za nagrade u lokalnoj bazi. Kada se veza vrati, otvorena aplikacija ih šalje automatski, čak i iz menija za izbor sajma sa isključenim **Update on startup**. Ako je aplikacija ugašena, pokreni je ponovo kada imaš vezu. Pre brisanja profila ili odjavljivanja uređaja sačekaj zelenu oznaku **Data synced** za taj sajam na uređaju.
+
+Na ekranu **Choose a show** svaki sajam ima svoju oznaku. **Pending** pokazuje ukupan broj zapisa koji čekaju slanje. **Sending** označava slanje u toku. **Data synced** znači da je server potvrdio sve poslate zapise i da je uređaj prijavio da nema novih za slanje. U meniju osoblja **Last server confirmation** pokazuje vreme te provere. Ako piše **Offline**, vreme se odnosi na raniju proveru. Stanje sadržaja i isporuka mejla proveravaju se zasebno.
+
+Unos preko telefona zahteva vezu sa serverom. Pri prekidu mreže posetilac nastavlja unos na ekranu kioska. Korpa ostaje sačuvana. Digitalna vizitkarta izlagača radi bez interneta. Slanje mejla i provera bedža preko servisa organizatora čekaju vezu sa serverom.
+
+Sačuvaj **Show code** za osoblje. U editoru se kopira ispod naziva sajma. Isti kod povezuje ekran, otvara meni osoblja i potvrđuje uklanjanje preko **×**. Za **Next** na već povezanom ekranu nije potreban. Posle **New code** prosledi novi kod osoblju. Povezani ekrani preuzimaju promenu pri sinhronizaciji čak i kad je verzija kataloga ista. Van mreže važi poslednji sinhronizovani kod. Starije instalacije prvo pokreni jednom uz internet. Posle pet pogrešnih pokušaja provera se pauzira minut za taj sajam na tom uređaju. Ovo je zaštita komandi u aplikaciji. Podešavanje Windows kiosk režima ostaje zasebno.
+
+Na lokalnom razvojnom serveru **F5** sinhronizuje sajam uz očuvanje trenutne posete. **Alt + F5** osvežava i aplikaciju. Tokom posete svaki tab pamti svoju stranicu, kolekciju, format i položaj na listi. Iz Media možeš da se vratiš direktno na poslednji otvoreni proizvod. Ponovni dodir na Products vraća listu. Pri punom osvežavanju navigator pamti aktivnu stranicu i otvoreni medij. Na primer, adresa za slike je `?page=media&type=image`. Posle punog osvežavanja kreće nova anonimna probna poseta. Korpa je prazna, a igra ili anketa se otvara od početka. Ako je proizvod uklonjen, vraćaš se na listu dostupnih proizvoda. Novo pokretanje prolazi kroz izbor sajma.
+
+Na početnoj strani ili videu pritisni **F4** i unesi **Show code** za povratak na izbor sajmova. Prečica je isključena tokom posete. Za meni osoblja zadrži prst četiri sekunde u gornjem levom uglu ili pritisni Ctrl+Alt+S i unesi isti kod. **Sync with server** proverava katalog i slanje podataka. **Refresh app** osvežava i aplikaciju, pa ponovo otvara trenutni sajam. **Change show** vraća izbor sajma. Pre isključenja veze sačekaj potvrdu da je katalog spreman za rad van mreže. Dok ima neposlatih podataka, sačuvaj podatke pregledača. Za sinhronizaciju može poslužiti i mobilni hotspot.
+
+U editoru **Devices → Sync status** pokazuje poslednje javljanje, verziju sadržaja i stanje slanja podataka za svaki uređaj. Prikaz se osvežava svakih 10 sekundi. Kada je poslednje javljanje starije od 65 sekundi, prethodna potvrda više nije zelena. Uređaj je u međuvremenu mogao da sačuva podatke bez mreže. Otvorena aplikacija se redovno javlja, približno svakih 20 sekundi. Novi sadržaj primenjuje između poseta. Kontakt i analitika idu sa uređaja na server. **Block** zaustavlja pristup serveru. Uređaj bez mreže saznaje za blokadu pri sledećem povezivanju. Blokada ne briše lokalnu kopiju.
 
 ## Kako radi
 
-- `code/app.js` prikazuje editor i izveštaje. `code/pwa/` je zasebna aplikacija za posetioce. `code/visitor.js` i `code/pages/` dele prikaz između PWA i pregleda u editoru.
-- `code/navigation.js` registruje stranice iz `code/pages/`. Pri promeni stranice nova dobija `beforeShow` i `onShow`, zatim prethodna dobija `beforeHide` i `onHide`. Navigacija uklanja prethodni prikaz i gasi njegove slušaoce događaja. `player.js` i `pdf-reader.js` upravljaju plejerima.
-- `code/pwa/sync.js` koristi IndexedDB za identitet uređaja, katalog i red za slanje. `code/pwa/sw.js` čuva aplikaciju i materijale u Cache Storage i pokušava pozadinsku sinhronizaciju tamo gde je dostupna.
-- `code/api.php` na serveru koristi MariaDB. Poseta ima stabilni ID za ponovna slanja. Server prihvata noviju verziju i vraća potvrdu. Tek tada pregledač skida tu verziju iz reda.
+- `code/app.js` prikazuje editor i izveštaje. `code/app/` je zasebna aplikacija za posetioce. `code/visitor.js` i `code/pages/` dele prikaz između PWA i pregleda u editoru.
+- [Navigator](code/navigation.js) registruje stranice iz `code/pages/` i upravlja redosledom prikaza, čišćenjem i GET parametrima za testiranje. [Uputstvo za nove module](code/devp/README.md#navigator) prikazuje `onShow`, `onHide` i reset posete. `player.js` i `pdf-reader.js` upravljaju plejerima.
+- `code/app/sync.js` čuva podatke po sajmu u IndexedDB. `code/app/sw.js` deli programske fajlove, a medije čuva u zasebnom kešu po sajmu. Svaki zapis čeka slanje sa identitetom uređaja za svoj sajam. Za potpuno odvojene podatke dva Chrome profila koristi opcioni drugi prečac u [Windows paketu](windows/README.md).
+- Upareni ekrani sa važećom dozvolom koriste privatne JSON fajlove za katalog, provere statusa, anonimne posete, ankete i rang-listu. Prijava, uparivanje, kontakti i nagrade i dalje koriste MariaDB. [Detalji i provere](code/devp/app_architecture.txt). Od verzije v63 svaka završena anonimna poseta dobija jedan JSON red u `shows/<uuid>/live/analytics.log`. Server potvrđuje ponovljeno slanje istog UUID-a bez dupliranja. Pregledač uklanja zapis iz reda tek posle potvrde. Izveštaji uključuju i ranije sačuvane posete.
 - Svaka poseta dobija svoj UUID. Kontakti se na jednom sajmu grupišu po adresi bez okolnih razmaka i bez razlikovanja velikih i malih slova ili po bedžu kad nema mejla. Korpe ostaju odvojene po poseti. Statistika pregleda sadrži podatke o ekranu i vremenu posete, bez direktnih kontaktnih podataka. Pregledi se u **Leads** povezuju sa kontaktom samo uz poseban pristanak.
-- Podaci PHP servera i otpremljeni fajlovi su u `data`, van javnog foldera. Sačuvaj ceo taj folder za rezervnu kopiju. Uklanjanje stavke iz biblioteke je uklanja iz kataloga, ali originalni fajl može ostati na disku.
+- Podaci sajmova i otpremljeni fajlovi su u `shows/`, van javnog foldera. Sačuvaj ceo taj folder za rezervnu kopiju. Uklanjanje stavke iz biblioteke je uklanja iz kataloga, ali originalni fajl može ostati na disku.
 
 ## Postavljanje na sopstveni server
 
@@ -208,7 +255,7 @@ powershell.exe -NoProfile -File .\code\devp\local-db.ps1 main
 php -d upload_max_filesize=100M -d post_max_size=104M -S 127.0.0.1:8765 -t code code/devp/router.php
 ```
 
-Za probni hosting koristi zaseban HTTPS domen. Kao koren sajta postavi samo `code/` i blokiraj pristup folderu `devp/`. PHP treba pravo upisa u susedni `data/`. Podatke za prijavu u MariaDB i postupak prenosa opisuje [uputstvo za razvoj](code/devp/README.md). Vlasnika postojećih sajmova podesi lokalno pre izlaganja sajta internetu. Registracija preko interneta je podrazumevano isključena. Za izložbene ekrane koristi poseban profil bez prijave u editor. Za umanjene slike proizvoda na stranici za preuzimanje uključi PHP GD.
+Za probni hosting koristi zaseban HTTPS domen. Kao koren sajta postavi samo `code/` i blokiraj pristup folderu `devp/`. PHP treba pravo upisa u susedni `shows/`. Za privatna podešavanja servera odredi `B2L_PRIVATE_DIR` van javnog foldera. Podatke za prijavu u MariaDB i postupak prenosa opisuje [uputstvo za razvoj](code/devp/README.md). Vlasnika postojećih sajmova podesi lokalno pre izlaganja sajta internetu. Registracija preko interneta je podrazumevano isključena. Za izložbene ekrane koristi poseban profil bez prijave u editor. Za umanjene slike proizvoda na stranici za preuzimanje uključi PHP GD.
 
 **Granice prototipa.** Pre javne upotrebe treba dodati potvrdu adrese, obnovu lozinke, pozive članovima tima i primenu paketa. Ograniči zahteve, slanje pošte i veličinu fajlova na serveru. Dogovori rokove čuvanja kontakata, redovno pravi rezervne kopije i testiraj vraćanje podataka. Skener se ponaša kao tastatura i unosi ID bedža. Opcioni prefiks se podešava po sajmu.
 

@@ -1,0 +1,376 @@
+Booth2Lead | Arhitektura aplikacije
+===================================
+
+Glavno pravilo
+
+Podatke sajma čuvamo u privatnim JSON fajlovima na serveru. Za završene
+posete koristimo analytics.log sa jednim JSON objektom po redu.
+Pravilo važi od kreiranja u editoru do poslednjeg izvoza, uključujući
+verzije, indekse, prava uređaja i redove za obradu.
+Svaki sajam ima sopstveni direktorijum shows/<uuid>/.
+Samo PHP sme da ga otvara. Direktorijum je izvan javnog korena sajta.
+Pristup se ograničava na serveru.
+
+Svaki modul ima svoj opis, podešavanja, podatke i ponašanje. Kod čita opis
+modula i povezuje ga sa editorom, Preview prikazom, kioskom i sinhronizacijom.
+
+Kada dodamo novu igru, treba da možemo da kopiramo njene fajlove na
+server, uključimo je za jedan sajam i objavimo izmenu. Ostali sajmovi
+nastavljaju da rade. Dodavanje modula ili podešavanja ne zahteva SQL
+tabelu, migraciju baze, poseban installer ili izmene u svakom meniju.
+
+Ovo pravilo važi za svaki novi modul. Odeljak 8 prati prelazak starog koda.
+
+
+1. Granica između sajta i aplikacije
+
+Sajt koristi MySQL za naloge, firme, prodaju, pakete, naplatu i kupovinu
+licenci. Pri aktivaciji predaje aplikaciji ID sajma, prava
+i broj dozvoljenih ekrana. Dodeljena prava i zauzeti slotovi pripadaju
+sajmu. Čuvaju se u JSON-u zajedno sa kodom i podacima o uređajima.
+Podatke o karticama nikad ne šalji kiosku.
+
+Aplikacija vodi konfiguraciju sajma, objavljeni katalog, uređaje, posete,
+analitiku, kontakte, zahteve, ankete, igre, nagrade i rang-liste u privatnim
+JSON fajlovima. PHP na serveru proverava pristup, validira podatke i
+izvršava operacije nad tim fajlovima. Modul nema sopstvenu SQL konekciju.
+
+Već aktiviran sajam treba da može da se pokrene, sinhronizuje podatke i
+prikazuje rezultate čak i kad servis za naloge i naplatu nije dostupan.
+Server aplikacije i dalje proverava pristup svakog uređaja. Prekid veze
+sa sajtom ne daje pravo pristupa drugom sajmu.
+
+
+2. Kod i podaci imaju odvojen životni vek
+
+code/                  Kod koji menjamo pri objavi verzije aplikacije.
+code/devp/             Smernice, podešavanja za razvoj i plan rada.
+test/                  Provere nad izolovanim probnim podacima.
+shows/                 Privatni podaci, izostavljeni iz paketa koda.
+  <uuid>/media/        Otpremanja za taj sajam, uključujući fontove i logo.
+  <uuid>/content/      Objavljene verzije i nacrti editora.
+  <uuid>/live/         Dozvole ekrana i zapisi sa štanda.
+
+B2L_PRIVATE_DIR je privatni folder van sajta za database.php i lokalne
+ključeve. Windows koristi %LOCALAPPDATA%\Booth2Lead\config ako putanja
+nije zadata. Test okruženje ima zasebne podatke u test/data/.
+
+Raspored u shows/<uuid>/
+
+content/ sadrži ono što editor objavljuje za sve ekrane. Kiosk čita
+objavljenu verziju. Privatni editor.json ostaje dostupan samo editoru.
+
+  content/app.json                         Aktivna verzija i uključeni moduli
+  content/versions/<verzija>/editor.json   Privatna konfiguracija u editoru
+  content/versions/<verzija>/catalog.json  Katalog za sve ekrane
+  content/versions/<verzija>/files.json    Dozvoljeni mediji za tu verziju
+  content/forms/<revizija>.json            Pitanja i izbori ankete
+  content/rules/<verzija>.json             Pravila bodovanja
+
+live/ sadrži stanje uređaja i podatke koji stižu tokom rada sajma.
+Objava nove verzije čuva postojeće zapise. I fajlovi za zaključavanje
+pri radu sa sadržajem nalaze se u live/.
+
+  live/devices/<uuid>.json                 Dozvola jednog uparenog uređaja
+  live/status/<uuid>.json                  Poslednji izveštaj o sinhronizaciji
+  live/analytics.log                        Jedan JSON red po završenoj poseti
+  live/responses/<xx>/<id>.json            Jedno popunjavanje ankete
+  live/scores/<uuid>.json                  Najbolji rezultat igre po poseti
+  live/leaderboard.json                    Vrh rang-liste po igrama
+
+Za putanje koristi showContentFolder($slug) i showLiveFolder($slug).
+Obe koriste showFolder za proveru oznake sajma i prenos starog rasporeda.
+Stare verzije sadržaja, pravila i pitanja sačuvaj za uređaje koji
+naknadno šalju podatke. Prilikom prenosa samo editor ili CLI alat
+razvrstava poznate fajlove pod zaključavanjem. Naziv content/ postavlja poslednji, tako da prekinuti
+prenos može da se nastavi bez prepisivanja postojećih podataka.
+
+Ko sme da piše
+
+  code/app/ajax.php     Zahtevi kioska i telefona. Upis samo u live/ posle
+                        provere uređaja i samo za sajam za koji ima dozvolu.
+  code/api.php          Nalog i vlasništvo. Objavljivanje content/, otpremanje
+                        medija i upravljanje pristupom uređaja.
+  code/show-files.php   Provera dozvoljenih putanja i zajedničke funkcije za
+                        upis, zaključavanje i čitanje.
+
+Jedno pravilo važi za sve module. Aplikacija šalje podatke o radnji.
+PHP određuje putanju. Novo polje u zahtevu nikada ne određuje folder,
+naziv fajla, dozvole ili režim rada servera. Za JSON koristi writeShowJson,
+za zaključavanje withFileLock. Ostale upise proveri kroz checkShowWrite.
+Backend koristi u live/ samo servisna zaključavanja i opoziv dozvole za
+uređaj. Za vreme prenosa CLI alat može da popuni oba foldera.
+
+Jedan UUID od uparivanja do upisa
+
+1. Editor dodeljuje UUIDv4 pri kreiranju sajma. Postojeći sajam zadržava
+   UUID svoje adrese. Naziv je u konfiguraciji. Folder sadrži samo UUID.
+2. Osoblje jednom unosi šest heksadecimalnih znakova. Server u MariaDB
+   povezuje show_codes i show_routes i vraća showId i url. Pri registraciji
+   proverava PIN i raspoloživ slot. Kod se ne upisuje u URL.
+3. Aplikacija pamti UUID sajma i zasebnu dozvolu uređaja. Isti UUID
+   koristi u /app/<uuid>/, za katalog, keš, red za slanje i status.
+   Naziv sajma ne utiče na adresu ili putanju foldera.
+4. PHP proverava UUID iz rute, uređaj, tajni ključ i dozvolu iz live/devices/.
+   Sam UUID sajma ne daje pristup. Uobičajeni zahtevi sa dozvolom čitaju
+   direktno shows/<uuid>/ bez pretraživanja baze ili foldera.
+   Pri promeni PIN-a ostaju isti UUID sajma, uređaji i zapisi.
+5. Svaka završena poseta ima svoj UUID u live/analytics.log. Njime proveri
+   ponovljeno slanje posle prekida veze.
+
+Za kompatibilnost je stara oznaka slug još u editoru, privatnim dokumentima
+i starim zahtevima. U novoj PWA polje slug nosi vrednost UUID-a sajma.
+Kiosk pri nadogradnji prenosi ključeve u jednoj IndexedDB transakciji.
+Sačuvani mediji rade offline do prvog uspešnog osvežavanja kataloga.
+Za ranije instalacije bez sačuvane rute prvo obnovi adresu pri povezivanju.
+
+Stari app/api.php i pwa/api.php prosleđuju zahteve u app/ajax.php.
+Kiosk čita samo objavljeni katalog. Ako objava nedostaje, server vraća
+503 i kiosk može da nastavi sa prethodno sačuvanom verzijom. Kiosk ne
+pokreće migraciju, ne objavljuje nacrt i ne popravlja content/.
+
+Za buduće module podešavanja pripadaju content/versions/<verzija>/modules/.
+Posle prenosa iz SQL-a kontakte i zahteve čuvaj u live/contacts/ i
+live/requests/. Putanju do otpremljenih fajlova određuje showMediaFolder
+na osnovu potvrđenog UUID-a. Kiosk čita samo fajlove sa spiska files.json
+aktivne verzije tog sajma. Kod kopiranja sajma editor proverava vlasništvo
+i pravi zasebnu kopiju u odredišnom media/. Primeri uz aplikaciju ostaju
+u code/assets/.
+
+Koristi stabilan interni ID sajma za putanju. Kratki kod može da se
+promeni bez premeštanja podataka. Slike, video i dokumenti su zasebni
+fajlovi. JSON sadrži njihove ID-jeve, putanje i verzije. Promena teksta
+ne preuzima isti video ponovo.
+
+Privatna skladišta, ključevi, podaci za pristup i redovi čekanja ne idu
+u Git, javne URL-ove ili ZIP sa kodom. Pri objavi zameni kod, sačuvaj shows/.
+
+
+3. Kako se dodaje modul
+
+Koristi stabilan naziv u registru. Definicija u JSON-u opisuje ime, ikonu,
+tip prikaza, redosled, polja editora, podrazumevane vrednosti i verziju
+formata. Opcije za određeni sajam stoje u njegovom JSON-u. Kad podešavanje
+ne postoji, koristi se podrazumevana vrednost. Novi opcioni modul je ugašen.
+
+Postojeći primer za jednostavan tab u code/schema.json
+
+  {
+    "name": "agenda",
+    "title": "Agenda",
+    "icon": "book-open",
+    "description": "Show the event schedule.",
+    "visitor": true,
+    "fields": [
+      {"name": "message", "type": "textarea", "title": "Schedule"}
+    ]
+  }
+
+Za ovakav tab registar već generiše podešavanja, ulaz, meni, naslov,
+adresu i prikaz. Za interakciju koristi code/modules/agenda.js.
+JS i PHP dolaze iz instaliranog koda. Tekst i imena fajlova uneti u
+editor nikada se ne izvršavaju kao program.
+
+Razlikuj tab posetioca, funkciju unutar taba, ekran posle neaktivnosti
+i ulogu posebnog ekrana. Leaderboard koristi jedan isti prikaz na tri
+mesta. Ne treba ga tri puta implementirati ili praviti tri konfiguracije.
+
+Pri dodavanju složene funkcije prvo utvrdi šta postojeći modul već radi.
+Poseban kod piši samo za ponašanje koje još ne postoji. Ako nova opcija
+traži isti uslov u više menija, prenesi ga u registar.
+
+
+4. Zajednički prikaz i navigator
+
+Editor služi za rad preko interneta. Preview i PWA koriste iste komponente,
+iste objavljene resurse i pravila vidljivosti. Preview ne pravi stvarne
+posete, prijave za nagradu ili rezultate. Svi uređaji jednog sajma dobijaju
+isti katalog. Uloga ekrana je lokalna za taj sajam i uređaj.
+
+Zajednički okvir kontroliše logo, fontove, boje, zaglavlje, dodirne
+površine, tastaturu, skrolovanje i prilagođavanje portretu i pejzažu.
+Sve igre koriste isti položaj sata, bodova, strelice, New game i rezultata.
+
+  beforeShow   Pripremi prikaz.
+  onShow       Veži događaje i pokreni samo potrebne tajmere.
+  update       Osveži podatke bez otvaranja nove posete.
+  beforeHide   Zaustavi reprodukciju ili završi merenje.
+  onHide       Oslobodi resurse i prekini periodične provere.
+  onReset      Obriši stanje modula za prethodnog posetioca.
+
+Navigator upravlja ?page=, privatnim stanjem taba i uklanjanjem slušalaca.
+Modul prijavljuje samo javne GET parametre. Ime, mejl, kod za uparivanje,
+ključevi i odgovori ne idu u URL. Pri izlasku ili isteku vremena prvo
+sačuvaj radnje, zatim očisti posetu i vrati izabrani početni ekran.
+Lokalno sačuvani sajam i neposlati podaci moraju da prežive reset.
+
+
+5. Brzina i pouzdanost
+
+Za jednu izmenu otvori dokument kojem pripada. Ne čitaj ceo direktorijum
+za svaki klik. Jedan UUID označava jednu posetu, čak i ako je isti gost
+došao i juče. Mejl nikad nije naziv fajla. Kontakt, anonimna poseta i
+javni rezultat imaju zasebne identifikatore.
+
+Zajednički PHP sloj određuje dozvoljene putanje, proverava format i
+zaključava dokument tokom izmene. Za čitanje, izmenu i upis koristi isti
+lock. Upiši kompletan privremeni fajl u isti direktorijum, proveri upis
+i tek onda ga preimenuj. Potvrdi prijem posle uspešnog čuvanja. Ponovljen
+isti zahtev ne pravi novi zapis. Starija izmena ne prepisuje noviju.
+
+Za analytics.log koristi zaključavanje samog fajla. PHP pod istim
+zaključavanjem proverava UUID posete i dopisuje samo jedan novi red.
+Završni znak novog reda označava potpun zapis. Ako je upis prekinut,
+čitač preskače nepotpun kraj, a prvi sledeći upis uklanja samo taj
+nepotvrđeni deo. Potvrđeni redovi se nikada ne menjaju. Ne upisuj
+kontakt, ime s rang-liste, ID kontakta ili ključ uređaja u analitiku.
+
+Česte prikaze pripremi čim se podaci promene. Primer je leaderboard.json.
+Ekran čita samo kratku listu. Prikaz može ponovo da se izgradi iz izvornih
+rezultata. Oštećen izvorni fajl ne prepisuj praznim dokumentom.
+Sistem sa lokalnim fajlovima pretpostavlja jedan trajni prostor za upis.
+Pre rada na više servera proveri deljeno zaključavanje i atomsku zamenu.
+
+Pri objavi prvo pripremi i proveri fajlove nove verzije. Poslednji korak
+je promena aktivne verzije. Ako preuzimanje stane, zadrži poslednju
+ispravnu verziju. Stara pravila igre ostaju dostupna za kasne rezultate.
+
+
+6. PWA i mreža
+
+Prvo uparivanje i preuzimanje sadržaja traže vezu. Na uređaju koristi
+IndexedDB za JSON dokumente i red čekanja, a Cache Storage za aplikaciju
+i binarne resurse. Svaki sajam ima odvojene ključeve i sadržaj.
+
+Odvoji dva toka. Uređaj preuzima objavljeni sadržaj između poseta.
+Posete, kontakti i rezultati idu sa uređaja na server. Izbriši samo
+potvrđenu verziju zapisa iz reda. Prikaži odvojeno stanje sadržaja i
+slanja podataka. Ne preuzimaj kontakte drugih uređaja.
+
+Kiosk čuva tekuću posetu u IndexedDB sa finished=false. Radnje menjaju
+istu lokalnu kopiju. Slanje i brojač za osoblje preskaču tu kopiju.
+Pri izlasku, potvrdi korpe ili isteku vremena prvo zaključi otvoren
+pregled. Zatim sačuvaj završenu posetu sa finished=true i istim UUID-om.
+F5 za osvežavanje sadržaja zadržava posetu. Potpuno ponovno učitavanje
+zatvara je. Ako se aplikacija sruši, pri sledećem pokretanju poslednje
+sačuvano stanje ide u red za slanje. Web Locks štiti posetu otvorenu u
+drugom prozoru. Kontakt, anketa, nagrada i rang-lista imaju odvojene
+zapise i njihovo slanje ne čeka da se poseta završi.
+
+Na ulazu ponudi Show i Leaderboard samo kada je funkcija uključena i
+postoji igra. Zapamti lokalni izbor. Posetilac dobrovoljno deli ime ili
+nadimak i opcioni inicijal posle pobede. Rangiranje koristi najbolju
+podeljenu rundu po igri u jednoj poseti. Nagrade imaju odvojena pravila.
+
+Leaderboard se otvara iz Games, kao Attract loop ili kao poseban ekran.
+Dok je vidljiv proverava server na pet sekundi. Posle prekida označava
+poslednje rezultate kao zastarele. Oporavak veze pokreće novu proveru.
+Dodir na Attract loop vodi na ulaz. Poseban ekran ostaje na rang-listi
+i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
+
+
+7. Provera pre objave
+
+- Stari sajam se otvara i kada nedostaju nova polja ili opcioni modul.
+- Uključivanje modula na jednom sajmu ne menja druge sajmove.
+- Dva uređaja dobijaju isti katalog i odvojene posete.
+- Preview, mali ekran, portret, pejzaž i ekran osetljiv na dodir rade.
+- Posle povratka veze nema duplih prijava ili gubitka novijeg rezultata.
+- Istovremeni upisi i prekinut upis ne ostavljaju delimičan JSON.
+- Rang-lista ne prikazuje kontakte, a blokirani uređaj gubi pristup.
+- Kopiranje nove verzije čuva podatke, uključujući neposlate zapise.
+- Potpunu nezavisnost od MySQL-a potvrdi tek testom aktiviranog sajma sa
+  isključenom bazom sajta, uključujući upis, ponovno pokretanje i čitanje.
+
+
+8. Stanje pri pisanju dokumenta | radna verzija v65
+
+Registar, navigator, zajedničke teme i lokalni rad PWA postoje. Editor
+objavljuje filtrirani catalog.json i listu dozvoljenih resursa files.json.
+Priprema pravila za rang-listu, a zatim menja app.json. Deo podešavanja
+modula je još zajedno u app.json. Editor pri čuvanju upisuje privatni
+content/versions/<verzija>/editor.json. Sajt još vodi vezu vlasnika i aktivne
+verzije. Raniji kompletni SQL zapis može se pročitati do prvog prenosa.
+Javni katalog nikada ne uključuje privatnu konfiguraciju editora.
+
+Obrazac iz Kenvue i Vanderlande ovde primenjujemo kroz zajedničke PHP
+funkcije za čitanje, zaključavanje i upis JSON-a. Svako popunjavanje
+ankete dobija sopstveni UUID, nezavisan od kontakta i posete. Čuvamo
+reviziju pitanja, broj uređaja, vreme i odgovore. Odgovor primljen posle
+promene pitanja proverava se prema reviziji sa uređaja. Ponovno slanje
+iste ankete vraća potvrdu. Drugi odgovori sa istim ID-jem se odbijaju.
+Izveštaj se gradi po reviziji tek kad ga otvori ovlašćeni korisnik.
+
+Za upareni ekran na adresi /app/<uuid>/ PHP proverava privatnu dozvolu u
+live/devices/<uuid>.json, ključ, adresu i sajam pre otvaranja baze. Aplikacija
+šalje identifikator uređaja u zaglavlju za preuzimanje kataloga i medija.
+Blokiranje, odjava i promena koda opozivaju lokalnu dozvolu na serveru.
+Kod promene koda upareni ekran automatski dobija obnovljenu dozvolu.
+
+Za uredno objavljen sajam i važeću dozvolu sledeće operacije rade bez SQL-a
+
+- Provera verzije, preuzimanje kataloga i dozvoljenih medija.
+- Status i potvrda reda čekanja za svaki uređaj.
+- Dopisivanje završene posete u analytics.log uz proveru UUID-a.
+- Prijem ankete, provera odgovora i čuvanje potvrde po uređaju.
+- Upis i čitanje rezultata rang-liste za tri igre.
+
+PHP kod je u show-files.php, display-runtime.php, survey.php i leaderboard.php.
+Editor spaja live/analytics.log sa istorijom iz live/analytics/<prefiks>/<uuid>.json
+i baze. Klijenti do v62 šalju međustanja bez polja finished i za njih
+važi dosadašnji upis u zaseban JSON po poseti do nadogradnje aplikacije.
+Za proveru ponovljenog zahteva PHP prolazi kroz redove i poredi početak
+svakog reda sa UUID-om, bez učitavanja cele istorije u memoriju. Provera
+raste sa brojem poseta na tom sajmu. Izmeri je na ciljnom hostingu.
+
+Prvo uparivanje, obnova dozvole, stariji klijenti bez potrebnih zaglavlja,
+promena koda, provera koda osoblja na serveru, kontakti, QR unos, isporuke,
+nagrade i prijava u editor još koriste MariaDB. Podaci za izveštaj ankete
+dolaze iz JSON-a nakon provere naloga i prava na sajam. Aplikacija ima
+lokalni red za neposlate podatke. Dok je baza nedostupna, ti zahtevi mogu
+čekati. Stare zapise sačuvaj pri prenosu, proveri sadržaj i broj zapisa i
+obezbedi povratak na prethodnu verziju.
+
+Dalji redosled rada
+
+1. Izdvoji podešavanja složenih modula kada je potrebna zasebna objava.
+2. Ukloni zavisnost od SQL-a za kod, slotove, pristup i verzije sajma.
+   Prenesi ostale module, uključujući kontakte, isporuke i nagrade.
+   Sačuvaj istoriju i potvrdi da aktivni uređaji nemaju SQL zavisnosti.
+3. Dodaj zbirne brojače za velike izveštaje i proveru objavljenih verzija.
+4. Pokreni provere iz odeljka 7 i test opterećenja na ciljnom hostingu.
+
+
+9. Kako procenjujemo opterećenje
+
+Računaj istovremeno aktivne ekrane. Jedna licenca može pokriti više
+uređaja. Redovna provera na aktivnom kiosku koristi odgovor na izveštaj
+o statusu da proveri i verziju. Interval je 18–22 sekunde, prosečno 20.
+Tako se smanjuje verovatnoća da svi pošalju zahtev u istom trenutku.
+
+  Aktivni ekrani      Status u sekundi     Dodatno ako svi prikazuju listu
+           1.000                   50                               200
+           1.500                   75                               300
+
+To su proseci za redovne provere. Dodatno izmeri prvi start i preuzimanje
+medija, radnje posetilaca, ponovno povezivanje i izmenu sadržaja. Na
+početnom meniju proverava se svaki sačuvani sajam. Broj PHP zahteva,
+broj SQL konekcija i prenos podataka meri odvojeno.
+
+Lokalna provera sa B2L_SIMULATE_DISPLAYS=1500 koristi osam klijenata i
+tri PHP procesa za jedan probni sajam. Odvojeno šalje po jedan izveštaj
+i jedno čitanje liste za svaki ID. Greška je ako se otvori SQL konekcija.
+Kapacitet hostinga proverava se posebnim testom iz ROADMAP.md.
+
+Provere u repozitorijumu
+
+test/test-show-writes.py       Granice upisa za kiosk, editor i drugi sajam.
+test/test-accounts.py          Provera oba kontrolera i ranijih adresa.
+test/test-show-layout.py       Prelazak na content/ i live/ i nastavak posle prekida.
+test/test-show-json.py         Katalog, mediji, status, posete, ankete i lista bez SQL-a.
+test/test-survey.py            Revizije anketa, izveštaji i zakašnjeli odgovori.
+test/verify-leaderboard.py     Dva igrača i poseban ekran u Chrome-u.
+test/verify-module-registry.py Novi moduli, Preview i dva offline uređaja.
+test/verify-analytics.py       Odvajanje poseta, pregleda i kontakata.
+test/verify-show-uuid.py       Prenos starog uređaja, keša, PIN-a i neposlatih podataka.
+test/verify-offline-restart.py Red čekanja i ponovno pokretanje bez mreže.

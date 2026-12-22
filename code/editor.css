@@ -211,6 +211,31 @@ body:has(.shell) input[type='file']::file-selector-button {
   height: 100%;
   cursor: pointer;
 }
+#mediaForm .drop:has(+ .videoUploadTips) { margin-bottom: 4px }
+.videoUploadTips {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.videoUploadTips summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--actionInk);
+  font-weight: 600;
+  padding: 6px 0;
+}
+.videoUploadTips summary:hover { text-decoration: underline }
+.videoUploadTips > div {
+  padding: 10px 14px;
+  background: var(--actionWash);
+  border-radius: 8px;
+  display: grid;
+  gap: 2px;
+}
+.videoUploadTips strong:not(:first-child) { margin-top: 6px }
+.videoUploadTips span:last-child { margin-top: 5px }
+#clipUpload .videoUploadTips { margin: 5px 0 0 }
+.csvDrop:has(+ .videoUploadTips) { margin-bottom: 4px }
 .csvMapping {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
@@ -306,8 +331,24 @@ body:has(.shell) input[type='file']::file-selector-button {
   margin: 0;
   border-radius: 11px 11px 0 0;
 }
+.sideCode .deviceCount {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--actionLine);
+  color: #b4380e;
+  font-weight: 600;
+  padding: 7px 0 0;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.sideCode .deviceCount:hover { text-decoration: underline }
+.displayTable .deviceActions { display: flex; flex-wrap: wrap; gap: 6px }
+.displayTable .deviceActions button { font-size: 13px; min-height: 34px; padding: 7px 10px }
 .sideCode {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   padding: 9px 12px;
@@ -903,6 +944,30 @@ body:has(.shell) input[type='file']::file-selector-button {
     width: 16px;
   }
 }
+#moduleForm:has(.captureSteps) { max-width: 900px; container-type: inline-size }
+.captureSteps { display: grid; gap: 18px }
+.captureStep { min-width: 0 }
+.captureStep + .captureStep, .moduleOptions .captureStep {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.moduleOptions .captureStep { margin-top: 18px }
+#moduleForm .captureStep .hint, #moduleForm .contactHint {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+#moduleForm .contactHint { margin-top: 16px }
+.contactOptions .tick { font-size: 14px; margin: 12px 0 0; align-items: center }
+.contactOptions .tick:has(:disabled) { color: var(--muted); cursor: default }
+#entryOptions .field { margin: 16px 0 0 }
+@container (min-width: 650px) {
+  .captureSteps { grid-template-columns: 1fr 1fr; gap: 0 }
+  .captureStep:first-child { padding-right: 24px }
+  .captureStep + .captureStep { border-top: 0; border-left: 1px solid var(--border); padding: 0 0 0 24px }
+  .captureStep > .hint { min-height: 3em }
+}
 .phoneOption {
   margin-top: 22px;
   border-top: 1px solid var(--border);
@@ -1292,4 +1357,59 @@ html[data-test] .shell aside .logo::after {
   .treePick { cursor: pointer }
   .branchGrip { width: 30px }
   .branchGrip::before { left: 9px }
+}
+
+.scoringNote, .registryTools, .prizeRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.scoringNote { margin-top: 14px; flex-wrap: wrap; }
+.scoringNote small { flex: 1 1 240px; line-height: 1.5; }
+.prizeOptions { margin-top: 10px; }
+.prizeOptions .btn, .scoringNote .btn {
+  font-size: 13px;
+  height: 34px;
+  padding-inline: 10px;
+}
+.prizeRow {
+  align-items: end;
+  margin-top: 12px;
+  max-width: 570px;
+  gap: 8px;
+}
+.prizeRow label { font-size: 13px; min-width: 0; flex: 1; }
+.prizeRow label:first-child { flex: 0 1 110px; }
+.prizeRow input { display: block; width: 100%; height: 38px; margin-top: 5px; }
+.prizeRow .btn { height: 38px; flex: none; }
+.prizeOptions [data-add-level] { margin-top: 10px; }
+.registry { padding: 20px; }
+.registryTools { margin-bottom: 8px; }
+.registryTools input { flex: 1; min-width: 0; height: 40px; }
+.prizeRow input, .registryTools input {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font: inherit;
+  color: inherit;
+}
+.prizeRow input:focus, .registryTools input:focus {
+  border-color: var(--accent);
+  outline: 3px solid var(--actionWash);
+}
+.prizeEntry {
+  display: grid;
+  grid-template-columns: 1fr 1fr 150px;
+  gap: 12px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.prizeEntry b { font-family: monospace; font-size: 16px; }
+.prizeEntry small { display: block; margin-top: 4px; }
+.prizeList { margin-top: 16px; }
+@media (max-width: 650px) {
+  .prizeEntry { grid-template-columns: 1fr; }
+  .prizeRow label:first-child { flex-basis: 90px; }
 }

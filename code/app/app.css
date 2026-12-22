@@ -1,0 +1,418 @@
+#pair {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  background: #f6f6f7;
+  padding: 18px;
+}
+#pair .pairCard {
+  width: min(410px, 100%);
+  padding: 28px 36px 20px;
+  background: white;
+  border: 1px solid #e5e6ea;
+  border-radius: 22px;
+  box-shadow: 0 14px 45px #1b1d2609;
+  text-align: center;
+}
+#pair .logo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: auto;
+  margin-bottom: 22px;
+}
+#pair h1 {
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+#pair p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #626774;
+  margin: 7px 0 13px;
+}
+#pairCode {
+  width: 100%;
+  font-size: 30px;
+  background: #f5f6f8;
+  border: 1px solid #d9dbe0;
+  padding: 11px 0 11px 0.38em;
+  border-radius: 10px;
+  text-align: center;
+  letter-spacing: 0.38em;
+  font-weight: 670;
+  font-variant-numeric: tabular-nums;
+}
+#pairCode:focus {
+  outline: 2px solid #fa825b;
+  outline-offset: 1px;
+}
+:is(#pair, #staffGate) .numberPad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
+  margin: 18px 0 12px;
+}
+:is(#pair, #staffGate) .numberPad button {
+  border: 1px solid #e0e2e7;
+  border-radius: 10px;
+  min-height: clamp(44px, 7vh, 62px);
+  font-size: 21px;
+  text-align: center;
+  font-weight: 550;
+  touch-action: manipulation;
+}
+:is(#pair, #staffGate) .numberPad .smallKey {
+  grid-column: span 2;
+  font-size: 14px;
+  color: #666976;
+}
+:is(#pair, #staffGate) .numberPad button:hover {
+  background: #f6f7f8;
+}
+:is(#pair, #staffGate) .numberPad button:active {
+  background: #ffe7dc;
+}
+#pairGo,
+#manualSync {
+  width: 100%;
+  min-height: 50px;
+  font-size: 16px;
+}
+#pair #pairProgress {
+  min-height: 20px;
+  margin: 10px auto 0;
+  color: #9f411c;
+}
+#cacheState > div {
+  margin-bottom: 18px;
+}
+#cacheState small {
+  display: block;
+  margin-top: 6px;
+  color: #636975;
+  font-size: 13px;
+}
+.displayConnection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 17px;
+}
+.displayStaff button {
+  min-height: 46px;
+}
+.displayStaff .foot {
+  justify-content: space-between;
+}
+.phoneStart {
+  display: grid;
+  gap: 13px;
+  text-align: center;
+  margin: 0 0 15px;
+}
+.phoneStart button {
+  height: 48px;
+  font-size: 16px;
+}
+.phoneStart span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.phoneStart span:before,
+.phoneStart span:after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.phonePanel {
+  text-align: center;
+}
+.phonePanel .foot {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.phonePanel .foot button {
+  flex: 1;
+}
+.phonePanel h3 {
+  font: 600 clamp(19px, 2.2vw, 24px) var(--headingFont);
+}
+.phonePanel p {
+  margin: 12px auto;
+  max-width: 340px;
+  line-height: 1.55;
+  color: var(--muted);
+  font-size: 16px;
+}
+.phoneState > svg {
+  margin: 8px 0 20px;
+}
+.phoneCode {
+  width: min(78vw, 46dvh, 320px);
+  margin: 16px auto;
+  background: white;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.phoneCode svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  shape-rendering: crispEdges;
+}
+.phonePin {
+  display: inline-block;
+  letter-spacing: 0.16em;
+  padding: 12px 18px 12px 26px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: clamp(38px, 8vw, 64px);
+  margin-top: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* First download and setup in portrait or a short sales window. */
+#pairFiles { width:100%; height:12px; margin-top:20px; accent-color:#ef5527 }
+#pair.downloading :is(.numberPad,#pairCode,#pairGo,.pairCard>p:first-of-type) { display:none }
+#pair.downloading #pairProgress { color:#353841 }
+#pairCode { min-width:0 }
+#pair .pairCard { min-width:0; max-height:calc(100dvh - 30px); overflow:auto; overscroll-behavior:contain }
+@media (max-height:740px), (max-width:465px) {
+  #pair { padding:10px; min-width:0; grid-template-columns:minmax(0,1fr) }
+  #pair .pairCard { padding:18px; max-height:calc(100dvh - 20px) }
+  #pair .logo { margin:0 0 10px }
+  :is(#pair, #staffGate) .numberPad { gap:6px; margin-block:11px }
+  :is(#pair, #staffGate) .numberPad button { min-height:44px }
+  #pair h1 { font-size:22px }
+  #pair .pairCard p { margin:6px 0 8px }
+  #pairCode { font-size:24px; padding-block:8px }
+}
+@media (max-height:550px) and (min-width:650px) {
+  #pair:not(.downloading,.chooser) .pairCard { width:min(750px,100%); display:grid; grid-template-columns:1fr 1.15fr; gap:6px 20px; align-items:center }
+  #pair:not(.downloading,.chooser) .numberPad { grid-column:2; grid-row:1 / span 8; margin:0 }
+  #pair:not(.downloading,.chooser) .pairCard>:not(.numberPad) { grid-column:1 }
+  #pair:not(.downloading,.chooser) .logo { margin:0 }
+}
+
+#displayInfo {
+  position: fixed;
+  inset: auto max(7px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  border: 0;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #151c29b8;
+  color: #fff;
+  font: 550 11px/18px Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 12;
+}
+#displayInfo::backdrop { pointer-events: none; background: transparent }
+/* Keep the chooser above center and let the free space collapse on short displays. */
+#pair.chooser { grid-template-rows: 2fr auto 3fr; -webkit-tap-highlight-color: transparent }
+#pair.chooser .pairCard { grid-row: 2; width: min(470px,100%); padding: clamp(16px,4vh,26px) clamp(16px,4vw,26px); text-align:left }
+#pair .chooserHeader, #pair .chooserHeader .appVersion {
+  display: flex; align-items: center; justify-content: space-between; gap: 9px; margin: 0;
+}
+#pair .chooserHeader .logo { margin: 0; flex-shrink: 0 }
+#pair .chooserHeader .appVersion { text-align: right; flex-wrap: wrap; justify-content: end }
+#pair.chooser h1 { font-size: 22px; margin: 23px 0 12px }
+#pair .savedShows { display: grid; gap: 7px; overflow: auto; max-height: max(110px, 42dvh); min-width: 0 }
+#pair .savedRow {
+  display: flex; align-items: center; min-width: 0; border: 1px solid #dfe1e6;
+  border-radius: 10px; background: #fff; padding-right: 3px;
+}
+#pair .savedRow:has(:checked) { border-color: #f4511e; background: #fff5ef }
+#pair .savedShows label, #pair .autoLaunch {
+  display: flex; gap: 11px; align-items: center; cursor: pointer; text-align: left;
+}
+#pair .savedShows label { flex: 1; min-width: 0; padding: 7px 0 7px 12px; min-height: 54px }
+#pair .savedDetails { flex: 1; min-width: 0; overflow-wrap: anywhere }
+#pair .showTitle { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 8px }
+#pair .showTitle strong { font-size: 15px; line-height: 1.3 }
+#pair .savedShows small { display: flex; justify-content: space-between; gap: 2px 6px; flex-wrap: wrap; color: #636975; margin-top: 2px; font-size: 12px; line-height: 1.3 }
+.uploadLabel { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap }
+.uploadLabel::before { content: ''; width: .56em; height: .56em; border-radius: 50%; background: currentColor }
+.uploadLabel[data-state=synced] { color: #116b47 }
+.uploadLabel[data-state=waiting] { color: #954108 }
+.uploadLabel:is([data-state=offline],[data-state=checking]) { color: #636975 }
+#pair .removeSaved {
+  flex: none; width: 44px; height: 44px; padding: 0; color: #646976;
+  border-radius: 8px; display: grid; place-items: center;
+}
+#pair .removeSaved:is(:hover,:focus-visible,:active) { color: #bb3210; background: #ffe6dc }
+#pair .launchOptions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 10px; margin: 5px 0 9px }
+#pair .autoLaunch { gap: 8px; min-height: 42px; font-size: 13px }
+@media (max-width: 410px), (max-height: 550px) and (min-width: 650px) {
+  #pair .launchOptions { display: grid; grid-template-columns: 1fr 1fr }
+  #pair .autoLaunch { line-height: 1.3 }
+}
+#pair.chooser input { width: 18px; height: 18px; flex-shrink: 0; accent-color: #f4511e; margin: 0 }
+#pair.chooser .btn { width: 100%; min-height: 46px; font-size: 16px }
+#pair.chooser[aria-busy] :is(input,button,label) { cursor: wait; opacity: 1 }
+#pair .chooserActions, .displayStaff .syncActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 10px;
+}
+#pair .chooserActions { grid-template-columns: minmax(max-content, 1.3fr) 1fr minmax(max-content, 1fr) }
+#pair .chooserActions .btn, .displayStaff .syncActions .btn {
+  padding-inline: 8px; gap: 7px; font-size: 15px; min-width: 0;
+}
+#pair .chooserActions .outline, #refreshApp {
+  color: #b4380e; border-color: #f9a284; background: white;
+}
+#pair .chooserActions .outline:active, #refreshApp:active { background: #fff1e9 }
+#pair #updateShows:disabled {
+  background: #f4f5f6; border-color: #e3e5e8; color: #727782; opacity: 1; box-shadow: none;
+}
+.displayStaff .refreshStatus:not(:empty) {
+  color: #5c6270; margin: 10px 0 0; font-size: 14px; text-align: center;
+}
+.refreshStatus:empty { display: none }
+@media (max-width: 420px), (max-height: 550px) {
+  #pair .chooserActions, .displayStaff .syncActions { gap: 7px }
+  #pair .chooserActions .btn, .displayStaff .syncActions .btn { font-size: 13px; padding-inline: 4px }
+}
+#pair :is(#startShow, #pairGo) { color: white; background: #e84712 }
+#pair.downloading #backToShows { display:none }
+@media (max-height:550px) and (min-width:650px) {
+  #pair.chooser .pairCard { width: min(760px,100%); display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 24px; align-items: center }
+  #pair.chooser .savedShows { grid-column:1; grid-row:1 / span 4; max-height: calc(100dvh - 70px) }
+  #pair.chooser .pairCard > :not(.savedShows) { grid-column:2 }
+}
+
+#pair .offlineSetup { width:min(440px,100%); padding:30px 34px; --state:#db4415 }
+#pair .offlineSetup.ready { --state:#118255 }
+#pair .setupMark {
+  margin: 24px auto 16px;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: var(--state);
+  background: color-mix(in srgb, var(--state) 10%, white);
+}
+#pair .ready .setupMark svg { stroke-width: 2.4 }
+#pair .offlineSetup .setupTitle { font-size:16px; overflow-wrap:anywhere }
+#pair .setupNumbers {
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:14px; font-weight:550; margin:24px 0 9px; font-variant-numeric:tabular-nums;
+}
+#pair .setupNumbers b { color:var(--state) }
+#pair .offlineSetup progress {
+  display:block; width:100%; height:9px; border:0; border-radius:6px; overflow:hidden;
+  background:#eef0f3; accent-color:var(--state);
+}
+#pair .offlineSetup progress::-webkit-progress-bar { background:#eef0f3 }
+#pair .offlineSetup progress::-webkit-progress-value { background:var(--state); border-radius:6px }
+#pair .offlineSetup .setupHint { margin:16px 0 0 }
+#pair #openReadyShow { min-height:50px; width:100%; font-size:16px; margin-top:23px; color:white; background:#e84712 }
+@media (max-height:550px), (max-width:460px) {
+  #pair .offlineSetup { padding:18px 20px }
+  #pair .setupMark { width:44px; height:44px; margin:10px auto }
+  #pair .setupNumbers, #pair #openReadyShow, #pair .offlineSetup .setupHint { margin-top:12px }
+}
+@media (max-height:400px) {
+  #pair .offlineSetup .logo { display:none }
+  #pair .setupMark { margin-top:0 }
+}
+
+#pair .syncVersion, .appVersion {
+  color: #616976; font-size: 13px; font-variant-numeric: tabular-nums; line-height: 1.4;
+}
+#pair .syncVersion[data-state=updated] { color: #117350; font-weight: 600 }
+#pair .syncVersion[data-state=warn] { color: #994512 }
+#pair .savedRow .syncVersion { font-size: 12px }
+.appVersion { margin-top: 6px }
+#updateRing {
+  width: 18px; height: 18px; flex: none; border: 2px solid #ffd6c4;
+  border-top-color: #eb4b17; border-right-color: #eb4b17; border-radius: 50%;
+  animation: spinUpdate .8s linear infinite;
+}
+@keyframes spinUpdate { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion:reduce) { #updateRing { animation: none } }
+.displayStaff .removeShow {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  width: max-content; min-height: 42px; padding: 0 12px; margin: 8px auto -8px;
+  color: #a33518; font-size: 14px; font-weight: 600; border-radius: 9px;
+}
+.removeShow:active, .removeShow:hover { background: #fff3ee }
+#removeDialog { padding: 26px; width: min(440px, 94vw); max-height: 94dvh; overflow: auto }
+#removeDialog h2 { font-size: 24px; margin-bottom: 18px }
+#removeDialog strong { color: #191c24; overflow-wrap: anywhere }
+#removeDialog p { font-size: 15px; line-height: 1.5; margin-block: 10px; color: #515765 }
+#removeDialog .error { color: #ae271a }
+#removeDialog > div { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px }
+#removeDialog button { min-height: 46px; padding-inline: 15px }
+#removeDialog #confirmRemove { background: #cf3c17; color: white }
+@media (max-height: 680px) and (max-width: 649px) {
+  #pair.chooser .savedShows { max-height: max(108px, calc(100dvh - 265px)) }
+  #pair.chooser h1 { margin-block: 12px 9px }
+}
+@media (max-width: 380px) {
+  #pair.chooser .logo strong { font-size: 17px }
+  #pair.chooser .logo svg { width: 24px }
+  #pair .savedShows label { gap: 8px; padding-left: 8px }
+}
+
+#staffGate {
+  width: min(390px, 94vw);
+  max-height: 96dvh;
+  overflow: auto;
+  padding: clamp(14px, 3vmin, 24px);
+  text-align: center;
+}
+#staffGate h2 { font-size: 23px; letter-spacing: -0.03em }
+#staffGate p { margin: 6px 0 12px; color: #626774; font-size: 15px; overflow-wrap: anywhere }
+#staffGate output { display: block; font-size: 22px; letter-spacing: .38em; padding-left: .38em; color: #242936 }
+#staffGate [role=status] { color: #ab3010; font-size: 14px; margin-top: 7px }
+#staffGate [role=status]:empty { display: none }
+#staffGate .gateActions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px }
+#staffGate .gateActions button { min-height: 46px; padding-inline: 8px }
+@media (max-height: 540px) and (min-width: 560px) {
+  #staffGate[open] { width: min(710px, 96vw); display: grid; grid-template-columns: 1fr 1.25fr; gap: 14px; align-items: center }
+  #staffGate .numberPad { grid-column: 2; grid-row: 1 / span 2; margin: 0 }
+  #staffGate .gateActions { grid-column: 1; align-self: start }
+}
+
+#pair .displayModes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 12px 0 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #f0f1f3;
+}
+#pair .displayModes label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#pair .displayModes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+#pair .displayModes label:has(:checked) { background: #ef5527; color: #151517 }
+#pair .displayModes label:has(:focus-visible) { outline: 3px solid #272d3e; outline-offset: 1px }
+@media (max-width: 430px), (max-height: 440px) {
+  #pair .displayModes label { font-size: 13px; gap: 4px }
+  #pair .displayModes svg { width: 15px }
+}

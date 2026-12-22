@@ -2,31 +2,46 @@
 let device = null,
   key = '';
 let syncing = false,
-  pending = { leads: 0, analytics: 0, surveys: 0 },
+  flushAgain = false,
+  pending = { leads: 0, analytics: 0, surveys: 0, prizes: 0, scores: 0 },
   online = true,
   localError = false,
   uploadError = false;
+async function updatePending(slug) {
+  pending = await BoothSync.queue(slug);
+  // The worker may have received the acknowledgement while the page lost
+  // its connection. Clear only the upload error, never a storage failure.
+  if (!uploadCount(pending)) uploadError = false;
+}
 async function flush() {
   if (!key || preview || syncing || !device) return;
   syncing = true;
   try {
-    pending = await BoothSync.queue(key);
+    await updatePending(key);
     syncState();
     if (!navigator.onLine) return;
-    await BoothSync.flush();
+    await BoothSync.flush(key);
     uploadError = false;
   } catch {
     uploadError = true;
   } finally {
     try {
-      pending = await BoothSync.queue(key);
+      await updatePending(key);
     } catch {
       localError = true;
     }
     syncing = false;
     syncState();
     scheduleReport();
+    if (flushAgain) {
+      flushAgain = false;
+      flush();
+    }
   }
+}
+async function queuePrize(row) {
+  await BoothSync.save([{ ...row, slug: key, device: device.uuid, kind: 'prize', ts: Date.now() }]);
+  flush();
 }
 async function queueSurvey(id, revision, answers) {
   await BoothSync.save([
@@ -34,7 +49,9 @@ async function queueSurvey(id, revision, answers) {
   ]);
   flush();
 }
-async function record(visit = session, analyticsID = statsID) {
+// Keep the latest anonymous snapshot locally until the visit ends. Contacts
+// and other submissions have independent IDs and can still sync immediately.
+async function record(visit = session, analyticsID = statsID, finished = false) {
   if (!key || preview || !visit) return true;
   const rows = [];
   visit.ts = Math.max(Date.now(), visit.ts + 1);
@@ -44,10 +61,12 @@ async function record(visit = session, analyticsID = statsID) {
       ...basic,
       id: analyticsID,
       kind: 'analytics',
+      finished,
       tracking: true,
       views: visit.views,
       productViews: visit.productViews,
       games: visit.games,
+      moduleOpens: visit.moduleOpens,
       requestSources: visit.requested.map(
         (item) =>
           sources.get((item.kind === 'product' ? '@' : '') + item.id) || {
@@ -68,6 +87,7 @@ async function record(visit = session, analyticsID = statsID) {
           ? new Date(visit.start).getTimezoneOffset()
           : undefined,
       games: undefined,
+      moduleOpens: undefined,
       productViews: visit.tracking ? visit.productViews : [],
       views: visit.tracking ? visit.views : [],
     });
@@ -75,7 +95,10 @@ async function record(visit = session, analyticsID = statsID) {
   try {
     await BoothSync.save(rows);
     localError = false;
-    flush();
+    if (rows.some((row) => row.finished !== false)) {
+      if (syncing) flushAgain = true;
+      else flush();
+    }
     return true;
   } catch {
     localError = true;
@@ -83,9 +106,3 @@ async function record(visit = session, analyticsID = statsID) {
     return false;
   }
 }
-window.addEventListener('pagehide', () => {
-  if (session) {
-    closeDialog();
-    record();
-  }
-});

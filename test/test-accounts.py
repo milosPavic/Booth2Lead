@@ -23,7 +23,7 @@ def request(browser, op='', data=None, code=200, headers=None, prefix='api.php?o
 
 a,b,guest=session(),session(),session()
 request(guest,code=401)
-request(guest,'account',code=403,prefix='pwa/api.php?op=')
+request(guest,'account',code=403,prefix='app/api.php?op=')
 def fixture_code(purpose='register-account',expired=False):
     # A fresh synthetic challenge in the local test DB. No exception or test secret in the web API.
     args=['php',str(Path(__file__).parent/'captcha-fixture.php'),purpose,'expired' if expired else 'live']
@@ -72,10 +72,10 @@ entry=admin('site-inbox')['items'][0]
 assert entry['message']==req['message'] and entry['topic']=='Request a demo'
 admin('site-handle',dict(id=entry['id'],handled=True))
 assert admin('site-inbox')['items'][0]['handled_at']
-request(guest,'site-inbox',code=403,prefix='pwa/api.php?op=')
+request(guest,'site-inbox',code=403,prefix='app/api.php?op=')
 for page in ['', 'about.php', 'plans.php', 'contact.php', 'studio.php','?show=milan-2027&page=library']:
     html=request(guest,prefix=page)
-    assert b'Open PWA' not in html and b'href="./pwa/' not in html
+    assert b'Open PWA' not in html and b'href="./app/' not in html
     assert (b'src="./app.js"' in html) == (page.startswith('?show') or page=='studio.php')
 print('PASS public site, hidden kiosk, contact form and separate website inbox')
 aid=request(a,'account')['account']['companyId']
@@ -91,7 +91,7 @@ for op in ['visits','devices','survey-results','display-status']:
 request(b,'save',s,404)
 request(b,'save',dict(s,version=0),404)
 request(a,'save',dict(s,version=0),409)
-for op in ['delivery','access','badge-save','badge-retry']:
+for op in ['delivery','access','new-code','badge-save','badge-retry']:
     request(b,op,dict(slug=slug),404)
 request(a,'save',s,403,{'X-Studio':'1','Origin':'https://invalid.example'})
 # The file must also be inaccessible via URL or by embedding it in a different show.
@@ -105,10 +105,54 @@ request(guest,prefix=m['src'],code=401)
 seed['media'][0]['src']=m['src']
 request(b,'save',dict(seed,slug='private-'+uuid.uuid4().hex),404)
 s=request(a,'save',dict(seed,version=s['version']))
+storage = Path(__file__).parent/'data'
+media = storage/'shows'/s['showId']/'media'
+filename = m['src'].split('=')[1]
+assert (media/filename).read_bytes()==f and not (storage/'pending'/filename).exists()
+assert request(a,prefix=m['src'])==f
+uploadHeaders={'X-Studio':'1','Content-Type':'multipart/form-data; boundary='+boundary}
+request(b,'upload&show='+slug,raw,404,uploadHeaders)
+direct=request(a,'upload&show='+slug,raw,headers=uploadHeaders)
+assert (media/direct['src'].split('=')[1]).read_bytes()==f
+hint={'Referer':URL+'studio.php?show='+slug+'&page=library'}
+assert request(a,prefix=direct['src'],headers=hint)==f
+request(b,prefix=direct['src'],headers=hint,code=404)
+font=(storage.parent.parent/'code/assets/inter.woff2').read_bytes()
+rawFont=('--'+boundary+'\r\nContent-Disposition: form-data; name="font"; filename="test.woff2"\r\nContent-Type: font/woff2\r\n\r\n').encode()+font+('\r\n--'+boundary+'--\r\n').encode()
+uploaded=request(a,'font&show='+slug,rawFont,headers=uploadHeaders)
+assert (media/uploaded['src'].split('=')[1]).read_bytes()==font
+assert request(a,prefix=uploaded['src'],headers=hint)==font
+copy=request(a,'save',dict(seed,slug='copy-'+uuid.uuid4().hex,version=0))
+assert (storage/'shows'/copy['showId']/'media'/filename).read_bytes()==f
+print('PASS direct uploads, staged files, same-workspace copies and cross-company isolation')
 d=dict(uuid=str(uuid.uuid4()),slug=slug,secret=secrets.token_hex(32))
 n=api('register',dict(uuid=d['uuid'],slug=slug,code=s['showCode']),d)['number']
 device=request(a,'display-status&show='+slug)['devices'][0]
-request(a,'access',dict(slug=slug,number=n,decision='approved',previous=device['state'],challenge=device['challenge']))
+assert device['state']=='approved'
+route=api('pair',dict(code=s['showCode']))['url'].lstrip('/')
+headers={'X-Display-Key':d['secret'],'X-Show':slug}
+request(guest,prefix=route+m['src'],code=403)
+assert request(guest,prefix=route+m['src'],headers=headers)==f
+request(guest,prefix=route+direct['src'],headers=headers,code=404)
+# An editor session, even with both headers, never widens the display controller.
+assert request(guest,prefix=route+'api.php?op=kiosk&show='+slug,headers=headers)['slug']==slug
+both={**headers,'X-Studio':'1','X-Booth':'1','Content-Type':'application/json'}
+directory=Path(__file__).parent/'data'/'shows'/s['showId']
+assert route=='app/'+s['showId']+'/'
+def snapshot(folder):
+    return {p.relative_to(folder):(p.stat().st_mtime_ns,p.read_bytes()) for p in folder.rglob('*') if p.is_file()}
+published=snapshot(directory/'content')
+status=dict(slug=slug,device=d['uuid'],version=s['version'],content='ready',analytics=0,leads=0)
+for entry in ('app/ajax.php','app/api.php','pwa/api.php',route+'api.php',route+'ajax.php'):
+    for action in ('save','upload','font','access','new-code','badge-save'):
+        request(a,action,s,403,both,entry+'?op=')
+    request(a,'visits&show='+slug,code=403,headers=both,prefix=entry+'?op=')
+    assert request(guest,'status',status,headers=both,prefix=entry+'?op=')['version']==s['version']
+request(a,'status',status,403,both)
+request(a,'visit',status,403)
+request(a,'save',s,403,both)
+assert snapshot(directory/'content')==published
+print('PASS separated app and editor controllers, legacy sync, authenticated SQL fallback and unchanged content')
 api('register',dict(uuid=str(uuid.uuid4()),slug=slug,code=s['showCode']),d,expected=409)
 assert api('kiosk&show='+slug,d=d)['title']==s['title']
 assert len(request(a,'devices&show='+slug))==1
@@ -119,7 +163,14 @@ for ts in [stamp,stamp,stamp-5]:
     assert api('visit',dict(contact,ts=ts),d)['ok']
 assert request(a,'dashboard')[slug]['leads']==1
 assert slug not in request(b,'dashboard')
-assert len(request(a,'visits&show='+slug))==1
+saved=request(a,'visits&show='+slug)
+assert len(saved)==1
+link=saved[0]['delivery']['link']
+assert link.startswith('./share/?id=')
+assert request(guest,prefix=link[2:],data=b'item=0',headers={'Content-Type':'application/x-www-form-urlencoded'})==f
+request(guest,prefix='shows/'+s['showId']+'/media/'+filename,code=404)
+request(guest,prefix='shows/'+s['showId']+'/content/app.json',code=404)
+print('PASS private show storage and token-authorized download of an uploaded image')
 request(a,'logout',{})
 request(a,code=401)
 for attempt in range(3):
@@ -128,7 +179,7 @@ for attempt in range(3):
 request(a,'login',first,422)
 request(a,'login',dict(first,**fixture_code('register-account')),422)
 request(a,'login',dict(first,**fixture_code('login')))
-assert request(a)[0]['slug']==slug
+assert {row['slug'] for row in request(a)}=={slug,copy['slug']}
 request(a,'logout',{})
 request(a,'login',first)
 request(a,'logout',{})

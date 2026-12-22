@@ -1,11 +1,26 @@
 # Booth2Lead — plan razvoja
 
+## Sledeće po redu
+
+1. [x] Pojednostaviti folder sajma na `shows/<uuid>/{content,media,live}`. Proveriti stari raspored, nastavak prenosa i zaštitu pristupa.
+2. [ ] Sačuvati potvrđeni sken u IndexedDB pre slanja i odvojeno u `live/` na serveru pre poziva organizatoru. Obe kopije nose isti UUID. Ponovno slanje čuva original i ne troši novu pretragu. Omogućiti proveru i oporavak sačuvanih skenova uz kontrolu pristupa i roka čuvanja.
+3. [ ] Primeniti zajednički profil po uzoru na `mmUser` iz Kenvue. Objediniti ime, prezime, firmu, poziciju, kontakt, adresu, broj bedža i izvor podataka u Leads i CSV. Podatke držati odvojeno od anonimne analitike.
+4. [ ] Mapirati američke sajmove, dobavljače i podržane formate. Cilj je deset izbora sa jasnim uslovima aktivacije. Svaki plaćeni API proveriti na testnom bedžu uz dozvolu organizatora.
+5. [ ] Uvesti jedan cenovnik za sajt, editor i buduću naplatu. Definisati valutu, period, ekran po licenci, module i doplate. Cena potvrđene kupovine ostaje sačuvana. Uskladiti različite nazive paketa u prodajnom predlogu i na sajtu.
+6. [ ] Dovršiti javne stranice i informacije o prodavcu, podršci, privatnosti i uslovima. Proveriti hosting sa PHP-om, MariaDB i trajnim privatnim diskom iza [Cloudflare proxy-ja](https://developers.cloudflare.com/learning-paths/prevent-ddos-attacks/baseline/proxy-dns-records/). [Workers koristi privremeni prostor za upis](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/). Isprobati sinhronizaciju, download i povratak iz rezervne kopije pre javnog puštanja.
+7. [ ] Dodati Spin Wheel kao opcioni modul uz zajednički ekran rezultata. Zatim proveriti interesovanje za kviz o proizvodima, foto-štand i potragu za QR kodovima po uzoru na [Captello](https://www.captello.com/activations-engagement). Proveriti uslove za nagrade pre uključivanja naplate.
+
+### Prodaja preko partnera u SAD
+
+Za početak proceniti direktnu prodaju iz Srbije uz proviziju za preporuke. Ako kupac traži lokalnog dobavljača, razmotriti ugovorenog američkog preprodavca licenci. Razjasniti pravo distribucije, cenu, fakturisanje, odgovornost za povraćaje, poreske obaveze i podršku. Pristup podacima posetilaca ne dolazi automatski uz prodajni ugovor. Pre aktivacije proveriti [ograničenja Stripe-a za naplatu u ime drugih](https://stripe.com/legal/restricted-businesses), [podržane zemlje kod Paddle-a](https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported-by-paddle) i [uslove za igre i nagrade](https://www.paddle.com/help/start/intro-to-paddle/what-am-i-not-allowed-to-sell-on-paddle/).
+
 ## Urađeno lokalno
 
 - Odvojena javna prezentacija, paketi bez cena, kontakt forma i upiti vlasniku sajta. Prijava u editor je na `/studio.php`.
 - Windows pokretač za Google Chrome, kiosk i opcioni prozor za prodaju. Prva priprema preuzima sve potrebne fajlove. Provera keša i automatski zvuk videa po sajmu.
 - Zajednički host za više sajmova preko `B2L_VISITOR_ONLY=1`. Proverena sinhronizacija odvojenih lokalnih hostova.
-- Pregledač posle odobrenja i preuzimanja prikazuje `/pwa/#UUID`. Oznaka se pamti i u kolačiću. Uređaj se vraća na aktivni sajam koristeći lokalni zapis u IndexedDB.
+- Kratak kod sajma upućuje na stalan URL `/app/<UUID>/`. Povezivanje koristi slobodno mesto, podrazumevano jedno po sajmu. U editoru su **Devices**, **New code**, **Disconnect** i **Block**.
+- Meni pri pokretanju nudi izbor sačuvanog sajma ili unos novog koda. Opciono odbrojavanje traje 10 sekundi. Svaki sajam ima svoj keš i ključeve. Windows installer opciono dodaje drugi Chrome profil.
 
 ## Jedna PWA za desktop, tablet i telefon
 
@@ -17,13 +32,14 @@ Svi uređaji na istom štandu koriste isti katalog, podešavanja i kod sajma. Ra
 | Tablet | PWA u pregledaču ili sa početnog ekrana | Portret, pejzaž i zaključavanje na jednu aplikaciju |
 | Telefon | Ista PWA na manjem ekranu | Meni, katalog, korpa, forme i tastatura na uskom ekranu |
 
-- [ ] Proveriti tok od otvaranja kataloga do slanja upita na sva tri tipa uređaja. Na telefonu proveriti i da tastatura ostavlja vidljivim aktivno polje i dugme za nastavak.
+- [x] U lokalnom Chrome-u na dimenzijama desktopa, tableta i telefona proveren je tok od kataloga do slanja upita. Tri nezavisna profila sa istim sadržajem sačuvala su po jedan upit bez interneta. Posle ponovnog povezivanja potvrđena su tri zasebna kontakta bez duplikata. Provera obuhvata rotaciju, aktivno polje, tastaturu i komande za nastavak i slanje.
+- [ ] Ponoviti tu proveru na fizičkim uređajima sa sistemskim gestovima i tastaturom, uključujući iPad i Android.
 - [ ] Na macOS-u prvo testirati PWA iz [Safari Dock-a](https://support.apple.com/en-gb/104996) i [Chrome-a](https://support.google.com/chrome/answer/9658361?hl=en). Upariti iz otvorene web aplikacije i proveriti ponovno pokretanje bez mreže. Zaključavanje celog uređaja proveriti odvojeno.
 - [ ] Ako bude potreban poseban Mac pokretač za distribuciju van App Store-a, proceniti trošak [Apple Developer ID potpisa i notarizacije](https://developer.apple.com/help/account/certificates/create-developer-id-certificates). Za Windows pokretač i installer tražiti ponudu za [Code Signing za Microsoft Authenticode](https://www.ssl.rs/en/certificates/digicert-code-signing/).
 
 ### Tablet kao kiosk
 
-Osoblje otvara namensku HTTPS adresu `/pwa/`. Na početnom ekranu unosi šestocifreni heksadecimalni kod sajma, zatim odobrava uređaj u editoru i čeka kraj preuzimanja. Na istom profilu sledeći put se otvara poslednji aktivni sajam. Drugi uređaj treba svoje odobrenje čak i sa kopiranim linkom. Posle brisanja podataka sajta potrebno je ponovno povezivanje.
+Osoblje otvara namensku HTTPS adresu `/app/`, unosi šest znakova koda sajma i čeka prvo potpuno preuzimanje. Pri sledećem pokretanju bira sajam. Na novom uređaju kopirani URL traži povezivanje. Pre brisanja podataka sajta proveri slanje kontakata i oslobodi mesto u editoru.
 
 - [ ] Na iPad-u prvo dodati [web aplikaciju na početni ekran](https://support.apple.com/guide/ipad/ipad8f1f7a29/ipados), zatim je otvoriti sa ikone, povezati i isprobati [Guided Access](https://support.apple.com/en-us/111795) sa šifrom za izlaz.
 - [ ] Na Android tabletu proveriti [kačenje aplikacije uz PIN](https://support.google.com/android/answer/9455138). Za uređaje pod upravljanjem testirati [kiosk režim sa dozvoljenom adresom](https://developers.google.com/android/management/policies/dedicated-devices).
@@ -82,34 +98,52 @@ Do tri nivoa, na primer **Furniture → Seating → Armchairs**. Na štandu Prod
 
 ## Leaderboard
 
-**Status · Planirano**
+**Dostupno u lokalnoj verziji v61.** Uključi **Modules → Leaderboard** za sajam koji ima bar jednu aktivnu igru. Posle pobede igrač može da podeli ime ili nadimak, opcioni inicijal i bodove. Za svaku igru uzima se najbolja podeljena runda te posete. Na vrhu liste je osam rezultata.
 
-Na štandu sa četiri kioska posetioci mogu da igraju istu igru, a na posebnom televizoru da vide zajedničku rang-listu. Za oba prikaza koriste se ista PWA i isti **Show Code**.
+- **Show** otvara interaktivni prikaz. Rang-lista je dostupna iz Games.
+- **Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir otvara ulaz.
+- **Leaderboard** na početnom izboru aplikacije pretvara taj uređaj u zaseban ekran. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
 
-### Podešavanje
+Svi ekrani dobijaju isti katalog. Prikaz proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
 
-- Izlagač uključuje modul **Leaderboard** za ceo sajam u online editoru. Kada je modul isključen, kiosk se pokreće kao i do sada.
-- Pri prvom povezivanju uređaja sa sajmom osoblje bira **Interactive Kiosk** ili **Leaderboard**. Aplikacija pamti izbor lokalno za taj sajam. Osoblje ga može promeniti kroz **Staff Settings**.
-- Svi kiosci zadržavaju zajednički katalog i igre. Izbor režima određuje samo ulogu ekrana.
+Naredni koraci su opisani u [smernicama za JSON module](app_architecture.txt). Pre izlaska na sajam proveri dva stvarna uređaja na odvojenim mrežama i vidljivost TV ekrana sa udaljenosti.
 
-### Prikazi
+### Planirano — izbor prikaza za zaseban ekran
 
-| Režim | Šta posetilac vidi |
-| --- | --- |
-| **Interactive Kiosk** | Posle igre vidi svoj rezultat i plasman za tu igru. Bez interneta vidi rang-listu tog kioska. |
-| **Leaderboard** | Na posebnom ekranu vidi rezultate sa svih povezanih kioska po igrama, u bojama izlagača. Prikaz se automatski osvežava, radi uspravno i vodoravno i ne beleži posete ili kontakte. |
+Pri izboru **Leaderboard** osoblje bira šta se vidi na tom ekranu.
 
-Na javnoj rang-listi prikazuju se inicijali ili nadimak i rezultat. Mejl, podaci sa bedža i sadržaj korpe ostaju van javnog prikaza.
+- **One game** — izaberi jednu aktivnu igru. Njena rang-lista ostaje na ekranu bez rotacije. Novi rezultati menjaju samo poredak.
+- **All games** — za visok TV bez dodira predvideti istovremeni prikaz odvojenih lista sa nazivima igara i krupnim rezultatima. Proveriti čitljivost u portretu i pejzažu. Ne sabirati bodove različitih igara.
+- Postojeću automatsku rotaciju razmotriti kao poseban izbor **Rotate**, samo kada je osoblje želi. Prikaz svih igara mora da bude upotrebljiv i bez ručnog prebacivanja.
 
-### Veza i rad bez interneta
+Ako sajam ima samo jednu aktivnu igru, otvori je direktno. Pamti izbor lokalno po uređaju i sajmu. Ne menjaj zajednički katalog, prikaz u Games ili Attract loop. Ako organizator isključi izabranu igru, prikaži preostale liste ili obaveštenje da nema aktivnih igara.
 
-Za zajedničku rang-listu uživo svaki uređaj se povezuje direktno sa Booth2Lead serverom preko interneta. Mogu koristiti različite mreže, uključujući mobilni hotspot. Na štandu se ne instalira server i ne podešava posebna lokalna mreža.
+Provera na štandu — posle ponovnog pokretanja i povratka mreže TV ostaje na izabranoj igri. Prikaži novi rezultat sa drugog kioska bez dodira, prelaska na drugu igru ili otvaranja posete.
 
-Ako veza nestane, igre nastavljaju da rade. Kiosk čuva rezultate lokalno. Poseban ekran zadržava poslednju primljenu rang-listu sa vremenom ažuriranja. Po povratku veze kiosci šalju rezultate, a server prihvata svaki rezultat samo jednom.
+### Provera kapaciteta pre prodaje većeg broja licenci
 
-### Provera pre objave
+Simulirati 1.000 i 1.500 istovremeno aktivnih ekrana na planiranom hostingu. Posebno izmeriti prvo preuzimanje medija, redovne provere, rezultate uživo, aktivne posete i slanje zaostalih podataka posle prekida veze. Razdvojiti mnogo sajmova od jednog sajma sa mnogo ekrana. Pratiti broj SQL konekcija, trajanje zahteva (p95/p99), zauzeće PHP procesa, prenos, čekanje na fajlove i greške. Uporediti broj potvrđenih i stvarno sačuvanih jedinstvenih zapisa.
 
-- [ ] Posle ponovnog pokretanja svaki uređaj pamti izabrani režim.
-- [ ] Rezultati sa dva kioska na različitim mrežama stižu na isti ekran i prikazuju se odvojeno po igrama.
-- [ ] Posle prekida i ponovnog slanja isti rezultat se na rang-listi vidi samo jednom.
-- [ ] Ekran rang-liste ne prikazuje kontaktne podatke i ne povećava broj poseta u analitici.
+## UUID sajma
+
+- [x] V65 koristi isti stalni UUID u adresi kioska, putanji na serveru i lokalnim podacima aplikacije.
+- [x] MySQL povezuje kratki PIN sa UUID-om. Promena PIN-a čuva adresu i podatke. Pristup zahteva i proveren ključ uređaja.
+- [x] Prenos postojećih foldera i nadogradnja starog offline profila provereni su uz sačuvane medije i neposlatu posetu.
+- [ ] Pre javne objave dodati nadzor i zaštitu od raspodeljenih pokušaja unosa kodova na hostingu.
+
+## Prava upisa po sajmu
+
+- [x] Svaki sajam ima `shows/<uuid>/` sa odvojenim folderima `content/`, `media/` i `live/`. Konfiguracija glavnog servera je van projekta.
+
+- [x] V64 koristi `app/ajax.php` za kiosk i `api.php` za editor. Prethodne adrese kioska vode do istog kontrolera.
+- [x] Potvrđen uređaj upisuje samo u `live/` svog sajma. Editor objavljuje `content/`, koristi servisne brave i opoziva dozvole uređaja.
+- [x] Provereni su stari klijenti, promena koda, odjava, dva različita sajma i folder bez aktivne objave.
+- [ ] Pri izboru hostinga proveriti odvojene sistemske dozvole PHP procesa za editor i kiosk.
+
+## Analitika završenih poseta
+
+- [x] Kiosk v63 čuva radnje u IndexedDB tokom posete. Završenu posetu šalje jednom, pod istim UUID-om i posle prekida mreže.
+- [x] PHP dopisuje jedan JSON red u privatni `live/analytics.log` po sajmu. Ponovni prijem istog UUID-a sa istog uređaja vraća potvrdu bez dupliranja.
+- [x] Provereno je konkurentno slanje sa tri PHP procesa, prekinut poslednji upis, povratak mreže, oporavak posete posle naglog zatvaranja i prikaz u editoru.
+- [x] Editor prikazuje i stare posete. Starije aplikacije šalju međustanja po starom protokolu do prelaska na v63.
+- [ ] Na hostingu izmeriti vreme provere UUID-a i učitavanja izveštaja na najvećem očekivanom sajmu. Uključiti grupno slanje offline poseta.

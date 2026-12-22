@@ -33,28 +33,24 @@ async function startLoopVideo(video, sound, signal, onFailure) {
   }
 }
 visitorNav.register('attract', {
+  route: false,
   beforeShow({ node, params }) {
     const cfg = currentLoop();
     node.innerHTML = `<div class="loopStage"><button class="tapVideo" type="button" aria-label="Tap to explore"><video ${videoGuard} loop src="${esc(params.src)}"></video>${cfg.hint ? `<span>${esc(cfg.hint)}</span>` : ''}</button>${preview ? btn('exitpreview', 'Exit preview', 'x', 'outline') : ''}</div>`;
     paintBrand(node.firstElementChild, activeBrand());
   },
-  onShow({ node, params, signal }) {
-    stopIdle();
+  onShow({ node, params, signal, onClick, on }) {
     const video = node.querySelector('video');
-    node.querySelector('.tapVideo').addEventListener(
-      'click',
-      () => {
-        visitorNav.navigate('welcome');
-        if (currentLoop().tap === 'start' && hasContent(availableItems())) checkIn();
-      },
-      { signal },
-    );
+    onClick('.tapVideo', () => {
+      visitorNav.navigate('welcome');
+      if (currentLoop().tap === 'start' && hasContent(availableItems())) checkIn();
+    });
     const fallback = () => {
       if (signal.aborted) return;
       brokenClip = params.src;
       visitorNav.navigate('welcome');
     };
-    video.addEventListener('error', fallback, { signal });
+    on(video, 'error', fallback);
     startLoopVideo(video, currentLoop().sound === true, signal, fallback);
   },
   beforeHide({ node }) {

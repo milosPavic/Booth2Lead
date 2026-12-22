@@ -1,4 +1,4 @@
-from client import api, admin, access, URL, uuid, secrets, time
+from client import api, admin, access, allow_displays, URL, uuid, secrets, time
 def check():
  seed=next(x for x in admin() if x['slug']=='milan-2027')
  slug='qa-'+str(uuid.uuid4())
@@ -15,15 +15,14 @@ def check():
  api(op,expected=403)
  api('visits&show='+slug,expected=403)
  api('access',{},expected=403)
+ allow_displays(slug,4)
  ds=[];catalogs=[]
  for n in range(1,5):
   d=dict(uuid=str(uuid.uuid4()),slug=slug,secret=secrets.token_hex(32))
   reg=dict(uuid=d['uuid'],slug=slug,code=code)
   grant=api('register',reg,d)
-  assert grant['state']=='pending' and grant['number']==n
+  assert grant['state']=='approved' and grant['number']==n
   d['number']=n;ds.append(d)
-  api(op,d=d,expected=403)
-  assert access(d,'approved')['ok']
   assert api('register',reg,d)['state']=='approved'
   c=api(op,d=d);catalogs.append(c)
   assert 'showCode' not in c and 'importQueue' not in c and c['collections'][0]['products']==[s['products'][0]['id']]
@@ -42,5 +41,5 @@ def check():
  assert api(op,d=ds[0])==c
  assert access(d,'approved')['ok']
  assert api(op+'&version='+str(c['version']),d=d)['unchanged']
- print('PASS approvals, 4 display IDs, catalog parity, protected visitors, contact retries, block and restore, icon and product membership')
+ print('PASS show code, 4 display IDs, catalog parity, protected visitors, contact retries, block and restore, icon and product membership')
 if __name__=='__main__':check()

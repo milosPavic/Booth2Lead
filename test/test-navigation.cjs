@@ -3,8 +3,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const ctx = vm.createContext({
-  TextEncoder, qrcode: require('../code/pwa/qrcode.js'), icon: () => '',
-  idle() {}, visitorNav: { register() {} }, category: 'A',
+  TextEncoder, qrcode: require('../code/app/qrcode.js'), icon: () => '',
+  idle() {}, visitorNav: { register() {} },
 });
 for (const file of ['collection-tree', 'pages/gallery', 'business-card', 'pages/attract']) {
   vm.runInContext(fs.readFileSync(__dirname + '/../code/' + file + '.js', 'utf8'), ctx);
@@ -17,11 +17,17 @@ const available = {
   products: [{id: 'p1', items: ['m1','m2','m3']}, {id: 'p2'}, {id: 'p3'}],
   groups: [{id: 'A', items: ['m0','m1','m2'], products: ['p1','p3']}]
 };
-const media = ctx.lightboxItems(available, {name:'gallery'});
+const media = ctx.lightboxItems(available, {name:'gallery',params:{collection:'A'}});
 const related = ctx.lightboxItems(available, {name:'product', params:{id:'p1'}});
-const products = ctx.collectionEntries(available, 'products');
+const products = ctx.collectionEntries(available, 'products', 'A');
 const ids = list => list.map(item => item.id);
 assert.deepEqual(ids(media), ['m0','m1']);
+const filtered = type => ({name:'gallery', params:{mediaType:type,collection:'A'}});
+assert.deepEqual(ids(ctx.lightboxItems(available,filtered('image'))),['m0']);
+assert.deepEqual(ids(ctx.lightboxItems(available,filtered('video'))),['m1']);
+assert.deepEqual(ids(ctx.gallerySelection(available,filtered('pdf')).items),['m2']);
+assert.deepEqual(ids(ctx.lightboxItems(available,filtered('pdf'))),[]);
+assert.deepEqual(ids(ctx.lightboxItems(available,{name:'product',params:{id:'p1',mediaType:'video'}})),['m1','m3']);
 assert.deepEqual(ids(related), ['m1','m3']);
 assert.deepEqual(ids(products), ['p1','p3']);
 const surface = {classList: {add() {}}};

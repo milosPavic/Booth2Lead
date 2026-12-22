@@ -1,15 +1,16 @@
-from client import api, admin, access, URL, uuid, secrets, time
+from client import api, admin, allow_displays, URL, uuid, secrets, time
 s=next(x for x in admin() if x['slug']=='milan-2027')
 slug='card-'+str(uuid.uuid4())
 s.update(slug=slug,title='Card preview',version=0,modules=dict(checkin=True,badge=False,basket=True,analytics=True),
          attract=dict(mode='welcome',seconds=120,promptAfter=60,mediaId='',filename='',src='',tap='welcome',hint=''))
 s.pop('survey',None)
 s=admin('save',s)
+allow_displays(slug,2)
 screens=[]
 for i in range(2):
  d=dict(uuid=str(uuid.uuid4()),slug=slug,secret=secrets.token_hex(32))
  d['number']=api('register',dict(uuid=d['uuid'],slug=slug,code=s['showCode']),d)['number']
- access(d,'approved');screens.append(d)
+ screens.append(d)
 def catalog():
  data=[api('kiosk&show='+slug,d=d) for d in screens]
  assert data[0]==data[1]

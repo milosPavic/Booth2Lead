@@ -5,10 +5,10 @@
 Windows paket sadrži pokretač za postojeći Google Chrome. Google Chrome i .NET Framework 4.8 treba da budu na Windows računaru. PHP i MariaDB rade na centralnom serveru. Zatvori prethodni režim pre promene, jer isti Windows nalog i profil čuvaju isti identitet, preuzeti katalog i red za slanje.
 
 1. Na računaru za pripremu verzije koriste se ugrađeni C# kompajler za .NET Framework i Inno Setup 6.
-2. Za lokalnu probu pokreni `Booth2Lead.cmd` iz korena projekta, a zatim `powershell.exe -NoProfile -File .\windows\Build-Kiosk.ps1 -Local`. Rezultat je `windows\build\Booth2Lead-Kiosk-Local-Setup.exe`, vezan za `http://127.0.0.1:8765/pwa/`. Ta adresa važi samo na računaru sa lokalnim serverom.
-3. Za rad na drugim računarima u [kiosk-host.txt](../code/devp/kiosk-host.txt) dodaj jedan red sa stvarnom javnom HTTPS adresom koja se završava sa `/pwa/`. Pokreni `powershell.exe -NoProfile -File .\windows\Build-Kiosk.ps1`. Rezultat je `windows\build\Booth2Lead-Kiosk-Setup.exe`. Isti paket važi za sve štandove. Pre spoljne distribucije potpiši pokretač i instalacioni paket svojim sertifikatom.
-4. Instaliraj paket na izložbenom nalogu. Otvori **Booth2Lead Kiosk** na desktopu. Prvo povezivanje zahteva mrežu. Unesi kod sajma i u editoru odobri zahtev. Sačekaj da se preuzmu svi fajlovi. Ako veza pukne tokom pripreme, pokušaj ponovo. Fajlovi koji su već sačuvani se koriste ponovo.
-5. Sledeće pokretanje proverava server i nastavlja sa poslednjim sačuvanim sadržajem kada nema mreže. Novi katalog se prikazuje između poseta tek kad su stigli svi potrebni fajlovi. Ostaviti aplikaciju otvorenu dok se kontakti, ankete i analitika ne pošalju. Pre brisanja profila proveriti oba statusa sinhronizacije.
+2. Za lokalnu probu pokreni `Booth2Lead.cmd` iz korena projekta, a zatim `powershell.exe -NoProfile -File .\windows\Build-Kiosk.ps1 -Local`. Rezultat je `windows\build\Booth2Lead-Kiosk-Local-Setup.exe`, vezan za `http://127.0.0.1:8765/app/`. Ta adresa važi samo na računaru sa lokalnim serverom.
+3. Za rad na drugim računarima u [kiosk-host.txt](../code/devp/kiosk-host.txt) dodaj jedan red sa stvarnom javnom HTTPS adresom koja se završava sa `/app/`. Pokreni `powershell.exe -NoProfile -File .\windows\Build-Kiosk.ps1`. Rezultat je `windows\build\Booth2Lead-Kiosk-Setup.exe`. Isti paket važi za sve štandove. Pre spoljne distribucije potpiši pokretač i instalacioni paket svojim sertifikatom.
+4. Instaliraj paket na izložbenom nalogu. Otvori **Booth2Lead Kiosk** na desktopu. Prvo povezivanje zahteva mrežu. Unesi kod sajma iz editora. Ako ima slobodnog mesta, server odmah povezuje uređaj. Sačekaj da se preuzmu svi fajlovi. Ako veza pukne tokom pripreme, pokušaj ponovo. Fajlovi koji su već sačuvani se koriste ponovo.
+5. Pri sledećem pokretanju odaberi sajam i pritisni **Next**. Opcija **Start last show in 10s** uključuje automatski nastavak. Bez mreže radi poslednja preuzeta verzija. Novi katalog se prikazuje između poseta tek kad su stigli svi potrebni fajlovi. Ostaviti aplikaciju otvorenu dok se kontakti, ankete i analitika ne pošalju. Pre brisanja profila proveriti oba statusa sinhronizacije.
 
 ## Dva načina prikaza
 
@@ -21,7 +21,23 @@ Windows paket sadrži pokretač za postojeći Google Chrome. Google Chrome i .NE
 "…\Booth2Lead-Kiosk.exe" --windowed --width=720 --height=1280 --x=-720 --y=0
 ```
 
-Za oba režima pokretač koristi `%LOCALAPPDATA%\Booth2Lead\Kiosk`. Chrome dobija opciju `--autoplay-policy=no-user-gesture-required` u posebnom procesu. Ona važi za ceo taj proces, pa taj profil koristi samo za kiosk. Zvuk uključi po sajmu u **Attract loop**, uz snimak koji ima audio kanal. Aplikacija ne pomera miš, ne šalje klikove i ne menja jačinu zvuka u Windowsu. Kod upravljanih računara proveri [Chrome pravila za automatski zvuk](https://developer.chrome.com/blog/autoplay/) i [AutoplayAllowlist](https://chromeenterprise.google/policies/autoplay-allowlist/) za konkretan sajt. Pokretač sa `--check` proverava parametre i detekciju Chromea bez otvaranja prozora.
+**Update on startup** prvo proverava aplikaciju, zatim sve sajmove sačuvane u istom profilu. Računari podrazumevano imaju uključenu opciju. Na telefonima i tabletima sa Androidom ili iPadOS-om je isključena. Izbor se pamti po profilu. Ako se veza vrati dok čekaš u meniju, uključena opcija ponavlja proveru. Slanje sačuvanih kontakata i analitike radi nezavisno od ovog izbora.
+
+Na ekranu **Choose a show** dugme **Update** stoji između **Enter new code** i **Next**. Dostupno je kad je **Update on startup** isključeno, uređaj je na mreži i provera nije u toku. Ručno ažuriranje proverava aplikaciju pa sve sačuvane sajmove. Izbor sajma ostaje isti i pokretanje čeka **Next**.
+
+Mali krug uz verziju aplikacije vidi se tokom ručne provere i preuzimanja. Posle promene uz ažuriranu stavku prikazuju se prethodna i nova verzija, na primer **v9 → v10**. Bez mreže ostaje poslednja kompletna kopija. Tokom prikaza sajma oznaka **#1 · v10** dole desno označava uređaj 1 i verziju sajma 10. Verzija aplikacije je u meniju za izbor sajma i u statusu sinhronizacije.
+
+Za uklanjanje pritisni **×** pored naziva sajma ili u meniju za osoblje otvori **Sync status → Remove show**. Proveri naziv i potvrdi. Ako ima neposlatih podataka, moraju prvo da se sinhronizuju. Katalog i preuzeti fajlovi tog sajma brišu se sa uređaja. Sajam, kontakti i analitika ostaju u editoru. Uklanjanje oslobađa isti slot kao **Disconnect** u editoru. Ako nije bilo veze, pokreni aplikaciju sa vezom da dovrši oslobađanje slota. Za ponovno povezivanje koristi važeći kod sajma.
+
+Za lokalno testiranje preko `Booth2Lead.cmd` pritisni **F5** u otvorenom sajmu. Kiosk šalje sačuvane podatke i osvežava sadržaj bez ponovnog pokretanja. Ostaju otvoreni isti ekran, korpa i započeta igra. Ako je otvorena forma ili bi nova podešavanja promenila pravila započete igre ili uklonila izbor iz korpe, preuzeti katalog stupa na snagu posle posete. **Alt + F5** preuzima i programske fajlove. Puno osvežavanje otvara istu stranicu u novoj anonimnoj probnoj poseti. Prethodna korpa, kontakt, odgovori na anketu i rezultat ostaju izvan nove posete. Otvorena igra kreće od početka. Pri pokretanju aplikacije sa desktopa i dalje se prikazuje izbor sajma. Na serveru za klijente obe prečice ostaju zaključane.
+
+Za povratak na **Choose a show** pritisni **F4** na početnom ekranu ili dok se vrti uvodni video, pa unesi **Show code** tog sajma. Tokom posete prvo izaberi **End visit** ili **Exit**.
+
+Za meni osoblja između poseta pritisni **Ctrl + Alt + S** ili zadrži dodir četiri sekunde u gornjem levom uglu. Unesi isti **Show code** kao pri povezivanju. Sačuvaj ga za osoblje preko ikonice za kopiranje ispod naziva sajma u editoru. Posle **New code** sinhronizuj uređaje pre odlaska na sajam. Bez mreže se koristi poslednji sinhronizovani kod. Kod je potreban i za uklanjanje preko **×**. **Refresh app** osvežava i aplikaciju i sadržaj i vraća isti sajam. **Sync with server** proverava podatke i katalog bez ponovnog pokretanja aplikacije. Posle osvežavanja proveri da li ima podataka koji čekaju slanje.
+
+Za više sajmova na istom uređaju dovoljan je jedan profil. **Change show** otvara meni i zaustavlja odbrojavanje. **Enter new code** dodaje sajam. Svaki sajam ima stalni URL i zaseban keš. Za istovremeni rad dva nezavisna ekrana ili potpuno odvojene Chrome podatke, u installeru po izboru dodaj **Booth2Lead Kiosk - Profile 2**. Pokretač koristi `--profile=2` i folder `%LOCALAPPDATA%\Booth2Lead\Kiosk-2`. Isto važi za brojeve 2–9999. Parametar može da se kombinuje sa `--windowed` i pozicijom prozora. Broj profila je lokalni izbor. Broj uređaja i mesto na sajmu dodeljuje server pri povezivanju. Dva profila povezana na isti sajam zauzimaju dva mesta.
+
+Za oba režima pokretač podrazumevano koristi `%LOCALAPPDATA%\Booth2Lead\Kiosk`. Chrome dobija opciju `--autoplay-policy=no-user-gesture-required` u posebnom procesu. Ona važi za ceo taj proces, pa taj profil koristi samo za kiosk. Zvuk uključi po sajmu u **Attract loop**, uz snimak koji ima audio kanal. Aplikacija ne pomera miš, ne šalje klikove i ne menja jačinu zvuka u Windowsu. Kod upravljanih računara proveri [Chrome pravila za automatski zvuk](https://developer.chrome.com/blog/autoplay/) i [AutoplayAllowlist](https://chromeenterprise.google/policies/autoplay-allowlist/) za konkretan sajt. Pokretač sa `--check` proverava parametre i detekciju Chromea bez otvaranja prozora.
 
 ## Namenski nalog i zaključavanje
 
@@ -33,8 +49,8 @@ Za oba režima pokretač koristi `%LOCALAPPDATA%\Booth2Lead\Kiosk`. Chrome dobij
 
 Postavi dva odvojena HTTPS hosta sa istim folderom `code` kao korenom i istim privatnim folderom `data`. Podesi promenljive posebno za svaki PHP proces ili host.
 
-- Administracija koristi [nalog kompanije](../README.md). Na tom hostu ostavi `B2L_SHOW` nepodešen. Kiosk se povezuje kodom sajma uz odobrenje u editoru.
-- Host za posetioce koristi `B2L_VISITOR_ONLY=1` za sve sajmove. Koren preusmerava na /pwa/. Opcioni `B2L_SHOW` ograničava host na jedan sajam. PHP odbija administrativne operacije i zahteve za katalog bez odobrenja za određeni sajam. Za `Apply` skripta proverava odgovor API-ja i oznaku `X-Booth2Lead-Visitor`. Običan lokalni editor na portu 8765 ne služi za primenu pravila.
+- Administracija koristi [nalog kompanije](../README.md). Na tom hostu ostavi `B2L_SHOW` nepodešen. Kiosk se povezuje kodom sajma dok ima slobodnih mesta.
+- Host za posetioce koristi `B2L_VISITOR_ONLY=1` za sve sajmove. Koren preusmerava na /app/. Opcioni `B2L_SHOW` ograničava host na jedan sajam. PHP odbija administrativne operacije i zahteve za katalog bez ključa uređaja za određeni sajam. Za `Apply` skripta proverava odgovor API-ja i oznaku `X-Booth2Lead-Visitor`. Običan lokalni editor na portu 8765 ne služi za primenu pravila.
 - Posetiocu nemoj dati administratorsku prijavu. Sadržaj sa poznatom direktnom adresom fajla može se preuzeti. Za poverljiv sadržaj potrebna je dodatna zaštita na serveru. Kiosk ne prikazuje spoljne sajtove.
 
 ## Priprema na izložbenom računaru
@@ -42,7 +58,7 @@ Postavi dva odvojena HTTPS hosta sa istim folderom `code` kao korenom i istim pr
 Napravi poseban standardni Windows nalog `Booth2Lead`. Prijavi se na taj nalog i pokreni PowerShell bez povišenih ovlašćenja u ovom folderu. Zameni primer tačnim URL-om svog hosta. Proveri plan pre bilo kakve izmene.
 
 ```powershell
-$url = 'https://visitor.example.org/pwa/'
+$url = 'https://visitor.example.org/app/'
 .\Booth-Chrome.ps1 -Action Plan -ShowUrl $url
 ```
 
@@ -61,7 +77,7 @@ Zatvori i ponovo pokreni Chrome. Proveri `chrome://policy`, posebno prihvaćena 
 ## Provera pre izlaganja
 
 1. **Windows se zaključava posebno.** Proveri sa administratorom ograničenja dozvoljenih programa za konkretno izdanje Windowsa. Chrome pokrenut preko `--kiosk` sam po sebi ne zaključava sistem. Microsoft opisuje opseg [Assigned Access](https://learn.microsoft.com/en-us/windows/configuration/kiosk-single-app) i [kontrolu prevlačenja sa ivica](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-lockdown). Proveri gestove na pravom ekranu, uključujući prevlačenje sa svake ivice, dugi dodir i uvećanje. Proveri i oporavak posle zatvaranja aplikacije i restarta računara.
-2. Pri prvom povezivanju unesi **Show code** iz menija editora. U **Sync status** uporedi ID zahteva na oba ekrana i odaberi **Approve**. Na početnoj strani zadrži dodir četiri sekunde u gornjem levom uglu ili pritisni Ctrl+Alt+S. Proveri **Saved on this display**. Isključi mrežu, pokreni isti profil, probaj sadržaje i napravi probni zahtev. Vrati mrežu i proveri sinhronizaciju i broj uređaja u administraciji.
+2. Pri prvom povezivanju unesi **Show code** iz menija editora. U **Sync status** proveri broj uređaja i zauzetost mesta. Na početnoj strani zadrži dodir četiri sekunde u gornjem levom uglu ili pritisni Ctrl+Alt+S, pa unesi **Show code**. Proveri **Saved on this display**. Isključi mrežu, pokreni isti profil, probaj sadržaje i napravi probni zahtev. Vrati mrežu i proveri sinhronizaciju i broj uređaja u administraciji.
 3. Ako se koristi skener, podesi ga u USB HID režimu tastature. U **Modules** uključi Badge scanner, proveri prefiks za sajam i završni Enter. Testiraj pravi bedž na prijavi i proveri njegov zapis u Leads. Ukloni tastaturu i onemogući posetiocima pristup drugim ulazima.
 4. Proveri izlazak iz igre, povratak na početak posle neaktivnosti i pražnjenje korpe. Ne briši profil dok su zahtevi u redu za slanje.
 

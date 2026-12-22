@@ -31,7 +31,7 @@ if /i "%~1"=="kiosk" goto kiosk
 start "" "%address%"
 goto keep
 :kiosk
-set "url=%address%pwa/"
+set "url=%address%app/#desktop"
 set "chrome=%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"
 if not exist "%chrome%" set "chrome=%ProgramFiles%\Google\Chrome\Application\chrome.exe"
 if not exist "%chrome%" set "chrome=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"

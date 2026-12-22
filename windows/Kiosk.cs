@@ -32,8 +32,13 @@ internal static class Kiosk {
     }
 
     internal static ProcessStartInfo LaunchInfo(string[] args) {
+        int unused;
+        return LaunchInfo(args, out unused);
+    }
+    static ProcessStartInfo LaunchInfo(string[] args, out int profileId) {
         bool windowed = false, kiosk = false;
         int width=1280, height=800, x=0, y=0;
+        profileId=1;
         var keys = new HashSet<string>();
         foreach (string arg in args) {
             if (arg == "--check") continue;
@@ -43,6 +48,11 @@ internal static class Kiosk {
             if (arg == "--kiosk") { kiosk=true; continue; }
             if (parts.Length!=2) throw new ArgumentException("Use --windowed or --kiosk.");
             switch (parts[0]) {
+                case "--profile":
+                    if (!Int32.TryParse(parts[1],NumberStyles.None,CultureInfo.InvariantCulture,out profileId)
+                        || profileId < 1 || profileId > 9999 || parts[1]!=profileId.ToString(CultureInfo.InvariantCulture))
+                        throw new ArgumentException("Use a profile number from 1 to 9999.");
+                    break;
                 case "--width": width=Number(parts[1],360,16384); break;
                 case "--height": height=Number(parts[1],320,16384); break;
                 case "--x": x=Number(parts[1],-32768,32767); break;
@@ -50,28 +60,32 @@ internal static class Kiosk {
                 default: throw new ArgumentException("Unsupported option.");
             }
         }
-        if ((kiosk && windowed) || (!windowed && (keys.Count>(kiosk?1:0))))
+        if ((kiosk && windowed) || (!windowed && keys.Overlaps(new [] {"--width","--height","--x","--y"})))
             throw new ArgumentException("Size and position require --windowed. Choose one mode.");
         string address;
         using (var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("VisitorUrl"))
         using (var reader=new StreamReader(stream)) address=reader.ReadToEnd().Trim();
         var url = new Uri(address,UriKind.Absolute);
         if ((url.Scheme!="https" && !(url.Scheme=="http" && url.IsLoopback)) ||
-            url.UserInfo!="" || url.Query!="" || url.Fragment!="" || url.AbsolutePath!="/pwa/")
+            url.UserInfo!="" || url.Query!="" || url.Fragment!="" || url.AbsolutePath!="/app/")
             throw new InvalidOperationException("Invalid kiosk configuration.");
         string profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                       @"Booth2Lead\Kiosk");
+        // Keep existing installations in profile 1. Other profiles are siblings, never children.
+        if (profileId != 1) profile += "-" + profileId.ToString(CultureInfo.InvariantCulture);
         // Only the dedicated display process gets this switch. Each show's video
         // still starts muted unless its exhibitor explicitly enables sound.
         string flags = "--autoplay-policy=no-user-gesture-required --no-first-run --no-default-browser-check --disable-extensions --disable-pinch " +
                        "--overscroll-history-navigation=0 --user-data-dir=\"" + profile + "\" ";
+        // A local UI hint for first-time offline setup. Never used for authentication.
+        string launchUrl = url.AbsoluteUri + "#desktop";
         if (windowed) {
             flags += String.Format(CultureInfo.InvariantCulture,"--window-size={0},{1} ",width,height);
             if (keys.Contains("--x") || keys.Contains("--y"))
                 flags += String.Format(CultureInfo.InvariantCulture,"--window-position={0},{1} ",x,y);
-            flags += "--app=\"" + url.AbsoluteUri + "\"";
+            flags += "--app=\"" + launchUrl + "\"";
         } else {
-            flags += "--kiosk \"" + url.AbsoluteUri + "\"";
+            flags += "--kiosk \"" + launchUrl + "\"";
         }
         return new ProcessStartInfo(FindChrome(), flags) { UseShellExecute = false };
     }
@@ -80,10 +94,12 @@ internal static class Kiosk {
     static int Main(string[] args) {
         bool check = Array.IndexOf(args,"--check")>=0;
         try {
-            var info = LaunchInfo(args);
+            int profileId;
+            var info = LaunchInfo(args, out profileId);
             if (check) return 0;
             bool first;
-            using (var gate = new Mutex(true, @"Local\Booth2LeadKioskDesktop", out first)) {
+            string suffix = profileId == 1 ? "" : "-" + profileId.ToString(CultureInfo.InvariantCulture);
+            using (var gate = new Mutex(true, @"Local\Booth2LeadKioskDesktop" + suffix, out first)) {
                 if (!first) return 0;
                 using (var chrome = Process.Start(info)) {
                     if (chrome == null) throw new InvalidOperationException("Google Chrome could not start.");

@@ -7,8 +7,9 @@ if (!in_array($mode, ['main','test'], true)) {
 }
 require __DIR__.'/settings.php';
 $test = $mode === 'test';
-$dir = dirname(__DIR__, 2).($test ? BOOTH_TEST_STORAGE : BOOTH_STORAGE);
-if (!is_dir($dir)) mkdir($dir, 0700, true);
+$dir = boothPrivateDir($test);
+if (!$dir && getenv('B2L_LOCAL_ADMIN')) throw new RuntimeException('Set B2L_PRIVATE_DIR first.');
+if ($dir && !is_dir($dir)) mkdir($dir, 0700, true);
 $local = (bool)getenv('B2L_LOCAL_ADMIN');
 $name = $test ? 'booth2lead_test' : 'booth2lead';
 $user = $test ? 'booth_test' : 'booth_app';
@@ -54,7 +55,7 @@ $db->exec("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION'");
 $db->exec(file_get_contents(__DIR__.'/schema.sql'));
 function recordStudioSchema(PDO $db, string $mode): void
 {
-    foreach ([2,3] as $version) {
+    foreach ([2,3,4,5] as $version) {
         $db->prepare('INSERT IGNORE INTO schema_migrations(version,environment) VALUES (?,?)')->execute([$version,$mode]);
         if ($db->query("SELECT environment FROM schema_migrations WHERE version=$version")->fetchColumn() !== $mode) {
             throw new RuntimeException('Wrong database environment.');
@@ -65,7 +66,7 @@ $installed = $db->query('SELECT environment FROM schema_migrations WHERE version
 if ($installed !== false) {
     if ($installed !== $mode) throw new RuntimeException('Wrong database environment.');
     recordStudioSchema($db,$mode);
-    echo "MariaDB $mode ready. Schema v3.\n";
+    echo "MariaDB $mode ready. Schema v5.\n";
     exit;
 }
 $tables = ['shows','show_codes','devices','display_access','display_status','visits','deliveries',
@@ -77,7 +78,7 @@ foreach (array_merge(['companies','users'], $tables) as $table) {
 $db->beginTransaction();
 $db->exec("INSERT INTO companies(id,name) VALUES (1,'My company')");
 $db->exec("INSERT INTO plans(code,title) VALUES ('event','Event Pass'),('starter','Starter'),('professional','Professional'),('enterprise','Enterprise')");
-if (is_file($dir.'/studio.sqlite')) {
+if ($dir && is_file($dir.'/studio.sqlite')) {
     $source = new PDO('sqlite:'.$dir.'/studio.sqlite');
     $source->setAttribute(PDO::ATTR_STRINGIFY_FETCHES,true);
     $source->exec('PRAGMA query_only=ON');
@@ -124,8 +125,10 @@ if (!$db->query('SELECT COUNT(*) FROM shows')->fetchColumn() && ($local || $test
     $db->prepare('INSERT INTO shows(slug,body,company_id) VALUES(?,?,1)')->execute([$demo['slug'],json_encode($demo)]);
 }
 $asset = $db->prepare('INSERT INTO uploads(filename,company_id,bytes) VALUES (?,1,?)');
-foreach (scandir($dir) as $name) {
-    if (preg_match('/^[a-f0-9]{32}\.(jpg|png|webp|mp4|webm|pdf|woff2?|otf|ttf)$/D',$name)) $asset->execute([$name,filesize("$dir/$name")]);
+// The legacy SQLite installation kept uploads alongside the old data/shows folder.
+$legacy = dirname(__DIR__,2).($test ? BOOTH_TEST_STORAGE : '/data');
+foreach (is_dir($legacy) ? scandir($legacy) : [] as $name) {
+    if (preg_match('/^[a-f0-9]{32}\.(jpg|png|webp|mp4|webm|pdf|woff2?|otf|ttf)$/D',$name)) $asset->execute([$name,filesize("$legacy/$name")]);
 }
 if ($test && $local) {
     $file = $dir.'/runner.json';

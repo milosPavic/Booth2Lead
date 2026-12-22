@@ -1,5 +1,6 @@
-/data/*
-!/data/.htaccess
+/data/
+/shows/*
+!/shows/.htaccess
 *.sqlite*
 *.key
 .env

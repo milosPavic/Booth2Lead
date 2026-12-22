@@ -50,6 +50,10 @@ function deal21(deck = freshDeck()) {
     dealer,
     hit,
     stand,
+    get won() {
+      const p = handValue(player), d = handValue(dealer);
+      return !!result && p <= 21 && (d > 21 || p > d);
+    },
     get result() {
       return result;
     },
@@ -62,10 +66,9 @@ function cardFace({ rank, suit }) {
   return `<div class="playingCard ${red ? 'redSuit' : ''}" role="img" aria-label="${rank} of ${name}">${corner}<b>${suit}</b>${corner}</div>`;
 }
 function start21(ctx, image, log) {
-  const stage = ctx.node.querySelector('.content');
-  const round = deal21();
-  stage.className = 'content playing table21';
-  stage.innerHTML = `<div class="gameHead"><button class="btn outline" data-back>${icon('arrow-left')}Games</button><h2>21</h2><span>Beat the dealer without going over 21.</span></div>
+  const hands = gameConfig().hands || 5;
+  let current = 0, wins = 0, ties = 0, round;
+  const { stage } = gameStage(ctx, log.game, 'table21', `
  <div class="felt">
   ${image ? `<img class="feltBackdrop" src="${esc(image.src)}" alt="">` : ''}
   <div class="hand21 dealerHand"></div>
@@ -73,7 +76,7 @@ function start21(ctx, image, log) {
   <div class="hand21 playerHand"></div>
   <div class="turn21"></div>
   <div class="rules21">Aces count as 1 or 11. Face cards count as 10. Dealer stands on 17.</div>
- </div>`;
+ </div>`);
   function hand(selector, name, cards, hide) {
     const shown = hide ? cards.slice(0, 1) : cards;
     const label = handValue(shown) + (hide ? ' + ?' : '');
@@ -84,27 +87,39 @@ function start21(ctx, image, log) {
     row.innerHTML = `<div class="handScore">${name}<strong>${label}</strong></div><div class="handCards" style="--cards:${cards.length}">${shown.map(cardFace).join('')}${back}</div>`;
   }
   const actions = stage.querySelector('.turn21');
-  actions.innerHTML = `<button class="btn primary" data-hit>Hit ${icon('plus', 19)}</button><button class="btn outline" data-stand>Stand ${icon('check', 19)}</button>`;
-  actions.querySelector('[data-hit]').onclick = () => {
-    round.hit();
+  function nextHand() {
+    current++;
+    round = deal21();
+    actions.innerHTML = `<button class="btn primary" data-hit>Hit ${icon('plus', 19)}</button><button class="btn outline" data-stand>Stand ${icon('check', 19)}</button>`;
+    actions.querySelector('[data-hit]').onclick = () => {
+      round.hit();
+      draw();
+    };
+    actions.querySelector('[data-stand]').onclick = () => {
+      round.stand();
+      draw();
+    };
     draw();
-  };
-  actions.querySelector('[data-stand]').onclick = () => {
-    round.stand();
-    draw();
-  };
+  }
   function draw() {
     const done = !!round.result;
+    if (round.won) wins++;
+    else if (done && handValue(round.player) === handValue(round.dealer)) ties++;
+    const progress = roundPoints(log.game, { wins, hands });
+    showProgress(stage, `Hand ${current} / ${hands}`, progress);
     hand('.dealerHand', 'Dealer', round.dealer, !done);
     hand('.playerHand', 'You', round.player, false);
     stage.querySelector('.line21 strong').textContent = round.result || 'Your turn';
     if (!done) return;
-    actions.innerHTML = `<button class="btn primary" data-game="twentyOne">Play again ${icon('refresh-cw', 18)}</button><button class="btn outline" data-back>All games</button>`;
-    if (!log.complete) {
-      log.complete = true;
-      if (show.modules.analytics) record();
+    if (current === hands) {
+      const losses = hands - wins - ties;
+      const outcome = wins > losses ? 'win' : wins === losses ? 'tie' : 'loss';
+      finishGame(ctx, log, { wins, hands, ties }, `${wins} of ${hands} hands won`, outcome);
+    } else {
+      actions.innerHTML = `<button class="btn primary" data-next-hand>Next hand ${icon('arrow-right', 18)}</button>`;
+      actions.firstElementChild.onclick = nextHand;
     }
   }
-  draw();
+  nextHand();
   window.scrollTo(0, 0);
 }

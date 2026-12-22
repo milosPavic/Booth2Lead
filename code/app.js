@@ -17,7 +17,7 @@ const logo = () =>
   `<div class="logo"><svg viewBox="0 0 44 40" width="37" height="36" fill="currentColor"><path d="M2 8L14 2V32L2 38Z M17 2L29 8V38L17 32Z M32 8L43 2V32L32 38Z"/></svg><strong>${esc(schema.product)}</strong></div>`;
 const size = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB');
 const post = (action, body) =>
-  api('./api.php?op=' + action, {
+  api('./api.php?op=' + action + (body instanceof FormData && show?.slug ? '&show=' + encodeURIComponent(show.slug) : ''), {
     method: 'POST',
     headers: { 'X-Studio': '1' },
     body: body instanceof FormData ? body : JSON.stringify(body),
@@ -129,7 +129,7 @@ async function go(p, { restore = false, filterValue = page === p ? stationFilter
   window.scrollTo(0, 0);
 }
 function fields(group, val) {
-  return schema[group]
+  return (Array.isArray(group) ? group : schema[group])
     .map((f) => {
       const req = f.required ? 'required' : '',
         v = esc(val[f.name] ?? ''),
@@ -142,7 +142,7 @@ function fields(group, val) {
 }
 function readFields(group, form) {
   return Object.fromEntries(
-    schema[group].map((f) => [
+    (Array.isArray(group) ? group : schema[group]).map((f) => [
       f.name,
       f.type === 'checkbox' ? form.elements[f.name].checked : form.elements[f.name].value.trim(),
     ]),
@@ -155,14 +155,18 @@ function showForm(create, copy = null) {
     ? {
         company: studioUser.company,
         accent: '#ef5527',
-        modules: { checkin: true, badge: false, analytics: true, basket: true },
+        modules: { checkin: false, badge: false, analytics: true, basket: true },
+        contactForms: {
+          checkin: { requireConsent: true, offerTracking: false },
+          basket: { askName: false, requireConsent: false, offerTracking: false },
+        },
         prefix: '',
         media: [],
         collections: [],
         home: 'media',
         products: [],
         ...(copy && { ...copy, title: copy.title + ' copy', version: 0, booth: '',
-          modules: { ...copy.modules, badge: false }, prefix: '', importQueue: [],
+          modules: { ...copy.modules, badge: false }, contactForms: copy.contactForms, prefix: '', importQueue: [],
           delivery: { mode: 'staff', days: 7, limit: 10, staffEmail: '' } }),
       }
     : show;
@@ -217,7 +221,8 @@ function draw(replaceUrl = false) {
   const module = schema.modules.find((m) => m.name === page);
   root.innerHTML = `<div class="shell"><div class="scrim" data-act="menu"></div><aside>${logo()}
  <button class="current" data-act="switch" aria-label="Switch show"><b class="mini">${icon('store', 18)}</b><span><strong title="${esc(s.title)}">${esc(s.title)}</strong><small>${esc(s.company)}${s.booth ? ' · ' + esc(s.booth) : ''}</small></span>${icon('chevrons-up-down', 16)}</button>
- <div class="sideCode"><div><small>Show code</small><strong>${esc(s.showCode)}</strong></div>${ib('copyCode', 'copy', 'Copy show code')}</div>
+ <div class="sideCode"><div><small>Show code</small><strong data-show-code>${esc(s.showCode)}</strong></div>${ib('copyCode', 'copy', 'Copy show code')}
+ <button type="button" class="deviceCount" data-act="page:sync">Devices <span data-slots>…</span></button></div>
  <nav><h4>Show setup</h4>${nav('collections')}${nav('library')}${nav('products')}${nav('branding')}${nav('attract')}${nav('settings')}${moduleNav()}<h4>Engagement</h4>${nav('leads')}${nav('analytics')}${nav('sync')}</nav>
  <div class="spacer"></div>${btn('help', 'Quick guide', 'circle-help', 'nav')}
  <div class="sidefoot"><span class="avatar">${esc(titleFor(s))}</span><div><strong>${esc(s.company)}</strong><small>${esc(studioUser.name)}</small></div>${ib('signout','arrow-right','Sign out')}</div>
@@ -240,6 +245,7 @@ function draw(replaceUrl = false) {
   else if (page === 'settings') settings();
   else if (page === 'sync') displayStatus();
   else report();
+  if (page !== 'sync') displayStatus();
   if (page === 'products' || page === 'library') importBanner();
   const aside = root.querySelector('aside'),
     selected = aside.querySelector('.nav.active,[aria-current=page]');
@@ -262,7 +268,7 @@ function library() {
 }
 function tiles() {
   const tabList = [
-    ['all', 'All media'],
+    ['all', 'All'],
     ['image', 'Images'],
     ['video', 'Videos'],
     ['pdf', 'PDFs'],
@@ -312,16 +318,46 @@ function tiles() {
         : btn('add', 'Add media', 'plus', 'primary'),
     );
 }
+// Shared by the media library, CSV file matching and dedicated attract uploads.
+function videoUploadTips() {
+  return `<details class="videoUploadTips">
+    <summary>Video tips</summary>
+    <div>
+      <strong>MP4 or WebM · 100 MB max per video</strong>
+      <span>For the widest support, use MP4 with H.264 video and AAC audio.</span>
+      <strong>Recommended size (width × height)</strong>
+      <span>Landscape · 1920 × 1080 px</span>
+      <span>Portrait · 1080 × 1920 px</span>
+      <span>No fixed pixel limit. Test 4K playback on the display before the show.</span>
+    </div>
+  </details>`;
+}
 function mediaForm(m) {
   dialog(
     m ? 'Edit media' : 'Add media',
-    `<form id="mediaForm" class="pad">${m ? '' : `<label class="drop">${icon('cloud-upload', 28)}<strong id="filename">Choose a file or drop it here</strong><small>JPG, PNG, WebP, MP4, WebM or PDF · up to 100 MB</small><input type="file" required accept="image/jpeg,image/webp,image/png,video/mp4,video/webm,application/pdf" name="media"></label>`}${fields('media', m || { visible: true })}${membership(m)}${footer(m ? 'Save changes' : 'Upload media')}</form>`,
+    `<form id="mediaForm" class="pad">${m ? '' : `<label class="drop">${icon('cloud-upload', 28)}<strong id="filename">Choose a file or drop it here</strong><small>JPG, PNG, WebP, MP4, WebM or PDF · up to 100 MB</small><input type="file" required accept="image/jpeg,image/webp,image/png,video/mp4,video/webm,application/pdf" name="media"></label>${videoUploadTips()}`}${fields('media', m || { visible: true })}${membership(m)}${footer(m ? 'Save changes' : 'Upload media')}</form>`,
   );
   let form = $('#mediaForm');
+  const visibility = form.elements.visible;
+  const display = document.createElement('label');
+  display.className = 'field';
+  display.innerHTML = `Image visibility<select name="imageUsage">
+    <option value="gallery">Visible in gallery</option>
+    <option value="games">Games only</option>
+    <option value="hidden">Hidden everywhere</option>
+  </select>`;
+  visibility.parentElement.after(display);
+  form.elements.imageUsage.value = m?.gamesOnly ? 'games' : m?.visible === false ? 'hidden' : 'gallery';
+  function imageSettings(image) {
+    visibility.parentElement.hidden = image;
+    display.hidden = !image;
+  }
+  imageSettings(m?.type === 'image');
   if (!m)
     form.elements.media.onchange = (e) => {
       let file = e.target.files[0];
       if (file) {
+        imageSettings(file.type.startsWith('image/'));
         $('#filename').textContent = file.name;
         form.elements.title.value = file.name
           .replace(/\.[^.]+$/, '')
@@ -341,6 +377,10 @@ function mediaForm(m) {
       item.filename = f.elements.media.files[0].name;
     }
     const row = { ...item, ...props };
+    if (item.type === 'image') {
+      row.visible = f.elements.imageUsage.value === 'gallery';
+      row.gamesOnly = f.elements.imageUsage.value === 'games';
+    }
     const selected = checkedValues(f, 'member');
     const collections = show.collections.map((g) => ({
       ...g,
@@ -362,7 +402,7 @@ function mediaForm(m) {
 }
 function settings() {
   $('#panel').innerHTML =
-    `<form class="panel" id="settings">${fields('show', show)}<div class="deviceCode"><div><strong>Show code</strong><small>Enter this code once on each display.</small></div><b>${esc(show.showCode)}</b></div><div class="foot"><button class="btn primary">Save changes</button></div></form>`;
+    `<form class="panel" id="settings">${fields('show', show)}<div class="deviceCode"><div><strong>Show code</strong><small>Use this code to connect a display and open staff controls. Keep it with your team.</small></div><b data-show-code>${esc(show.showCode)}</b>${btn('newCode', 'New code', 'refresh-cw', 'outline')}</div><div class="foot"><button class="btn primary">Save changes</button></div></form>`;
   $('#settings').onsubmit = submit((f) => save({ ...show, ...readFields('show', f) }));
 }
 
@@ -403,6 +443,16 @@ function stationTable() {
     .join('')}</tbody></table></div>`;
 }
 const when = (v) => new Date(v.ts).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+function moduleReport() {
+  const visits = statsRows();
+  const rows = visitorTabs().map(({ name, title }) => {
+    const counts = visits.map((v) => v.moduleOpens?.[name] || 0).filter((n) => n > 0);
+    if (!counts.length) return '';
+    return `<tr><td>${esc(title)}</td><td>${counts.length}</td><td>${counts.reduce((sum,n) => sum + n, 0)}</td></tr>`;
+  }).join('');
+  return rows ? `<h3 class="subhead">Module activity</h3>
+    <div class="table"><table><thead><tr><th>Module</th><th>Visits</th><th>Opens</th></tr></thead><tbody>${rows}</tbody></table></div>` : '';
+}
 function report() {
   const l = leads(),
     total = statsRows().length,
@@ -427,7 +477,7 @@ function report() {
     data.set(x.id, r);
   }
   $('#panel').innerHTML =
-    `<div class="stationFilters">${btn('chooseStation:', 'All kiosks', '', !stationFilter ? 'dark' : 'outline')}${devices.map((d) => btn('chooseStation:' + station(d.number), 'Kiosk ' + station(d.number), '', stationFilter === station(d.number) ? 'dark' : 'outline')).join('')}</div><div class="stats">${stats.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>${page === 'analytics' && devices.length && !stationFilter ? stationTable() : ''}${page === 'analytics' ? gamesReport() + productReport(views) + collectionReport(views) + '<h3 class="subhead">Media performance</h3>' : ''}${
+    `<div class="stationFilters">${btn('chooseStation:', 'All kiosks', '', !stationFilter ? 'dark' : 'outline')}${devices.map((d) => btn('chooseStation:' + station(d.number), 'Kiosk ' + station(d.number), '', stationFilter === station(d.number) ? 'dark' : 'outline')).join('')}</div><div class="stats">${stats.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>${page === 'analytics' && devices.length && !stationFilter ? stationTable() : ''}${page === 'analytics' ? moduleReport() + gamesReport() + productReport(views) + collectionReport(views) + '<h3 class="subhead">Media performance</h3>' : ''}${
       page === 'leads'
         ? l.length
           ? leadTable(l)
@@ -488,6 +538,9 @@ function exportCSV() {
       'Country',
       'Registration email',
       'Business card signup',
+      'Contact form',
+      'Show version at submission',
+      'Consent checkbox confirmed at',
     ],
     ...leads().map((v) => [
       show.title,
@@ -525,6 +578,9 @@ function exportCSV() {
         'email',
       ].map((k) => v.badgeInfo?.fields?.[k]),
       v.cardSignup ? 'Yes' : '',
+      v.formStage,
+      v.formVersion,
+      v.consentSource,
     ]),
   ];
   downloadRows(rows, show.slug + '-leads.csv');
@@ -560,6 +616,13 @@ function details(v) {
     'Lead details',
     `<div class="pad detail"><h3>${esc(v.name || 'Visitor')}</h3><p>${esc(v.email)} ${v.badge ? ' · Badge ' + esc(v.badge) : ''}</p>${history}${badgePanel(v)}<small>Display ${station(v.station)} · ${when({ ts: v.start || v.ts })}</small><h4>Materials requested</h4>${v.requested.map((x) => `<p>${esc(x.title)}${x.kind === 'product' ? ' · Product' : x.productName || x.collectionName ? ' · ' + esc(x.productName || x.collectionName) : ''}</p>`).join('') || 'None'}${deliveryPanel(v)}${v.productViews?.length ? `<h4>Products viewed</h4>${v.productViews.map((x) => `<p>${esc(x.productName)}</p>`).join('')}` : ''}<h4>Activity</h4>${!v.tracking ? 'No linked analytics consent for this visit.' : v.views.map((x) => `<p>${esc(x.title)}${x.kind === 'product' ? ' · Product' : x.productName || x.collectionName ? ' · ' + esc(x.productName || x.collectionName) : ''} · ${time(x.seconds)} · ${new Date(x.at || v.ts).toLocaleTimeString('en-GB')}</p>`).join('') || 'No linked views'}<div class="foot">${btn('close', 'Done', '', 'dark')}</div></div>`,
   );
+  if (v.consentSource === 'basket') {
+    modal.querySelector('.detail h3').insertAdjacentHTML('afterend', '<p>Confirmed delivery of selected items only</p>');
+  }
+  if (v.formStage && !v.consent) {
+    const note = v.formStage === 'basket' ? 'Requested items only' : 'Checked in using the notice';
+    modal.querySelector('.detail h3').insertAdjacentHTML('afterend', `<p>${note} · No consent checkbox selected</p>`);
+  }
   if (v.cardSignup) modal.querySelector('.detail h3').insertAdjacentHTML('afterend', '<p>Digital business card signup</p>');
   wireDelivery(v);
   wireBadgeRetry(v);
@@ -568,7 +631,7 @@ function options(m) {
   const idx = show.media.indexOf(m);
   dialog(
     m.title,
-    `<div class="choices">${btn('view:' + m.id, 'Open media', 'eye') + btn('edit:' + m.id, 'Edit details', 'pencil') + btn('visibility:' + m.id, m.visible ? 'Hide from kiosk' : 'Show on kiosk', m.visible ? 'eye-off' : 'eye') + btn('up:' + m.id, 'Move earlier', 'arrow-up', '', idx ? '' : 'disabled') + btn('down:' + m.id, 'Move later', 'arrow-down', '', idx === show.media.length - 1 ? 'disabled' : '') + btn('remove:' + m.id, 'Remove from library', 'trash-2', 'danger')}</div>`,
+    `<div class="choices">${btn('view:' + m.id, 'Open media', 'eye') + btn('edit:' + m.id, 'Edit details', 'pencil') + btn('visibility:' + m.id, m.visible ? 'Hide from kiosk' : m.gamesOnly ? 'Show in gallery' : 'Show on kiosk', m.visible ? 'eye-off' : 'eye') + btn('up:' + m.id, 'Move earlier', 'arrow-up', '', idx ? '' : 'disabled') + btn('down:' + m.id, 'Move later', 'arrow-down', '', idx === show.media.length - 1 ? 'disabled' : '') + btn('remove:' + m.id, 'Remove from library', 'trash-2', 'danger')}</div>`,
     'narrow',
   );
 }
@@ -576,7 +639,7 @@ async function changeMedia(action, m) {
   const list = [...show.media],
     idx = list.indexOf(m);
   if (idx < 0) return;
-  if (action === 'visibility') list[idx] = { ...m, visible: !m.visible };
+  if (action === 'visibility') list[idx] = { ...m, visible: !m.visible, gamesOnly: false };
   if (action === 'delete') list.splice(idx, 1);
   if (action === 'up' || action === 'down') {
     let target = idx + (action === 'up' ? -1 : 1);
@@ -603,7 +666,7 @@ async function changeMedia(action, m) {
 function help() {
   dialog(
     'Quick guide',
-    `<div class="pad detail"><h3>1. Set up a show</h3><p>Open Shows to create or switch events. Add media and group items in Collections. One item can appear in multiple collections. All screens at the booth share the same content. Use collections to filter products and media. The media availability switch controls unassigned files. In Product pages, add product details, link materials and choose the first tab. Only tabs with content are shown. In Games, pick photos for each game or use Random from Media. Choose a deck size for Match cards. Play 21 against the dealer without betting. Set the layout, logo, welcome background, colors and fonts in Branding. Preview shows unsaved branding. Save changes to update the visitor screens. Use Attract loop to set the inactivity timeout, idle video and tap action. Open Modules for Survey, Games, Visitor check-in, Badge scanner and Basket &amp; Email. Each has its own switch. Turning a module off keeps its saved settings. Manage tracking in Analytics.</p><h3>2. Test your kiosk</h3><p>Preview opens a test session without recording visits. On each Windows display, start Booth2Lead Kiosk from its desktop shortcut. It opens Google Chrome in kiosk mode. Find the six-character code below the show name. Enter it once on each display. Open Sync status in the editor, match the approval ID on the display and approve only that request. The app remembers its last show. Live visits are recorded there.</p><h3>3. Follow up</h3><p>Open Leads to review requested items and export CSV. Choose staff follow-up or automatic email in Basket &amp; Email. Automatic email requires a configured server. Open a visit in Leads to copy or revoke a private link.</p><h3>Kiosk sync</h3><p>Open the visitor app while connected. Use the same show code on all displays. Each browser profile gets a number visible in the studio only. On the welcome screen, hold the top left corner for four seconds or press Ctrl + Alt + S for Sync with server, offline status and Change show. Visits sync with the server automatically. Keep the browser data until sync finishes. Use a dedicated visitor screen. Full screen does not lock the operating system.</p><div class="foot">${btn('close', 'Got it', '', 'primary')}</div></div>`,
+    `<div class="pad detail"><h3>1. Set up a show</h3><p>Open Shows to create or switch events. Add media and group items in Collections. One item can appear in multiple collections. All screens at the booth share the same content. Use collections to filter products and media. The media availability switch controls unassigned files. In Product pages, add product details, link materials and choose the first tab. Only tabs with content are shown. In Games, pick photos for each game or use Random from Media. Choose a deck size for Match cards. Play 21 against the dealer without betting. Set the layout, logo, welcome background, colors and fonts in Branding. Preview shows unsaved branding. Save changes to update the visitor screens. Use Attract loop to set the inactivity timeout, idle video and tap action. Open Modules for Survey, Games, Visitor check-in, Badge scanner and Basket &amp; Email. In Visitor check-in, choose whether to ask for details at entry, on Send, or both. Each step has its own options for name, consent and linking views. Turning a module off keeps its saved settings. Manage tracking in Analytics.</p><h3>2. Test your kiosk</h3><p>Preview opens a test session without recording visits. On each Windows display, start Booth2Lead Kiosk from its desktop shortcut. It opens Google Chrome in kiosk mode. Find the six-character code below the show name. Copy it for staff and use it to connect each display. The same code unlocks staff controls and confirms removal from a display. Open Sync status to see device slots, disconnect devices or create a new code. A new code keeps connected devices running. At startup, choose a saved show and tap Next or enter a new code. Live visits are recorded there. In Media, select a collection on the left and a file type on the right. Use ALL on either side to clear that filter. In the basket, Send opens the contact form. Use Edit basket to review the selection before submitting.</p><h3>3. Follow up</h3><p>Open Leads to review requested items and export CSV. Choose staff follow-up or automatic email in Basket &amp; Email. Automatic email requires a configured server. Open a visit in Leads to copy or revoke a private link.</p><h3>Kiosk sync</h3><p>Open the visitor app while connected. Use the same show code on all displays. The small number in the bottom corner identifies the device in Sync status. On the welcome screen or attract video, press F4 and enter the current show code to choose another show. For staff controls, hold the top left corner for four seconds or press Ctrl + Alt + S and enter the same code. Offline displays use the last synced code. Visits sync with the server automatically. Keep the browser data until sync finishes. Use a dedicated visitor screen. Full screen does not lock the operating system.</p><div class="foot">${btn('close', 'Got it', '', 'primary')}</div></div>`,
   );
 }
 function collectionReport(views) {
@@ -1150,6 +1213,9 @@ document.addEventListener('click', async (e) => {
         break;
       case 'detail':
         details(visits.find((v) => v.id === id));
+        break;
+      case 'newCode':
+        confirmNewCode();
         break;
       case 'copyCode':
         await navigator.clipboard.writeText(show.showCode);

@@ -7,16 +7,16 @@ const ctx=vm.createContext({
   crypto,assert,console,records,timer,
   Date:{now:()=>now},advance:(ms)=>{now+=ms},
   document:{createElement:makePrompt,body:{append(){}},querySelector:key=>elements[key]??=el(),addEventListener(){},dispatchEvent(){}},
-  visitorNav:{register(){},current:null,navigate(name,params={}){this.current={name,params};if(name==='survey')ctx.renderSurvey({params})}},
+  visitorNav:{register(name,page){this[name]=page},reset(){this.current=null;this.survey.onReset()},current:null,navigate(name,params={}){this.current={name,params};if(name==='survey')ctx.renderSurvey({params})}},
   setTimeout(fn,ms){timer.set(fn,ms);return fn},clearTimeout(fn){timer.delete(fn)},
   HTMLElement:class{},customElements:{define(){}},window:{addEventListener(){}},Event:class{},
-  gameOptions:()=>({cards:[]}),firstPage:()=> 'products',
+  gameOptions:()=>({cards:[]}),firstPage:()=> 'products',visitorTabs:()=>[{name:'products'}],
   visitorMenu:()=>'',browsePage:()=>'',welcomePage:()=>'',wirePhoneEntry(){},
   BoothSync:{async save(rows){for(const r of rows)records.set(r.id,structuredClone(r))}},
   currentLoop:()=>({mode:'welcome',seconds:90,promptAfter:80})
 });
 const run=s=>vm.runInContext(s,ctx);
-for(const file of ['collection-tree','pages/survey','visitor','pwa/record'])
+for(const file of ['collection-tree','pages/survey','visitor','app/record'])
   run(fs.readFileSync(__dirname+'/../code/'+file+'.js','utf8'));
 run(`
   key='test';device={uuid:crypto.randomUUID()};icons={};
@@ -26,14 +26,14 @@ run(`
   const email='john@example.com', person={email,name:'John Person',consent:true,tracking:true};
   function verifyEmpty(){
     assert.equal(session,null);assert.equal(statsID,'');assert.equal(visitHint,'');
-    assert.equal(basket.length,0);assert.equal(sources.size,0);assert.equal(category,'');assert.equal(modal.innerHTML,'');
+    assert.equal(basket.length,0);assert.equal(sources.size,0);assert(!visitorNav.current?.params.collection);assert.equal(modal.innerHTML,'');
   }
   assert.equal(maskedEmail(email),'jo•••@•••.com');
   assert.equal(maskedEmail('x@me.io'),'•••@•••.io');
   assert.equal(maskedEmail('xy@me.org'),'x•••@•••.org');
   assert.equal(maskedEmail('xya@example.us'),'xy•••@•••.us');
   start(person); const id1=session.id, st1=statsID;
-  session.views.push({id:'m1'});basket.push('m1');category='old';sources.set('m1',{});
+  session.views.push({id:'m1'});basket.push('m1');visitorNav.current.params.collection='old';sources.set('m1',{});
   const ui=visitorScreen(show,{},false,true)+contactFields(true);
   assert(ui.includes('jo•••@•••.com') && !ui.includes(email) && !ui.includes(person.name) && !ui.includes('name="email"'));
   assert(ui.includes('Not you? Start over'));
@@ -45,7 +45,7 @@ run(`
   assert.equal(session.views.length,0);assert.equal(basket.length,0);
   const id2=session.id, st2=statsID;session.productViews.push({productId:'p2'});
   show.survey={enabled:true,placement:'end',questions:[{type:'text'}]};
-  basket.push('m1');basketForm();
+  basket.push('m1');basketForm();$('#basketSend').onclick();
 `);
 async function suite(){
   await run(`$('#request').onsubmit({preventDefault(){},target:{querySelector(){return null},elements:{consent:{checked:true},tracking:{checked:false}}}})`);
@@ -54,13 +54,14 @@ async function suite(){
     assert.equal(records.size,4);assert.equal(records.get(id2).email,email);assert.equal(records.get(id2).name,person.name);
     assert.equal(records.get(id1).requested.length,0);assert.equal(records.get(id2).requested.length,1);
     assert.equal(records.get(id2).productViews.length,0);assert.equal(records.get(st2).productViews.length,1);
-    for(const r of records.values())if(r.kind==='analytics')assert(!r.email && !r.name && !r.emailHint);
+    for(const r of records.values())if(r.kind==='analytics')assert(r.finished && !r.email && !r.name && !r.emailHint);
     idle();assert.equal(timer.get(idleTimer),80000);tick();
     assert.equal(idlePrompt.clock.textContent,10);tick();assert.equal(idlePrompt.clock.textContent,9);
     for(let i=0;i<9;i++)tick();verifyEmpty();
     assert.equal(visitorNav.current.name,'welcome');assert.equal(records.size,4);
     show.survey=null;start();const guest=statsID;assert.equal(visitHint,'');assert.equal(session.email,'');
-    session.views.push({id:'guest'});finish(false);assert.equal(records.size,5);assert.equal(records.get(guest).views.length,1);
+    assert.equal(records.get(guest).finished,false);
+    session.views.push({id:'guest'});finish(false);assert.equal(records.get(guest).finished,true);assert.equal(records.size,5);assert.equal(records.get(guest).views.length,1);
     start({phoneRef:'ref',consent:true},'ab•••@•••.net');assert(contactFields(true).includes('ab•••@•••.net'));
     const phoneID=session.id;idle();tick();idlePrompt.onclick({stopPropagation(){}});
     assert(!idlePrompt.isConnected && session.id===phoneID && visitHint);assert.equal(timer.get(idleTimer),80000);

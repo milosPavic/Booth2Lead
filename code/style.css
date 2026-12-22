@@ -868,13 +868,6 @@ body:has(dialog[open]) {
   justify-content: flex-start;
   height: auto;
 }
-.basketrow {
-  background: #f6f6f7;
-  margin-bottom: 12px;
-}
-.basketrow strong {
-  flex: 1;
-}
 .showrow .avatar {
   color: #fff;
   text-shadow: 0 1px 2px #0005;
@@ -1670,9 +1663,12 @@ body:has(dialog[open]) {
   font-size: 21px;
 }
 .openGroup .groupInfo {
-  padding: 21px;
+  min-height: 80px;
+  padding: 16px var(--captionInset, 21px);
 }
 .openGroup small {
+  margin-top: 5px;
+  min-height: 20px;
   justify-content: space-between;
   font-size: 14px;
 }
@@ -2297,8 +2293,10 @@ body:has(dialog[open]) {
 [data-look] article {
   box-shadow: 0 0 0 1px var(--border);
 }
-[data-look] article:hover {
-  box-shadow: 0 0 0 2px var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  [data-look] article:hover {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
 }
 [data-look] .welcome h4 {
   color: var(--muted);
@@ -2350,8 +2348,10 @@ body:has(dialog[open]) {
   isolation: isolate;
 }
 [data-look='spotlight'] .welcome > div:first-child {
-  width: min(720px, 63vw);
-  padding: 6vw;
+  /* Keep the usable width independent of the screen's outer margins. */
+  width: min(860px, 72vw);
+  margin-inline-start: min(6vw, 146px);
+  padding: 5vh 0;
 }
 [data-look='spotlight'] .cover {
   position: absolute;
@@ -2371,7 +2371,8 @@ body:has(dialog[open]) {
   );
 }
 [data-look='spotlight'] .welcome h1 {
-  font-size: clamp(48px, 6.6vw, 108px);
+  font-size: clamp(48px, min(6.6vw, 12dvh), 108px);
+  text-wrap: balance;
   font-weight: 760;
 }
 [data-look='spotlight'] .btn {
@@ -2380,8 +2381,8 @@ body:has(dialog[open]) {
 [data-look='spotlight'] .openGroup {
   position: relative;
   isolation: isolate;
-  justify-content: flex-end;
-  min-height: clamp(240px, 22vw, 440px);
+  /* The image sets the title position. Longer descriptions grow below it. */
+  padding-block-start: clamp(118px, 22vw - 122px, 318px);
 }
 [data-look='spotlight'] .openGroup .thumb {
   position: absolute;
@@ -2392,8 +2393,8 @@ body:has(dialog[open]) {
 }
 [data-look='spotlight'] .openGroup .groupInfo {
   width: 100%;
-  flex: 0 1 auto;
-  padding: 52px 22px 23px;
+  flex: 1 0 auto;
+  padding-top: 52px;
   background: linear-gradient(transparent, var(--background) 48px);
 }
 [data-look='spotlight'] .groupName {
@@ -2430,10 +2431,15 @@ body:has(dialog[open]) {
 [data-look='gallery'] .welcome :is(h1, h4, p, small) {
   grid-column: 1;
 }
+/* Size the choices to the text column, including editor previews and portrait kiosks. */
+.welcome > div:first-child { container: welcomeText / inline-size }
 .entryChoices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: fit-content;
+  max-width: 100%;
+  gap: clamp(8px, 1vw, 14px);
 }
 .entryChoices .large {
   padding: 0 24px;
@@ -2454,8 +2460,9 @@ body:has(dialog[open]) {
 [data-look='gallery'] .browse .thumb {
   aspect-ratio: 1.42;
 }
-[data-look='gallery'] .browse :is(.groupInfo, .meta) {
-  padding: 18px 0;
+[data-look='gallery'] .catalogCard {
+  --captionInset: 0px;
+  --cartInset: 3px;
 }
 [data-look='gallery'] .groupName {
   font-size: 25px;
@@ -2472,6 +2479,7 @@ body:has(dialog[open]) {
   [data-look='spotlight'] .welcome > div:first-child {
     width: 100%;
     align-self: end;
+    margin-inline-start: 0;
     padding: 35vh 6vw 9vw;
   }
   [data-look='spotlight'] .cover {
@@ -3004,32 +3012,8 @@ dialog.wide.expanded .viewer {
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.gameMenu {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 1100px;
-}
-.gameMenu article:first-child:last-child {
-  grid-column: 1/-1;
-  max-width: 650px;
-}
-.gameMenu .thumb {
-  aspect-ratio: 1.86;
-}
 .playing {
   max-width: 1130px;
-}
-.gameHead {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-  flex-wrap: wrap;
-  margin-bottom: 17px;
-}
-.gameHead h2 {
-  font-size: 24px;
-}
-.gameHead .moveCount {
-  margin-left: auto;
 }
 .gameLayout {
   display: grid;
@@ -3126,17 +3110,9 @@ dialog.wide.expanded .viewer {
   font-size: 16px;
 }
 @media (max-width: 780px) {
-  .gameLayout,
-  .gameMenu {
+  .gameLayout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .gameHead {
-    gap: 8px;
-  }
-  .gameHead h2 {
-    display: none;
-  }
-  .gameHead .btn,
   .visitorTabs .btn {
     font-size: 13px;
     padding: 0 11px;
@@ -3161,9 +3137,6 @@ dialog.wide.expanded .viewer {
   .visitorTabs .btn svg {
     display: none;
   }
-  .entryChoices:has(button:nth-child(3)) svg {
-    display: none;
-  }
 }
 @media (max-height: 780px) {
   aside .nav {
@@ -3180,7 +3153,7 @@ dialog.wide.expanded .viewer {
 
 /* Centered jigsaw board and 36 individually shaped pieces. */
 .kiosk .jigsaw {
-  --unit: min(calc((100dvh - 124px) / 8), 9.4vw);
+  --unit: min(calc((100dvh - 138px) / 8), 9.4vw);
   position: fixed;
   inset: 0;
   z-index: 6;
@@ -3193,24 +3166,9 @@ dialog.wide.expanded .viewer {
   overflow: hidden;
   touch-action: none;
 }
-.jigsaw .gameHead {
-  width: 100%;
-  margin: 0 auto;
-  gap: 14px;
-  flex-wrap: nowrap;
-}
-.jigsaw .gameHead .btn {
-  min-height: 44px;
-}
 .jigsaw .gameHead [aria-pressed='true'] {
   background: var(--button);
   color: var(--buttonInk);
-}
-.jigsaw .moveCount {
-  font-variant-numeric: tabular-nums;
-  font-size: 17px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 .jigsawSpace {
   display: grid;
@@ -3337,30 +3295,15 @@ dialog.wide.expanded .viewer {
   font-size: 16px;
 }
 @media (max-width: 550px) {
-  .jigsaw .gameHead {
-    gap: 6px;
-  }
-  .jigsaw .gameHead .btn {
-    padding: 0 8px;
-  }
-  .jigsaw .gameHead .btn svg {
-    display: none;
-  }
   .gameMessage {
     gap: 7px;
     font-size: 13px;
-  }
-  .gameMessage .btn {
-    padding: 0 9px;
   }
 }
 @media (max-height: 500px) {
   .kiosk .jigsaw {
     --unit: min(calc((100dvh - 100px) / 8), 9.4vw);
     padding: 4px;
-  }
-  .jigsaw .gameHead .btn {
-    min-height: 34px;
   }
   .gameMessage {
     min-height: 41px;
@@ -3372,9 +3315,6 @@ dialog.wide.expanded .viewer {
   grid-row: var(--row);
 }
 @media (max-aspect-ratio: 1/1) {
-  .kiosk .jigsaw {
-    --unit: min(calc((100dvh - 124px) / 10), 11.7vw);
-  }
   .jigsawSpace {
     grid-template-columns: repeat(8, var(--unit));
     grid-template-rows: repeat(10, var(--unit));
@@ -3402,9 +3342,6 @@ dialog.wide.expanded .viewer {
   overflow: auto;
   padding: 14px 3vw;
 }
-.cardTable .gameHead {
-  margin: 0 0 12px;
-}
 .cardTable .gameLayout {
   display: flex;
   flex-direction: column;
@@ -3429,22 +3366,35 @@ dialog.wide.expanded .viewer {
 .cardTable .instructions p {
   font-size: 15px;
 }
-.cardTable .pairMark {
+.cardTable :is(.pairPhoto, .pairSymbol) {
   position: absolute;
-  bottom: 6%;
-  left: 5%;
-  color: #151619;
-  background: white;
-  border-radius: 50%;
-  box-shadow: 0 1px 5px #0003;
+  inset: 0;
   display: grid;
-  place-content: center;
-  width: clamp(22px, 4vmin, 47px);
-  height: clamp(22px, 4vmin, 47px);
-  font:
-    700 clamp(15px, 2.7vmin, 31px) Arial,
-    sans-serif;
+  place-items: center;
+  background: #fff;
 }
+.cardTable .pairPhoto[data-look-id="1"] img {
+  filter: grayscale(1) contrast(1.12);
+  width: 86%;
+  height: 86%;
+  border-radius: 4%;
+}
+/* Both layers use the same crop. The diagonal runs corner to corner at any aspect ratio. */
+.cardTable .pairPhoto[data-look-id="2"] img + img {
+  background: #fff;
+  filter: grayscale(1) contrast(1.1) brightness(.72);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.cardTable .pairPhoto[data-look-id="2"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --line: clamp(1px, .18vmin, 3px);
+  background: linear-gradient(to bottom right,
+    transparent calc(50% - var(--line) - 1px), white calc(50% - var(--line)),
+    white calc(50% + var(--line)), transparent calc(50% + var(--line) + 1px));
+}
+.cardTable .pairSymbol svg { width: 74%; height: 74% }
 .cardTable .board button {
   font-size: clamp(17px, 3.7vmin, 47px);
   background: var(--button);
@@ -3471,10 +3421,6 @@ dialog.wide.expanded .viewer {
   }
 }
 @media (max-width: 540px) {
-  .cardTable .instructions .btn {
-    padding: 0 10px;
-    font-size: 13px;
-  }
   .cardTable .instructions {
     gap: 7px;
   }
@@ -3678,15 +3624,6 @@ dialog.photoPicker[open] {
   }
 }
 
-@media (min-width: 910px) {
-  .gameMenu:has(article:nth-child(3)) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 1300px;
-  }
-  .gameMenu:has(article:nth-child(3)) .thumb {
-    aspect-ratio: 1.48;
-  }
-}
 .tablePreview {
   position: absolute;
   inset: 0;
@@ -3726,19 +3663,6 @@ dialog.photoPicker[open] {
   overflow: auto;
   background: var(--background);
   --cw: min(22vw, 15.3dvh, 190px);
-}
-.table21 .gameHead {
-  margin: 0 0 12px;
-  gap: 17px;
-  flex-wrap: nowrap;
-}
-.table21 .gameHead span {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: clamp(13px, 1.18vw, 20px);
-}
-.table21 .gameHead button {
-  min-height: 44px;
 }
 .felt {
   flex: 1;
@@ -3907,9 +3831,6 @@ dialog.photoPicker[open] {
     --cw: min(14vw, 21dvh);
     padding: 6px 12px 9px;
   }
-  .table21 .gameHead {
-    margin-bottom: 6px;
-  }
   .felt {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3930,13 +3851,6 @@ dialog.photoPicker[open] {
   }
 }
 @media (max-width: 550px) {
-  .table21 .gameHead {
-    gap: 10px;
-  }
-  .table21 .gameHead span {
-    font-size: 12px;
-    max-width: 55%;
-  }
   .turn21 .btn {
     padding: 0 10px;
   }
@@ -3985,10 +3899,11 @@ dialog.photoPicker[open] {
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   gap: clamp(20px, 4.2dvh, 54px);
-  padding: 4dvh 5vw;
+  /* Place the cards near the center of the screen, with the title above them. */
+  padding: max(3dvh, 14dvh - 88px) 5vw 4dvh;
   overflow: hidden;
   text-align: center;
 }
@@ -4095,7 +4010,7 @@ dialog.photoPicker[open] {
 .showEntrance small {
   color: var(--ink);
 }
-@media (max-aspect-ratio: 9/10), (max-width: 670px) {
+@media (max-aspect-ratio: 9/10), (max-width: 670px) and (min-height: 521px), (max-width: 519px) {
   .showEntrance {
     min-height: calc(100dvh - 80px);
     padding: 3dvh 6vw;
@@ -4126,6 +4041,14 @@ dialog.photoPicker[open] {
   .tileCaption svg {
     width: 1.1em;
   }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 520px) {
+  .showEntrance { padding-block: 3dvh; gap: 3dvh; min-height: calc(100dvh - 65px) }
+  .exhibitIntro h1 { font-size: clamp(24px, 7dvh, 32px); margin-top: 6px }
+  .showTile { max-width: min(30vw, 48dvh) }
+  .tilePhoto { height: 31dvh }
+  .tileCaption { height: 48px; padding-inline: 10px; font-size: 18px; gap: 4px }
+  .tileCaption svg { width: 18px }
 }
 /* Touch lightbox. Chrome's built-in media controls stay off. */
 dialog.wide.lightbox[open] {
@@ -4306,10 +4229,25 @@ dialog.lightbox :is(.dialogtitle, .mediaPickAction) .btn:hover {
     font-size: clamp(38px, 7.7vw, 98px);
     margin: 1.5vh 0 3.5vh;
   }
+  .kiosk[data-look='spotlight'] .welcome {
+    min-height: calc(100dvh - 84px);
+    grid-template-rows: auto minmax(24dvh, 1fr);
+  }
+  .kiosk[data-look='spotlight'] .welcome .cover {
+    position: relative;
+    inset: auto;
+    grid-row: 2;
+    height: auto;
+    min-height: 0;
+  }
+  .kiosk[data-look='spotlight'] .welcome .cover:after {
+    background: linear-gradient(var(--background), transparent 30%);
+  }
   .kiosk[data-look='spotlight'] .welcome > div:first-child {
     width: 100%;
     align-self: start;
-    padding: clamp(54px, 20dvh, 420px) 6vw 6vw;
+    margin-inline-start: 0;
+    padding: clamp(35px, 9dvh, 140px) 6vw 4vw;
   }
   .kiosk[data-look] .entryChoices {
     gap: clamp(8px, 1.4vw, 18px);
@@ -4318,11 +4256,9 @@ dialog.lightbox :is(.dialogtitle, .mediaPickAction) .btn:hover {
     min-height: clamp(52px, 6.5dvh, 108px);
     font-size: clamp(16px, 2.35vw, 33px);
     padding: 0 2.5vw;
-    flex: 1;
   }
   .kiosk .showEntrance {
-    justify-content: flex-start;
-    padding-top: 9dvh;
+    padding-top: 7dvh;
   }
   .kiosk .showEntrance .tilePhoto {
     height: clamp(76px, 12.5dvh, 230px);
@@ -4345,7 +4281,7 @@ dialog.lightbox :is(.dialogtitle, .mediaPickAction) .btn:hover {
     order: -2;
   }
   .kiosk .jigsaw {
-    --unit: min(calc((100dvh - 152px) / 10), 11.7vw);
+    --unit: min(calc((100dvh - 138px - clamp(8px, 3dvh, 50px)) / 10), 11.7vw);
   }
   .kiosk .jigsawSpace {
     margin: clamp(8px, 3dvh, 50px) auto auto;
@@ -4415,13 +4351,8 @@ dialog.lightbox :is(.dialogtitle, .mediaPickAction) .btn:hover {
     gap: 5px;
     font-size: 14px;
   }
-  .kiosk[data-look] .entryChoices .large {
-    min-width: 100%;
-    justify-content: space-between;
-    padding-inline: 20px;
-  }
   .kiosk[data-look='spotlight'] .welcome > div:first-child {
-    padding-top: 10dvh;
+    padding-top: 7dvh;
   }
   .kiosk .jigsawSpace {
     margin-top: 4px;
@@ -4507,6 +4438,13 @@ body:has(.kiosk.browsing) {
   min-width: 0;
   padding-inline: clamp(13px, 1.5vw, 25px);
 }
+@media (min-width: 1061px), (max-height: 520px) and (orientation: landscape) {
+  .kiosk.browsing .visitorTabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+}
 .kiosk.browsing header .cartButton {
   display: flex;
   min-width: 50px;
@@ -4583,6 +4521,15 @@ body:has(.kiosk.browsing) {
   text-overflow: ellipsis;
   overflow: hidden;
 }
+/* Use one title row even when only one tab has filters next to it. */
+.kiosk .catalogBar > h1 {
+  align-self: start;
+  flex-shrink: 0;
+  line-height: max(1.2em, 54px);
+}
+@media (max-width: 650px) and (min-height: 521px) {
+  .kiosk .catalogBar > h1 { line-height: 1.2 }
+}
 .kiosk .catalogBar h1:before {
   display: none;
 }
@@ -4590,13 +4537,23 @@ body:has(.kiosk.browsing) {
   margin: 0;
   min-width: 0;
   flex-wrap: nowrap;
+}
+.collectionOptions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--detail) transparent;
-  padding: 3px 1px;
+  /* Leave room for the round covers inside the horizontal scroll area. */
+  --overhang: clamp(6px, .75vw, 12px);
+  padding: calc(3px + var(--overhang)) 3px;
+  margin-block: calc(-1 * var(--overhang));
 }
 .catalogBar .categories .btn {
+  flex: none;
   min-height: 44px;
 }
 .catalogPane .intro {
@@ -4627,13 +4584,16 @@ booth-scroll .scrollBox {
 booth-scroll .scrollBox::-webkit-scrollbar {
   display: none;
 }
-booth-scroll:has(.scrollRail:not([hidden])) .scrollBox {
+:is(.catalogPane > booth-scroll, booth-scroll:has(.scrollRail:not([hidden]))) .scrollBox {
   padding-right: 32px;
 }
-booth-scroll .scrollBox:focus-visible {
-  outline: 2px solid var(--bar-color);
-  outline-offset: -2px;
-  border-radius: 10px;
+/* A hardware key after a tap can give the entire viewport :focus-visible. */
+booth-scroll .scrollBox:focus {
+  outline: none;
+}
+/* Keep card widths stable when only one tab needs a scroll rail. */
+.catalogPane > booth-scroll {
+  margin-inline-end: max(-27px, -2vw);
 }
 booth-scroll .grid.browse {
   margin: 0;
@@ -4749,7 +4709,7 @@ booth-scroll .scrollRail:focus-visible {
   .kiosk.browsing header [data-act='fullscreen'] {
     display: none;
   }
-  booth-scroll:has(.scrollRail:not([hidden])) .scrollBox {
+  :is(.catalogPane > booth-scroll, booth-scroll:has(.scrollRail:not([hidden]))) .scrollBox {
     padding-right: 23px;
   }
   booth-scroll .scrollRail {
@@ -4801,13 +4761,13 @@ booth-scroll .scrollRail:focus-visible {
   }
 }
 
-.kiosk .mediaCards .meta {
-  padding: 12px 14px 12px 18px;
-}
 .mediaCards article.picked {
   box-shadow: 0 0 0 3px var(--detail);
 }
 .kiosk .pickToggle {
+  position: absolute;
+  inset-inline-end: var(--cartInset);
+  bottom: 15px;
   min-width: 48px;
   min-height: 50px;
   display: flex;
@@ -4840,44 +4800,131 @@ booth-scroll .scrollRail:focus-visible {
 .kiosk .pickToggle strong {
   font-size: 14px;
 }
-.basketItems {
-  max-height: 25dvh;
-  overflow: auto;
+dialog.basketDialog {
+  width: min(558px, 95vw);
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  margin: 10px 0;
+}
+#basketReview { padding: 16px 22px 20px }
+.basketItems { max-height: min(43dvh, 327px) }
+.basketItems .scrollBox { padding: 0; height: auto; max-height: inherit }
+.basketItems .scrollRail { top: 0; bottom: 0 }
+#basketReview .basketrow {
+  margin: 0;
+  background: none;
+  padding: 8px 0;
+  gap: 12px;
+  border-radius: 0;
+}
+#basketReview .basketrow:first-child { padding-top: 0 }
+#basketReview .basketrow + .basketrow { border-top: 1px solid var(--border) }
+.basketThumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  position: relative;
+  width: 66px;
+  height: 50px;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 7px;
+}
+.basketThumb:has(img) svg { display: none }
+.basketThumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.basketrow > div { flex: 1; min-width: 0 }
+.basketrow strong { font-size: 16px; font-weight: 630; line-height: 1.35; overflow-wrap: anywhere }
+.basketrow small { display: block; margin-top: 2px; font-size: 13px; color: var(--muted) }
+.basketrow .ib { width: 44px; height: 44px; flex: none }
+.basketActions, .basketSummary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.basketActions {
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  justify-content: space-between;
+}
+.basketActions .btn { min-height: 48px; font-size: 15px }
+#basketSend { width: 44% }
+#clearPrompt strong { margin-right: auto; font-size: 15px }
+#check .contactNotice { margin: 12px 0; font-size: 14px; line-height: 1.45; color: var(--muted) }
+#request .basketSummary {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 12px;
+  padding: 7px 14px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.basketSummary span { margin-left: auto }
+.basketDialog #request > p { margin: 8px 0 14px; color: var(--muted); line-height: 1.4 }
+.basketDialog #request .foot { margin-top: 15px }
+@media (orientation: portrait) and (min-height: 950px) {
+  dialog.basketDialog[data-look]:not(:has(.typing)) { inset-block: 12dvh 0; max-height: 84dvh }
+}
+@media (max-width: 480px) {
+  #basketReview, .basketDialog #request { padding: 14px }
+  #basketReview .basketrow { gap: 9px }
+  .basketThumb { width: 54px; height: 44px }
+  .basketActions, .basketDialog .foot { gap: 6px }
+  .basketActions .btn, .basketDialog .foot .btn { padding-inline: 10px; font-size: 14px }
+  #clearPrompt strong { font-size: 13px }
+}
+@media (max-height: 460px) {
+  #basketReview { padding-block: 8px 12px }
+  #basketReview .basketActions { padding-top: 10px; margin-top: 6px }
+  #basketReview .basketItems { max-height: max(66px, calc(90dvh - 166px)) }
 }
 @media (max-width: 1000px) {
   .kiosk .pickToggle strong {
     display: none;
   }
 }
-.kiosk .browse article:has(> .productCart) {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+/* Only the space to the right of the title changes for a basket action. */
+.catalogCard {
+  position: relative;
+  --captionInset: 21px;
+  --cartInset: 16px;
+  --controlSpace: 60px;
 }
-.kiosk .browse article:has(.productCart) .openGroup {
-  height: auto;
-  flex: 1;
+@media (min-width: 1001px) {
+  .catalogCard:has(> .pickToggle) { --controlSpace: 112px }
+}
+.kiosk .catalogCard:has(> :is(.productCart, .pickToggle)) .groupInfo {
+  padding-inline-end: calc(var(--cartInset) + var(--controlSpace));
 }
 .kiosk .browse .productCart {
-  margin: 0 16px 16px;
-  min-height: 46px;
+  position: absolute;
+  inset-inline-end: var(--cartInset);
+  bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--background);
+  color: var(--ink);
+  touch-action: manipulation;
+  transition: background-color 140ms, border-color 140ms;
 }
-.kiosk[data-look='spotlight'] .browse .productCart {
-  margin-top: 12px;
+.kiosk .browse .productCart[aria-pressed='true'] {
+  background: var(--button);
+  color: var(--buttonInk);
+}
+.kiosk .browse .productCart[aria-pressed='true'] svg { stroke-width: 2.5 }
+@media (hover: hover) {
+  .kiosk .browse .productCart:hover { border-color: var(--detail) }
 }
 .kiosk .productIntro .productCart {
   min-height: 48px;
   margin-block: 14px;
-}
-#request h3 {
-  margin-bottom: 12px;
-}
-#request .basketrow strong {
-  overflow-wrap: anywhere;
-  min-width: 0;
 }
 [data-page='welcome']:has([data-act^='begin:']) .kiosk {
   cursor: pointer;
@@ -5223,18 +5270,32 @@ dialog.lightbox { container-type: inline-size }
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.kiosk .catalogBar .categories .btn { flex: none; min-height: 48px }
-.kiosk .catalogBar .categories .collectionChip { padding: 5px 14px; gap: 9px }
-.kiosk .catalogBar .categories .collectionChip:has(img) { padding-left: 6px }
+.kiosk .catalogBar .collectionChip {
+  gap: 9px;
+  padding-inline: 13px;
+  max-width: 100%;
+}
+.kiosk .catalogBar .categories .collectionChip:has(img) {
+  margin-left: var(--overhang);
+  padding-left: 0;
+  max-width: calc(100% - var(--overhang));
+}
 .collectionChip span { max-width: min(46vw, 230px) }
-.collectionChip img {
+.kiosk .collectionChip img {
   display: block;
   flex: none;
-  width: 36px;
-  height: 36px;
+  /* Inset the photo 2px on every side without moving the label or chip. */
+  --diameter: calc(40px + 2 * var(--overhang));
+  width: var(--diameter);
+  height: var(--diameter);
+  margin-inline: calc(1px - var(--overhang)) 2px;
   object-fit: cover;
   border-radius: 50%;
+  background: var(--background);
+  box-shadow: 0 0 0 1px var(--border);
+  pointer-events: auto;
 }
+.kiosk .collectionChip[aria-pressed='true'] img { box-shadow: 0 0 0 2px var(--button) }
 @media (max-width: 1120px) and (min-height: 521px) {
   .kiosk.browsing .catalogBar:has(.catalogTrail) { display: block }
   .catalogTrail { max-width: 100% }
@@ -5245,4 +5306,478 @@ dialog.lightbox { container-type: inline-size }
   .kiosk.browsing .catalogTrail h1 { font-size: 18px }
   .catalogTrail { gap: 3px; max-width: 100% }
   .kiosk.browsing .catalogBar .categories .collectionChip { font-size: 14px }
+}
+
+/* Collections scroll independently. File types stay within reach on the right. */
+.kiosk.browsing .catalogBar.mediaBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px clamp(12px, 1.6vw, 26px);
+}
+.kiosk.browsing .mediaBar :is(h1, .catalogTrail) { max-width: 100% }
+.kiosk .mediaBar .catalogTrail { grid-column: 1 / -1 }
+.kiosk .mediaBar .categories { margin: 0 }
+.mediaFormats {
+  display: flex;
+  justify-self: end;
+  gap: 5px;
+}
+.kiosk .catalogBar .btn.catalogFilter {
+  min-width: 46px;
+  height: 44px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+.kiosk .mediaFormats .btn:disabled { opacity: .44 }
+@media (min-width: 1061px), (min-width: 651px) and (max-height: 520px) and (orientation: landscape) {
+  .kiosk.browsing .mediaBar:has(> h1 + .categories) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+}
+@media (max-width: 1060px) and (min-height: 521px), (max-width: 650px) {
+  .kiosk.browsing .mediaBar:has(.categories) > h1 { grid-column: 1 / -1 }
+}
+@media (max-width: 650px) {
+  .kiosk.browsing .catalogBar.mediaBar { column-gap: 8px }
+  .kiosk .catalogBar .categories .collectionChip { gap: 6px; padding-right: 9px }
+  .mediaFormats { gap: 3px }
+  .kiosk .catalogBar .btn.catalogFilter { min-width: 44px; padding-inline: 4px; font-size: 13px }
+}
+
+@media (max-width: 420px) {
+  .kiosk .catalogBar .btn.catalogFilter { min-width: 40px; font-size: 12px }
+}
+@media (max-width: 380px) {
+  .kiosk .catalogBar .btn.catalogFilter { min-width: 36px }
+  .kiosk .mediaBar .categories .collectionChip { gap: 4px; padding-right: 5px; max-width: none }
+}
+
+/* Shared score and prize controls */
+.kiosk .gameMenu article .openGroup {
+  flex: 1;
+}
+.gameSummary {
+  margin: 0 var(--captionInset);
+  padding: 12px 0 15px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.gameSummary > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gameSummary small {
+  display: block;
+  font-weight: 450;
+  color: var(--muted);
+  line-height: 1.25;
+  margin-top: 2px;
+  font-size: 13px;
+}
+.kiosk .gameSummary .btn {
+  padding: 0 clamp(12px, 1.25vw, 22px);
+  min-height: 44px;
+  white-space: nowrap;
+}
+dialog.prizeDialog::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+body:has(.prizeDialog[open]) .resultPanel { visibility: hidden; }
+.prizeDialog {
+  width: min(92vw, 490px);
+}
+.prizeDetail {
+  text-align: center;
+  padding: clamp(14px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+.prizeDetail h3 {
+  margin: 7px 0 18px;
+  font-size: 26px;
+}
+.prizeDetail > strong {
+  display: block;
+  font: 650 clamp(19px, 4vw, 30px) monospace;
+  border-radius: 12px;
+  padding: 15px 0;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.prizeDetail > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 20px;
+}
+/* A fixed slot for each metric keeps the clock centered as counts and games change. */
+.kiosk .playing {
+  padding-inline: clamp(10px, 3vw, 44px);
+  padding-top: 12px;
+}
+.gameHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.gameNav, .gameActions, .resultActions, .resultPrize {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gameActions { justify-content: flex-end; }
+.gameNav h2 {
+  margin: 0;
+  font-size: clamp(18px, 1.5vw, 25px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kiosk .gameHead .btn {
+  height: 44px;
+  padding-inline: clamp(12px, 1.3vw, 22px);
+  font-size: clamp(15px, 1.1vw, 18px);
+}
+.roundScore {
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(15px, 1.4vw, 24px);
+  line-height: 1.3;
+  font-weight: 500;
+}
+.roundScore strong {
+  color: var(--ink);
+  font-weight: 750;
+}
+.gameHead .roundScore {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  width: clamp(360px, 28vw, 460px);
+  font-weight: 600;
+  color: var(--ink);
+}
+.roundClock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 5.5em;
+  height: 42px;
+  padding-inline: 12px;
+  border-radius: 11px;
+  color: #fff;
+  background: #161b24;
+  border: 1px solid #ffffff52;
+  font: 720 clamp(20px, 1.55vw, 25px)/1 Inter, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.roundClock svg { width: 1em; height: 1em; }
+.gameHead { min-height: 44px; }
+.gameHead[inert] .gameNav { padding-left: 54px; }
+.playing:has(.gameResult) :is(.gameMessage, .instructions, .turn21) { visibility: hidden; }
+.gameResult {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: safe center;
+  overflow: auto;
+  padding: 12px;
+  background: transparent;
+}
+.resultPanel {
+  width: min(100%, 488px);
+  padding: clamp(18px, 4vmin, 38px);
+  border-radius: 24px;
+  background: var(--background);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 38px #050b1d29, 0 2px 6px #050b1d14;
+  text-align: center;
+}
+.resultCup, .resultCards {
+  display: block;
+  margin: 0 auto 12px;
+  width: clamp(130px, 22dvh, 200px);
+  aspect-ratio: 5 / 3;
+}
+.resultCards {
+  position: relative;
+  font-size: clamp(17px, 2.6dvh, 24px);
+}
+.resultCards b {
+  position: absolute;
+  top: 8%;
+  right: 46%;
+  width: 35%;
+  height: 84%;
+  padding: 5% 0 0 4%;
+  background: white;
+  color: #1d2c46;
+  border-radius: 10%;
+  border: 1px solid #14203826;
+  box-shadow: 0 3px 10px #080a2426;
+  transform: rotate(-16deg);
+  text-align: left;
+}
+.resultCards b + b {
+  right: 19%;
+  transform: rotate(14deg);
+  color: #c63839;
+}
+.resultPanel h2 {
+  margin: 0 0 8px;
+  font-size: clamp(34px, 6vmin, 56px);
+  letter-spacing: -.04em;
+  line-height: 1.08;
+  outline: none;
+}
+.resultPanel .roundScore { font-size: clamp(16px, 2.8vmin, 24px); }
+.resultPrize {
+  margin-top: 22px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--peach);
+  text-align: left;
+}
+.resultPrize b {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.resultPrize .btn { min-height: 44px; }
+.resultActions { margin: clamp(20px, 4vmin, 34px) auto 0; max-width: 268px; }
+.kiosk .resultActions .btn {
+  flex: 1;
+  padding-inline: 8px;
+  height: clamp(50px, 7dvh, 60px);
+  font-size: clamp(14px, 2vmin, 17px);
+}
+.kiosk :is(.gameHead, .resultActions) .btn[data-back] {
+  flex: none;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+}
+@media (max-width: 960px) {
+  .gameHead { gap: 6px; }
+  .gameHead .roundScore { width: 320px; font-size: 16px; }
+  .gameActions { gap: 6px; }
+  .kiosk .gameHead .btn { font-size: 14px; padding-inline: 9px; }
+  .kiosk .gameHead .btn[data-hint] {
+    width: 44px;
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 740px) {
+  .gameHead .roundScore { width: clamp(246px, 43vw, 300px); font-size: 14px; }
+  .roundClock { height: 36px; font-size: 17px; gap: 4px; padding-inline: 7px; }
+  .kiosk .gameHead [data-game] svg { display: none; }
+  .gameNav h2 { font-size: 16px; }
+}
+@media (min-width: 581px) and (max-width: 650px) {
+  .gameHead .roundScore { width: 250px; }
+  .gameNav h2 { font-size: 14px; }
+}
+@media (max-width: 580px) {
+  .gameHead { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 44px 36px; }
+  .gameHead .roundScore { grid-area: 2/1/3/-1; width: min(100%, 350px); justify-self: center; }
+  .gameNav { gap: 6px; }
+  .gameHead[inert] .gameNav { padding-left: 50px; }
+  .kiosk .jigsaw { --unit: min(calc((100dvh - 190px) / 10), 11.7vw); }
+}
+@media (max-width: 580px) and (orientation: landscape) {
+  .kiosk .jigsaw { --unit: min(calc((100dvh - 144px) / 8), 9.4vw); }
+  .kiosk .cardTable .board.match { width: min(93vw, calc((100dvh - 180px) * var(--cols) * 1.25 / var(--rows))); }
+}
+@media (max-width: 460px) {
+  .resultActions [data-game] svg, .resultPrize svg { display: none; }
+  .resultPrize { font-size: 14px; }
+  .kiosk .resultActions .btn { padding-inline: 4px; }
+}
+@media (max-width: 374px) {
+  .kiosk .table21 .felt { padding-inline: 4px; }
+}
+@media (max-height: 500px) {
+  .kiosk .playing { padding-top: 4px; padding-bottom: 4px; }
+  .gameHead { margin-bottom: 4px; }
+  .resultPanel { padding: 14px 20px; }
+  .resultCup, .resultCards { width: 94px; margin-bottom: 6px; font-size: 13px; }
+  .resultPanel h2 { font-size: 30px; margin-bottom: 4px; }
+  .resultPrize, .resultActions { margin-top: 10px; }
+  .kiosk .resultActions .btn { height: 44px; }
+}
+
+@container welcomeText (max-width: 620px) {
+  .kiosk[data-look] .entryChoices:has(:nth-child(4)) {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 390px);
+  }
+}
+@container welcomeText (max-width: 435px) {
+  .kiosk[data-look] .entryChoices {
+    width: 100%;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .kiosk[data-look] .entryChoices .large {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+  .kiosk[data-look] .entryChoices .large svg { display: none }
+}
+@container welcomeText (max-width: 315px) {
+  .kiosk[data-look] .entryChoices:has(button) {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .kiosk[data-look] .entryChoices .large {
+    height: 48px;
+    justify-content: space-between;
+    padding-inline: 18px;
+  }
+  .kiosk[data-look] .entryChoices .large svg { display: block }
+}
+
+/* Extra tabs use the existing catalog title and the same internal scrolling area. */
+.moduleBody { min-width: 0; overflow-wrap: anywhere; }
+.moduleBody > p { white-space: pre-line; font-size: clamp(17px, 1.5vw, 26px); line-height: 1.5; }
+.moduleBody > p + p { margin-top: .85em; }
+.kiosk.browsing header:has(.visitorTabs > :nth-child(5)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.kiosk.browsing .visitorTabs:has(> :nth-child(5)) {
+  grid-row: 2;
+  grid-column: 1/-1;
+  display: flex;
+  overflow-x: auto;
+  justify-content: safe center;
+  scrollbar-width: thin;
+}
+.kiosk.browsing .visitorTabs:has(> :nth-child(5)) .btn { flex: 0 0 auto; }
+.showChoices:has(> :nth-child(5)) { overflow: auto; justify-content: safe center; }
+.showChoices:has(> :nth-child(5)) .showTile { flex: 1 0 min(175px, 35vw); }
+@media (orientation: portrait) {
+  .showChoices:has(> :nth-child(5)) .showTile { flex: none; }
+  .showChoices:has(> :nth-child(5)) .tilePhoto { height: clamp(66px, 10dvh, 180px); }
+}
+
+/* Shared standings in Games, at idle and on a dedicated display. */
+.liveBoard {
+  margin: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0,1fr);
+  height: 100dvh;
+  background: radial-gradient(ellipse at 0 100%, var(--peach), transparent 60%), var(--background);
+}
+.liveBoard header {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 30px);
+  padding: 0 4vw;
+  height: clamp(60px, 10dvh, 136px);
+  border-bottom: 1px solid var(--border);
+}
+.liveBoard .kbrand { min-width: 0; flex: 1; font-size: clamp(16px,2.4vmin,44px); }
+.liveBoard .kbrand strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.liveBoard .kbadge { flex-shrink: 0 }
+.boardSignal { display: flex; align-items: center; gap: .6em; max-width: 43%; font-size: clamp(12px, 1.8vmin, 32px); font-weight: 600 }
+.boardSignal:before { content: ''; flex: none; width: .65em; height: .65em; background: #ee9d29; border-radius: 50%; }
+.boardSignal[data-live=true]:before { background: #1bb474; box-shadow: 0 0 0 .23em #19b2701c }
+.boardMain {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 4vw;
+  padding: 4dvh 6vw 8dvh;
+  min-height: 0;
+}
+.boardHeading { min-width: 0 }
+.boardHeading p { font: 650 clamp(13px,1.7vmin,34px) var(--subtitleFont); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.boardHeading h1 { margin: 1.5vmin 0 3.8vmin; font-size: 5.45vw; line-height: 1.1; letter-spacing: -.06em; }
+.boardTabs { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; font-size: clamp(14px, 1.2vw, 34px); }
+.boardTabs button, .boardPrompt {
+  display: flex; justify-content: center; align-items: center; gap: .55em;
+  border-radius: 100px; border: 1px solid var(--border); padding: .8em 1.1em;
+  background: var(--background); color: var(--ink); font: inherit; font-weight: 600; min-height: 44px;
+}
+.boardTabs button[aria-pressed=true] { background: var(--button); color: var(--buttonInk); border-color: transparent }
+.boardTabs svg, .boardPrompt svg { width: 1.1em; height: 1.1em }
+.liveBoard[data-mode=idle] { cursor: pointer }
+.liveBoard[data-mode=idle] .boardTabs button { pointer-events: none }
+.boardPrompt { font-size: clamp(17px,2.8vmin,52px); margin-top: 5vmin; background: var(--ink); color: var(--background); }
+.boardStandings { min-height: 0; min-width: 0; max-height: 100%; }
+.boardNotice, .boardEmpty { text-align: center; font-size: clamp(16px, 2.3vmin, 42px); }
+.boardEmpty { display: grid; justify-items: center; gap: .55em; }
+.boardEmpty strong { font: bold clamp(24px,4.7vmin,90px) var(--headingFont); letter-spacing: -.04em; }
+.boardEmpty .resultCup { width: min(48%, 31vmin); }
+.boardList { list-style: none; padding: 0; margin: 0; display: grid; gap: 1dvh; font-variant-numeric: tabular-nums }
+.boardList li {
+  height: 8.5dvh; padding: 0 .9em 0 .6em; border: 1px solid var(--border);
+  background: var(--background); border-radius: 1.7vmin;
+  display: flex; align-items: center; gap: .7em; font-size: min(3.6dvh,2.35vw);
+}
+.boardList li[data-rank="1"] { background: var(--button); color: var(--buttonInk); border-color: transparent }
+.boardList li b { display: grid; place-items: center; border-radius: 50%; width: 1.85em; height: 1.85em; font-size: .78em; background: var(--surface); color: var(--ink); }
+.boardList strong { font-family: var(--subtitleFont); flex: 1; min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.boardList li span { font-weight: 700 }
+.boardList small { display: inline; color: inherit; font-size: .58em; font-weight: 600 }
+.kiosk .catalogBar .openBoard, .kiosk .resultPanel .shareScore { font-size: clamp(14px,1.8vmin,20px); padding: 0 16px; min-height: 46px; }
+.kiosk .resultPanel .shareScore, .scoreSaved { margin: 16px auto 0; }
+.scoreSaved { font-weight: 600; font-size: clamp(14px,2vmin,18px) }
+.resultPanel:has(.shareScore,.scoreSaved) .resultActions { margin-top: 14px; }
+.scoreForm > strong { display:block; margin-bottom: 18px; }
+.scoreForm > p { font-size: 15px; line-height: 1.45; color: var(--muted); }
+.scoreForm .error:not(:empty) { color: var(--detail); font-weight: 650; margin-top: 10px }
+.scoreDialog::backdrop { backdrop-filter: none; background: #0001; }
+body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
+#loopForm #modeChoice:has(> :nth-child(3)) { flex-wrap: wrap; }
+#loopForm #modeChoice:has(> :nth-child(3)) .btn { flex: 1 1 106px; }
+@media (max-aspect-ratio: 1/1) {
+  .boardMain { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3dvh; padding: 1dvh 5vw 5dvh }
+  .boardHeading { text-align: center }
+  .boardHeading h1 { font-size: min(10.5vw,6dvh); margin: .7dvh auto 1.6dvh }
+  .boardHeading p { font-size: clamp(11px,2.2vw,22px) }
+  .boardTabs { justify-content: center; font-size: clamp(12px, 2.7vw, 30px) }
+  .boardTabs button { padding: .65em .8em; min-height: 42px; }
+  .boardPrompt { margin: 1.2dvh auto 0; padding: .6em 1.1em; font-size: clamp(14px,3vw,34px) }
+  .boardList { gap: .7dvh; }
+  .boardList li { height: 6dvh; font-size: min(4.7vw, 3dvh); border-radius: 2.5vmin; }
+  .boardStandings:has(.boardEmpty) { padding: 5dvh 0; }
+}
+@media (max-width: 580px), (max-height: 460px) {
+  .liveBoard header { padding: 0 12px; height: 52px; }
+  .liveBoard .kbadge { width: 30px; height: 30px; font-size: 12px; }
+  .liveBoard .kbrand { gap: 6px; }
+  .boardTabs svg, .kiosk .catalogBar .openBoard svg { display:none }
+  .kiosk .catalogBar .openBoard { padding-inline: 10px; }
+  .resultPanel:has(.shareScore,.scoreSaved) .resultCup { width: min(16dvh, 130px); }
+}
+@media (max-height: 460px) and (orientation:landscape) {
+  .boardMain { padding: 2dvh 4vw 4dvh; gap: 2vw; }
+  .boardTabs { font-size: 12px; }
+  .boardTabs button { padding: .5em; min-height: 34px; }
+  .boardPrompt { font-size: 14px; margin-top: 2dvh; }
+  .boardList { gap: .5dvh; }
+  .boardList li { height: 8dvh; font-size: 3.8dvh; }
 }

@@ -14,13 +14,13 @@ function badgeProfiles(): array
 }
 function badgeKey(): string
 {
-    global $local,$dir;
+    global $local;
     if (!extension_loaded('openssl')) {
         throw new BadgeProblem('Enable PHP OpenSSL on the server.');
     }
     $env = (string)getenv('B2L_BADGE_KEY');
-    if ($env === '' && $local) {
-        $path = $dir.'/badge.key';
+    if ($env === '' && $local && BOOTH_PRIVATE_DIR) {
+        $path = BOOTH_PRIVATE_DIR.'/badge.key';
         if (!is_file($path)) {
             $f = @fopen($path, 'xb');
             if ($f) {
@@ -207,14 +207,17 @@ function badgeAdmin(array $data, string $action, string $slug): never
         }
         $s['version']++;
         $db->beginTransaction();
-        if (!run("UPDATE shows SET body=? WHERE slug=? AND json_extract(body,'$.version')=CAST(? AS SIGNED)", [json_encode($s),$slug,$data['version']])->rowCount()) {
+        $body = run('SELECT body FROM shows WHERE slug=? FOR UPDATE',[$slug])->fetchColumn();
+        if (!$body || showDraft($slug,$body)['version'] !== $data['version']) {
             $db->rollBack();
             fail('This show changed. Reload the editor first.', 409);
         }
+        run('UPDATE shows SET body=? WHERE slug=?',[storeShowDraft($s),$slug]);
         if ($entry) {
             run('INSERT INTO badge_keys VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE revision=VALUES(revision),vault=VALUES(vault)', $entry);
         }
         $db->commit();
+        publishAppSettings(publicCatalog(withCollections($s)));
         reply(editorShow($s));
     } catch (BadgeProblem $e) {
         fail($e->getMessage());

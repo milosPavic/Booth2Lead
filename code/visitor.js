@@ -52,6 +52,7 @@ async function api(url, opt = {}) {
   if (!res.ok || data.error)
     throw Object.assign(new Error(data.error || 'Request failed'), {
       blocked: !!data.blocked,
+      disconnected: !!data.disconnected,
       captchaRequired: !!data.captchaRequired,
       status: res.status,
     });
@@ -59,6 +60,7 @@ async function api(url, opt = {}) {
 }
 let closer = null;
 function closeDialog() {
+  const hadViewer = modal.querySelector('.viewer');
   if (closer) closer();
   closer = null;
   modal.close();
@@ -66,6 +68,7 @@ function closeDialog() {
   modal.className = '';
   delete modal.dataset.look;
   modal.removeAttribute('style');
+  if (hadViewer) visitorNav.syncUrl();
 }
 modal.oncancel = (e) => {
   e.preventDefault();
@@ -133,21 +136,27 @@ function thumbnail(m) {
       : m.type === 'video'
         ? `<video ${videoGuard} muted preload="metadata" src="${esc(m.src)}#t=0.1"></video>`
         : `<div class="paper">${icon('file-text', 54)}<b>PDF</b></div>`;
-  return `${visual}${m.type === 'video' ? `<span class="play">${icon('play', 21)}</span>${m.id === 'demo-1' ? '<span class="duration">0:12</span>' : ''}` : ''}${m.visible ? '' : `<span class="hiddenflag">${icon('eye-off', 14)} Hidden</span>`}`;
+  return `${visual}${m.type === 'video' ? `<span class="play">${icon('play', 21)}</span>${m.id === 'demo-1' ? '<span class="duration">0:12</span>' : ''}` : ''}${m.visible ? '' : `<span class="hiddenflag">${icon('eye-off', 14)} ${m.gamesOnly ? 'Games only' : 'Hidden'}</span>`}`;
 }
 function empty(i, title, sub, action = '') {
   return `<div class="empty">${icon(i, 31)}<h3>${esc(title)}</h3><p>${esc(sub)}</p>${action}</div>`;
 }
+let prizeVisit = { claims: {} };
 let session = null,
   basket = [],
   sources = new Map(),
   viewStart = 0,
   activeView = null,
   idleTimer,
-  category = '',
   preview = false;
 const idlePrompt = document.createElement('booth-idle-prompt');
 idlePrompt.addEventListener('continue', idle);
+// Arm the same inactivity policy even for a module that only defines onShow/onHide.
+visitorNav.onNavigate = (ctx) => {
+  ctx.onAction('browse', (id) => visitorNav.openTab(id, availableItems()));
+  if (ctx.page?.content && !preview && session && show.modules.analytics) recordTabOpen(ctx);
+  idle();
+};
 function availableItems() {
   return showCatalog(show);
 }
@@ -163,24 +172,30 @@ function showIdlePrompt(seconds, total) {
   idlePrompt.update(seconds, total);
 }
 function returnToIdle() {
-  stopIdle();
+  // A staff sync may redraw the idle screen underneath the staff dialog.
+  if (!modal.querySelector('#cacheState')) masterReset();
   if (standAloneSurvey()) {
-    surveyRun = null;
     visitorNav.navigate('survey', { only: true });
     return;
   }
   const cfg = currentLoop();
+  if (cfg.mode === 'leaderboard' && hasLeaderboard(show)) {
+    visitorNav.navigate('leaderboard', { mode: 'idle' });
+    return;
+  }
   const src = cfg.mode === 'video' && loopSource(cfg, availableItems().items);
   if (src && src !== brokenClip) visitorNav.navigate('attract', { src });
   else visitorNav.navigate('welcome');
 }
 function idle() {
   stopIdle();
-  if (!visitorNav.current || visitorNav.current.name === 'attract') return;
+  if (!visitorNav.current || visitorNav.current.name === 'attract' ||
+      (visitorNav.current.name === 'leaderboard' && !session)) return;
   if (modal.open && modal.querySelector('#cacheState')) return;
   const cfg = currentLoop();
   const visiting = session || surveyRun?.active || modal.open;
-  if (!visiting && (cfg.mode === 'welcome' || !loopSource(cfg, availableItems().items) || brokenClip)) return;
+  if (!visiting && (cfg.mode === 'leaderboard' ? !hasLeaderboard(show) :
+      cfg.mode === 'welcome' || !loopSource(cfg, availableItems().items) || brokenClip)) return;
   const warning = visiting && cfg.promptAfter ? cfg.seconds - cfg.promptAfter : 0;
   const deadline = Date.now() + cfg.seconds * 1000;
   const position = modal.querySelector('video')?.currentTime;
@@ -225,44 +240,46 @@ function newVisit(values = {}) {
     ts: Date.now(),
     views: [],
     productViews: [],
+    moduleOpens: {},
     games: [],
     requested: [],
     ...values,
   };
 }
-function start(values = {}, phoneHint = '') {
+function start(values = {}, phoneHint = '', route = null) {
   closeDialog();
   clearNotice();
   surveyRun = null;
   visitHint = values.phoneRef ? phoneHint || 'Checked in' : maskedEmail(values.email || '');
   statsID = crypto.randomUUID();
+  prizeVisit = { id: crypto.randomUUID(), claims: {} };
   session = newVisit(values);
   basket = [];
   sources.clear();
-  category = '';
   record();
-  visitorNav.navigate(entryChoice || firstPage(show, availableItems()));
+  visitorNav.navigate(route?.name || entryChoice || firstPage(show, availableItems()), route?.params);
 }
-function clearVisit() {
+// Shared visit data survives tab changes. Save it before clearing the
+// page and its module state. The display, cached shows and outbox stay intact.
+function masterReset() {
   closeDialog();
   clearNotice();
-  record();
+  record(session, statsID, true);
+  visitorNav.reset();
   session = null;
+  prizeVisit = { claims: {} };
   statsID = '';
   entryChoice = '';
   visitHint = '';
-  surveyRun = null;
   activeView = null;
   viewStart = 0;
   basket = [];
   sources.clear();
-  category = '';
   stopIdle();
 }
 function finish(thanks, exit = false) {
-  clearVisit();
   if (exit) {
-    visitorNav.clear();
+    masterReset();
     previewData = {};
   } else {
     returnToIdle();
@@ -273,16 +290,26 @@ function finish(thanks, exit = false) {
 function contactFields(request) {
   const useSaved = request && (session?.email || session?.phoneRef);
   const email = request || show.modules.checkin;
-  const name = request || (show.modules.checkin && show.checkin?.askName !== false);
+  const config = show.contactForms?.[request ? 'basket' : 'checkin'];
+  const name = request ? config?.askName !== false : show.modules.checkin && show.checkin?.askName !== false;
+  const requireConsent = config?.requireConsent !== false || (!request && show.modules.badge);
+  const askConsent = requireConsent && !(useSaved && session.consent);
+  const askTracking = show.modules.analytics && config?.offerTracking !== false && !session?.tracking;
+  const company = esc(show.company);
+  const agreement = request
+    ? `I agree to share my details with ${company} to receive my selection.`
+    : `I agree to share my details with ${company} for follow-up about this visit.` +
+      (show.modules.badge && show.badgeProfile ? ' Scanning my badge lets the exhibitor retrieve my registration details.' : '');
   let recipient = '';
   if (useSaved)
     recipient = `<div class="savedRecipient"><strong>${icon('mail')}${esc(visitHint || 'Email on file')}</strong>${btn('restartVisit', 'Not you? Start over', '', 'outline')}</div>`;
   else if (email)
     recipient = `<label class="field">Email address<input type="email" data-touch-keys inputmode="none" maxlength="180" name="email" autocomplete="off" placeholder="you@company.com" ${request || !show.modules.badge ? 'required' : ''}></label>`;
   return `${recipient}
- ${name && !useSaved && !session?.name ? '<label class="field">Name (optional)<input name="name" data-touch-keys inputmode="none" autocomplete="off" maxlength="90"></label>' : ''}
- <label class="tick"><input name="consent" type="checkbox" required>I agree to share my details with ${esc(show.company)} for follow-up about this visit.${!request && show.modules.badge && show.badgeProfile ? ' Scanning my badge allows the exhibitor to retrieve my registration details.' : ''}</label>
- ${show.modules.analytics ? `<label class="tick"><input name="tracking" type="checkbox" ${session?.consent && session.tracking ? 'checked' : ''}>Link the materials I viewed to my contact details.</label>` : ''}`;
+ ${name && !session?.phoneRef && !session?.name ? '<label class="field">Name (optional)<input name="name" data-touch-keys inputmode="none" autocomplete="off" maxlength="90"></label>' : ''}
+ ${askConsent ? `<label class="tick"><input name="consent" type="checkbox" required>${agreement}</label>`
+    : request ? '' : `<p class="contactNotice">By checking in, you share your details with ${company} for follow-up about this visit.</p>`}
+ ${askTracking ? '<label class="tick"><input name="tracking" type="checkbox">Link the items I view during this visit to my contact details.</label>' : ''}`;
 }
 function validScan(provider, badge) {
   if (/[\x00-\x1f\x7f]/.test(badge)) return false;
@@ -303,7 +330,7 @@ function validScan(provider, badge) {
   }
   return true;
 }
-function readContact(f) {
+function readContact(f, stage = 'checkin') {
   let a = f.elements,
     email = a.email?.value.trim() ?? session?.email ?? '',
     badge = a.badge?.value.trim() || session?.badge || '';
@@ -318,8 +345,12 @@ function readContact(f) {
     name: a.name?.value.trim() ?? session?.name ?? '',
     email,
     badge,
-    consent: a.consent.checked,
-    tracking: !!a.tracking?.checked,
+    formStage: stage,
+    formVersion: show.version,
+    consent: a.consent?.checked ?? !!session?.consent,
+    consentSource: a.consent?.checked ? stage : session?.consentSource,
+    tracking: !!(a.tracking?.checked || session?.tracking),
+    trackingSource: a.tracking?.checked ? stage : session?.trackingSource,
   };
 }
 function checkIn(destination = '', afterSurvey = false) {
@@ -335,7 +366,7 @@ function checkIn(destination = '', afterSurvey = false) {
   }
   dialog(
     show.modules.checkin ? show.checkin?.heading || 'Visitor check-in' : 'Scan your badge',
-    `<form id="check" class="pad">${show.modules.badge ? `<label class="field">Badge ID<input name="badge" ${show.modules.checkin ? '' : 'required'} inputmode="none"  autofocus autocomplete="off" maxlength="8192" spellcheck="false" placeholder="Scan or type your badge ID"></label>` : ''}${contactFields(false)}<div class="foot">${btn('guest', 'Skip for now', '', 'outline')}<button class="btn primary">Continue</button></div></form>`,
+    `<form id="check" class="pad">${show.modules.badge ? `<label class="field">Badge ID<input name="badge" ${show.modules.checkin ? '' : 'required'} inputmode="none"  autofocus autocomplete="off" maxlength="8192" spellcheck="false" placeholder="Scan or type your badge ID"></label>` : ''}${contactFields(false)}<div class="foot">${btn('guest', 'Skip for now', '', 'outline')}<button class="btn primary">${!show.modules.badge && show.contactForms?.checkin?.requireConsent === false ? 'Check in' : 'Continue'}</button></div></form>`,
   );
   const form = $('#check');
   if (!preview && show.modules.checkin) wirePhoneEntry(form);
@@ -399,11 +430,12 @@ function showCatalog(s) {
     items,
     games: gameOptions(s, items),
     survey: activeSurvey(s)?.placement === 'tab',
+    extensions: activeSurvey(s)?.placement === 'only' ? {} : s.modules,
   };
 }
 function contextGroup() {
   const product = openProductContext();
-  const g = category && groupOf(category);
+  const g = groupOf(visitorNav.current?.params.collection);
   if (product) return g ? { ...product, collectionId: g.id, collectionName: collectionTree(show.collections).label(g.id) } : product;
   return g
     ? { collectionId: g.id, collectionName: collectionTree(show.collections).label(g.id) }
@@ -515,26 +547,33 @@ function visitorScreen(s, b, mini = false, browse = false, ctx = null) {
 }
 function renderVisitor(ctx, browse) {
   const { node } = ctx;
+  const category = ctx.params.collection;
   const b = activeBrand();
-  const scroll = ctx.activeCategory === category ? node.querySelector('.scrollBox')?.scrollTop : 0;
-  const chips = ctx.activeCategory === category ? node.querySelector('.categories')?.scrollLeft : 0;
+  const scroll = ctx.activeCategory === category && ctx.activeType === ctx.params?.mediaType ? pageScroller(node)?.scrollTop : 0;
+  const chips = ctx.activeCategory === category ? node.querySelector('.collectionOptions')?.scrollLeft : 0;
   ctx.activeCategory = category;
   node.innerHTML = visitorScreen(show, b, false, browse, ctx);
+  ctx.activeType = ctx.params?.mediaType;
   paintBrand(node.firstElementChild, b);
-  if (scroll && node.querySelector('.scrollBox')) node.querySelector('.scrollBox').scrollTop = scroll;
-  if (chips && node.querySelector('.categories')) node.querySelector('.categories').scrollLeft = chips;
+  if (scroll && pageScroller(node)) pageScroller(node).scrollTop = scroll;
+  const filters = node.querySelector('.collectionOptions');
+  if (filters && chips) filters.scrollLeft = chips;
+  else if (filters && category) {
+    const selected = filters.querySelector('[aria-pressed="true"]');
+    if (selected) selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 function view(m) {
   const action =
     session && show.modules.basket
       ? btn('pick:' + m.id, basket.includes(m.id) ? 'Remove from basket' : 'Add to basket', 'bag', 'dark')
       : '';
-  const viewer = `<div class="viewer">${mediaViewer(m)}</div>`;
+  const viewer = `<div class="viewer" data-media-id="${esc(m.id)}">${mediaViewer(m)}</div>`;
   if (m.type === 'pdf') {
     dialog(
       m.title,
       viewer +
-        `<div class="viewerfoot"><div>${esc(m.description || groupOf(category)?.title || kind[m.type])}</div>${action || btn('close', 'Done', '', 'outline')}</div>`,
+        `<div class="viewerfoot"><div>${esc(m.description || groupOf(visitorNav.current?.params.collection)?.title || kind[m.type])}</div>${action || btn('close', 'Done', '', 'outline')}</div>`,
       'wide',
     );
   } else {
@@ -548,6 +587,7 @@ function view(m) {
       attachPager(modal.querySelector('.viewer'), modal.querySelector('.mediaPager'),
         lightboxItems(availableItems(), visitorNav.current), m.id, 'media item', view);
   }
+  visitorNav.syncUrl();
   const dispose = setupViewer(m);
   closer = dispose;
   if (session && show.modules.analytics) {
@@ -564,59 +604,128 @@ function view(m) {
     };
   }
 }
+function basketRow(item, media) {
+  const product = item.type === 'product';
+  const src = product ? productImageSource(item, media)
+    : item.cover || (item.type === 'image' ? item.src : '');
+  const type = product ? 'Product' : kind[item.type];
+  const fallback = icon(product ? 'package-open' : glyph[item.type], 23);
+  return `<div class="basketrow">
+    <span class="basketThumb">${fallback}${src ? `<img src="${esc(src)}" alt="">` : ''}</span>
+    <div><strong>${esc(item.title)}</strong><small>${type}</small></div>
+    <button type="button" class="btn ib" data-remove="${esc(item.id)}" aria-label="Remove ${esc(item.title)}">${icon('x', 20)}</button>
+  </div>`;
+}
 function basketForm() {
-  const items = basket
-    .map((id) => {
-      if (id.startsWith('@')) {
-        const p = show.products.find((p) => p.id === id.slice(1));
-        return p && { ...p, id, type: 'product' };
-      }
-      return show.media.find((m) => m.id === id);
-    })
-    .filter(Boolean);
+  const { items: media, products } = availableItems();
+  const items = basket.map((id) => {
+    if (!id.startsWith('@')) return media.find((m) => m.id === id);
+    const product = products.find((p) => p.id === id.slice(1));
+    return product && { ...product, id, type: 'product' };
+  }).filter(Boolean);
   const automatic = show.delivery?.mode === 'auto' && (!preview || show.mailEnabled);
-  dialog(
-    'Your basket',
-    items.length
-      ? `<form class="pad" id="request"><h3>Email my selection</h3><div class="basketItems">${items.map((m) => `<div class="basketrow">${icon(m.type === 'product' ? 'package-open' : glyph[m.type])} <strong>${esc(m.title)}</strong> ${ib('unpick:' + m.id, 'x', 'Remove')}</div>`).join('')}</div><p>${automatic ? 'Your private link will be emailed when this display connects to the server.' : esc(show.company) + ' will receive your selection and follow up by email.'}</p>${contactFields(true)}<div class="foot">${btn('close', 'Back', '', 'outline')}<button class="btn primary">${automatic ? 'Email my selection' : 'Request by email'}</button></div></form>`
-      : empty(
-          'bag',
-          'Your basket is empty',
-          'Select items in the gallery to request them.',
-          btn('close', 'Browse library', '', 'dark'),
-        ),
-  );
-  if (items.length) {
-    if (!preview && !session.email && !session.badge && !session.phoneRef)
-      wirePhoneEntry($('#request'), items);
-    $('#request').onsubmit = submit(async (f) => {
-      const visit = session;
-      const previous = { ...visit };
-      const c = readContact(f);
-      Object.assign(session, c);
-      session.mailMode = automatic ? 'auto' : 'staff';
-      session.requested = items.map(({ id, title, type }) => ({
-        id: type === 'product' ? id.slice(1) : id,
-        kind: type === 'product' ? 'product' : 'media',
-        title,
-        ...(session.tracking ? sources.get(id) : {}),
-      }));
-      const saved = await record();
-      if (visit !== session) return;
-      if (!saved) {
-        session = previous;
-        throw Error('Unable to save your request. Please try again.');
-      }
-      finishByVisitor(false);
-      notify(
-        preview
-          ? 'Preview complete. No request was saved.'
-          : automatic
-            ? 'Saved. Your email will be queued when connected.'
-            : 'Request recorded for follow-up. Thank you!',
-      );
-    });
+  if (!items.length) {
+    dialog('Your basket', empty('shopping-cart', 'Your basket is empty',
+      'Add products or media to request them by email.', btn('close', 'Continue browsing', '', 'dark')));
+    return;
   }
+  const count = () => items.length + (items.length === 1 ? ' item' : ' items');
+  dialog('Your basket', `<div id="basketReview" class="pad">
+    <booth-scroll class="basketItems" label="basket"><div>${items.map((item) => basketRow(item, media)).join('')}</div></booth-scroll>
+    <div class="basketActions">
+      <button type="button" class="btn outline" id="clearBasket">${icon('trash-2', 17)}Clear basket</button>
+      <button type="button" class="btn primary" id="basketSend">${icon('mail', 19)}Send</button>
+    </div>
+    <div class="basketActions" id="clearPrompt" hidden>
+      <strong>Clear basket?</strong>
+      <button type="button" class="btn outline" id="cancelClear">Cancel</button>
+      <button type="button" class="btn primary" id="confirmClear">Clear all</button>
+    </div>
+  </div>
+  <form class="pad" id="request" hidden>
+    <button type="button" class="basketSummary" id="editBasket">${icon('shopping-cart', 19)}
+      <strong id="basketCount">${count()}</strong><span>Edit basket</span>${icon('chevron-down', 18)}
+    </button>
+    <p>${esc(show.company)} will use your email to ${automatic ? 'send a private link when this display connects to the server.' : 'follow up about the items you selected.'}</p>
+    ${contactFields(true)}
+    <div class="foot"><button type="button" id="backToBasket" class="btn outline">Back</button>
+      <button class="btn primary">${automatic ? 'Email my selection' : 'Request by email'}</button>
+    </div>
+  </form>`, 'basketDialog');
+  const review = $('#basketReview'), request = $('#request'), prompt = $('#clearPrompt');
+  const actions = $('#basketReview .basketActions');
+  function confirmClear(asking) {
+    prompt.hidden = !asking;
+    actions.hidden = asking;
+  }
+  function checkout(open) {
+    review.hidden = open;
+    request.hidden = !open;
+    modal.scrollTop = 0;
+  }
+  $('#basketSend').onclick = () => checkout(true);
+  $('#editBasket').onclick = $('#backToBasket').onclick = () => checkout(false);
+  $('#clearBasket').onclick = () => confirmClear(true);
+  $('#cancelClear').onclick = () => confirmClear(false);
+  $('#confirmClear').onclick = () => {
+    basket = [];
+    sources.clear();
+    clearNotice();
+    closeDialog();
+    visitorNav.refresh();
+  };
+  review.addEventListener('error', (event) => {
+    if (event.target.matches('.basketThumb img')) event.target.remove();
+  }, true);
+  review.onclick = (event) => {
+    const button = event.target.closest('[data-remove]');
+    if (!button) return;
+    const id = button.dataset.remove;
+    const index = items.findIndex((item) => item.id === id);
+    if (index < 0) return;
+    // Phone handoff and email submission share this live selection.
+    items.splice(index, 1);
+    basket = basket.filter((key) => key !== id);
+    sources.delete(id);
+    button.closest('.basketrow').remove();
+    $('#basketCount').textContent = count();
+    confirmClear(false);
+    if (!items.length) {
+      clearNotice();
+      closeDialog();
+    }
+    visitorNav.refresh();
+  };
+  if (!preview && !session.email && !session.badge && !session.phoneRef)
+    wirePhoneEntry(request, items);
+  request.onsubmit = submit(async (f) => {
+    if (request.hidden || !session || !items.length) return;
+    const visit = session;
+    const previous = { ...visit };
+    const c = readContact(f, 'basket');
+    Object.assign(session, c);
+    session.mailMode = automatic ? 'auto' : 'staff';
+    session.requested = items.map(({ id, title, type }) => ({
+      id: type === 'product' ? id.slice(1) : id,
+      kind: type === 'product' ? 'product' : 'media',
+      title,
+      ...(session.tracking ? sources.get(id) : {}),
+    }));
+    const saved = await record();
+    if (visit !== session) return;
+    if (!saved) {
+      session = previous;
+      throw Error('Unable to save your request. Please try again.');
+    }
+    finishByVisitor(false);
+    notify(
+      preview
+        ? 'Preview complete. No request was saved.'
+        : automatic
+          ? 'Saved. Your email will be queued when connected.'
+          : 'Request recorded for follow-up. Thank you!',
+    );
+  });
 }
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]');
@@ -628,18 +737,6 @@ document.addEventListener('click', async (e) => {
       case 'close':
         closeDialog();
         break;
-      case 'browse':
-        if (category && ['gallery', 'products'].includes(id)) {
-          const available = availableItems();
-          const matches = new Set(collectionFilters(available, id).map((g) => g.id));
-          const path = collectionTree(available.groups).path(category);
-          category = path.reverse().find((g) => matches.has(g.id))?.id || '';
-        }
-        if (visitorNav.current?.name !== id || id === 'games') visitorNav.navigate(id);
-        break;
-      case 'openProduct':
-        visitorNav.navigate('product', { id });
-        break;
       case 'view':
         view(m);
         break;
@@ -647,9 +744,6 @@ document.addEventListener('click', async (e) => {
         await (document.fullscreenElement
           ? document.exitFullscreen()
           : document.documentElement.requestFullscreen());
-        break;
-      case 'begin':
-        checkIn(id);
         break;
       case 'guest':
         start();
@@ -663,13 +757,7 @@ document.addEventListener('click', async (e) => {
       case 'restartVisit':
         finish(false);
         break;
-      case 'category':
-        category = id;
-        visitorNav.refresh();
-        window.scrollTo(0, 0);
-        break;
       case 'pick':
-      case 'unpick':
         if (basket.includes(id)) {
           basket = basket.filter((x) => x !== id);
           sources.delete(id);
@@ -679,13 +767,12 @@ document.addEventListener('click', async (e) => {
           sources.set(id, p ? { ...contextGroup(), productId: p.id, productName: p.title } : contextGroup());
           if (basket.length === 1) notify('Added. Tap the cart to request your selection by email.');
         }
-        if (a === 'pick' && b.closest('.mediaPickAction')) {
+        if (b.closest('.mediaPickAction')) {
           b.innerHTML = icon('bag', 18) + (basket.includes(id) ? 'Remove from basket' : 'Add to basket');
           visitorNav.refresh();
         } else {
           closeDialog();
           visitorNav.refresh();
-          if (a === 'unpick') basketForm();
         }
         break;
       case 'basket':
@@ -722,7 +809,8 @@ class BoothScroll extends HTMLElement {
       const area = document.createElement('div');
       area.className = 'scrollBox';
       area.id = 'scroll-' + crypto.randomUUID();
-      area.tabIndex = 0;
+      // Tab reaches the cards and the keyboard-controlled scroll rail directly.
+      area.tabIndex = -1;
       area.append(...this.childNodes);
       this.append(area);
       this.insertAdjacentHTML(

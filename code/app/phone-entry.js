@@ -1,9 +1,10 @@
 'use strict';
 // Only the installed app can issue a handoff. The phone never receives a display key.
 function wirePhoneEntry(form, items = null) {
-  if (!show.phoneEntry || !navigator.onLine) return;
+  if (!show.phoneEntry) return;
   const option = document.createElement('div');
   option.className = 'phoneStart';
+  option.hidden = !online || !navigator.onLine;
   option.innerHTML = `<button type="button" class="btn outline">${icon('scan', 22)}Use my phone</button><span>or enter here</span>`;
   form.querySelector('.field').before(option);
   const panel = document.createElement('section');
@@ -23,7 +24,7 @@ function wirePhoneEntry(form, items = null) {
   const current = (ticket) => form.isConnected && active === ticket && !panel.hidden;
   function cancel(ticket) {
     if (!ticket) return;
-    fetch(endpoint + 'phone-cancel', {
+    fetch(BoothSync.service('phone-cancel', device), {
       method: 'POST',
       headers: { 'X-Booth': '1', 'Content-Type': 'application/json', ...BoothSync.headers(slug, device) },
       body: JSON.stringify(base(ticket)),
@@ -48,6 +49,7 @@ function wirePhoneEntry(form, items = null) {
     renew.disabled = false;
   }
   async function open() {
+    if (!navigator.onLine) return manual();
     stop();
     paired = false;
     const ticket = (active = crypto.randomUUID());
@@ -79,7 +81,12 @@ function wirePhoneEntry(form, items = null) {
       renew.disabled = false;
       timer = setTimeout(() => poll(ticket), 1100);
     } catch (e) {
-      if (current(ticket)) unavailable('Use the touch keyboard or try a new code when connected.');
+      if (!current(ticket)) return;
+      if (!e.status) {
+        manual();
+        option.hidden = true;
+        notify('Phone entry is offline. Enter your details here.');
+      } else unavailable('Use the touch keyboard or try a new code when connected.');
     }
   }
   async function poll(ticket) {
@@ -89,7 +96,11 @@ function wirePhoneEntry(form, items = null) {
       if (!current(ticket)) return;
       lastResponse = performance.now();
       if (result.state === 'done') {
-        const contact = { id: visit, phoneRef: result.phoneRef, tracking: result.tracking, consent: true };
+        const contact = {
+          id: visit, phoneRef: result.phoneRef, tracking: result.tracking, consent: result.consent ?? true,
+          formStage: result.formStage, formVersion: result.formVersion,
+          consentSource: result.consentSource, trackingSource: result.trackingSource,
+        };
         if (items) {
           Object.assign(session, contact);
           session.requested = items.map((m) => ({
@@ -128,7 +139,7 @@ function wirePhoneEntry(form, items = null) {
   back.onclick = manual;
   renew.onclick = open;
   const leave = () => {
-    if (active) manual();
+    if (!panel.hidden) manual();
   };
   window.addEventListener('pagehide', leave);
   window.addEventListener('offline', leave);

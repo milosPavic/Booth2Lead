@@ -1,7 +1,7 @@
 <?php
 // The editor has no manifest, service worker or offline visit queue.
 if (getenv('B2L_SHOW') || getenv('B2L_VISITOR_ONLY') === '1') {
-    header('Location: ./pwa/');
+    header('Location: ./app/');
     exit;
 }
 header('Cache-Control: no-store');
@@ -24,7 +24,7 @@ if (!defined('BOOTH_STUDIO') && !isset($_GET['show']) && !isset($_GET['page'])) 
 <link rel="stylesheet" href="./security-code.css">
 <link rel="stylesheet" href="./touch-keys.css">
 <script defer src="./touch-keys.js"></script>
-<script defer src="./pwa/qrcode.js"></script>
+<script defer src="./app/qrcode.js"></script>
 <script defer src="./business-card.js"></script>
 <script defer src="./navigation.js"></script>
 <script defer src="./pages/attract.js"></script>
@@ -37,9 +37,12 @@ if (!defined('BOOTH_STUDIO') && !isset($_GET['show']) && !isset($_GET['page'])) 
 <script defer src="./pages/jigsaw.js"></script>
 <script defer src="./pages/twenty-one.js"></script>
 <script defer src="./pages/games.js"></script>
+<script defer src="./pages/leaderboard.js"></script>
 <script defer src="./pages/survey.js"></script>
 <script defer src="./idle-prompt.js"></script>
 <script defer src="./visitor.js"></script>
+<script defer src="./module-registry.js"></script>
+<script defer src="./visitor-modules.php"></script>
 <script defer src="./attract-editor.js"></script>
 <script defer src="./collections-editor.js"></script>
 <script defer src="./product-editor.js"></script>

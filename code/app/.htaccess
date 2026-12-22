@@ -1,0 +1,4 @@
+# A show URL always serves the same application, including on a cold start.
+RewriteEngine On
+RewriteRule ^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/$ index.php [NC,END]
+RewriteRule ^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/(?:api|ajax)[.]php$ ajax.php [NC,END]

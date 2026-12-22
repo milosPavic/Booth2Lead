@@ -4,16 +4,6 @@ if (!isset($db)) {
     http_response_code(404);
     exit;
 }
-function publicAddress(): string
-{
-    $url = rtrim((string)getenv('B2L_PUBLIC_URL'), '/');
-    return filter_var($url, FILTER_VALIDATE_URL) && str_starts_with($url, 'https://') &&
-        !preg_match('/[?#\s]/', $url) && !parse_url($url, PHP_URL_USER) ? $url : '';
-}
-function mailEnabled(): bool
-{
-    return publicAddress() !== '' && function_exists('mail') && filter_var(getenv('B2L_MAIL_FROM'), FILTER_VALIDATE_EMAIL);
-}
 function checkDelivery(array $s): void
 {
     $d = $s['delivery'] ?? [];
@@ -107,11 +97,17 @@ function createDelivery(array $s, array $v, bool $renew = false): array
     }
     return deliveryRow($v['id']);
 }
+// A validated Send action permits delivery of the selection only.
+function hasMaterialRequest(array $v): bool
+{
+    return ($v['kind'] ?? '') === 'contact' && !empty($v['requested']) && !empty($v['email']) &&
+        (!empty($v['consent']) || ($v['formStage'] ?? '') === 'basket');
+}
 function sendDelivery(array $s, array $v, bool $staff = false): void
 {
     $column = $staff ? 'staff_state' : 'state';
     $to = $staff ? ($s['delivery']['staffEmail'] ?? '') : $v['email'];
-    if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !$v['consent']) {
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !hasMaterialRequest($v)) {
         return;
     }
     $row = deliveryRow($v['id']);
@@ -144,7 +140,7 @@ function sendDelivery(array $s, array $v, bool $staff = false): void
 }
 function requestDelivery(array $s, array $v): void
 {
-    if (($v['kind'] ?? '') !== 'contact' || empty($v['requested']) || empty($v['email']) || empty($v['consent'])) {
+    if (!hasMaterialRequest($v)) {
         return;
     }
     $cfg = $s['delivery'] ?? [];
@@ -164,7 +160,7 @@ function manageDelivery(array $data): never
     $id = $data['id'] ?? '';
     $s = loadShow($slug);
     $v = json_decode(run('SELECT body FROM visits WHERE id=? AND slug=?', [$id,$slug])->fetchColumn() ?: 'null', true);
-    if (!$v || empty($v['requested']) || empty($v['email']) || empty($v['consent']) || ($v['kind'] ?? '') !== 'contact') {
+    if (!$v || !hasMaterialRequest($v)) {
         fail('No approved request for this visit.');
     }
     $op = $data['task'] ?? '';
@@ -199,8 +195,13 @@ function editorVisits(string $slug): array
         $badges[$match['ref']] = $match;
     }
     $visits = [];
+    $analytics = [];
     foreach (run('SELECT body FROM visits WHERE slug=? ORDER BY ts DESC', [$slug])->fetchAll(PDO::FETCH_COLUMN) as $body) {
         $v = json_decode($body, true);
+        if (($v['kind'] ?? '') === 'analytics') {
+            $analytics[$v['id']] = $v;
+            continue;
+        }
         if (!empty($v['badgeRef']) && isset($badges[$v['badgeRef']])) {
             badgeEnrich($v, $badges[$v['badgeRef']]);
         }
@@ -208,5 +209,17 @@ function editorVisits(string $slug): array
         $v['delivery'] = $links[$v['id']] ?? null;
         $visits[] = $v;
     }
+    foreach (analyticsRows($slug) as $v) {
+        $old = $analytics[$v['id']] ?? null;
+        if ($old && $old['station'] !== $v['station']) throw new RuntimeException('Analytics device mismatch.');
+        if (!$old || !empty($old['fileVersion']) || $v['ts'] > $old['ts']) $analytics[$v['id']] = $v;
+    }
+    foreach ($analytics as $v) {
+        if (!empty($v['fileVersion'])) throw new RuntimeException('Missing analytics document.');
+        unset($v['badgeRef'],$v['phoneRef']);
+        $v['delivery'] = null;
+        $visits[] = $v;
+    }
+    usort($visits,static fn($a,$b) => $b['ts'] <=> $a['ts']);
     return $visits;
 }

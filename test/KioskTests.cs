@@ -23,6 +23,19 @@ internal static class KioskTests {
         Check(windows.Arguments.Contains("--window-size=1280,800"));
         Check(windows.Arguments.Split('"')[1]==fullscreen.Split('"')[1]);
         Check(windows.Arguments.Split('"')[3]==fullscreen.Split('"')[3]);
+        Check(new Uri(fullscreen.Split('"')[3]).AbsolutePath=="/app/");
+        Check(new Uri(fullscreen.Split('"')[3]).Fragment=="#desktop");
+        Check(Kiosk.LaunchInfo(new []{"--profile=1"}).Arguments==fullscreen);
+        string second=Kiosk.LaunchInfo(new []{"--kiosk","--profile=2"}).Arguments;
+        Check(second.Split('"')[1]==fullscreen.Split('"')[1]+"-2");
+        Check(second.Split('"')[3]==fullscreen.Split('"')[3]);
+        Check(Kiosk.LaunchInfo(new []{"--profile=2","--windowed"}).Arguments.Split('"')[1]==second.Split('"')[1]);
+        Reject("--profile=0");
+        Reject("--profile=02");
+        Reject("--profile=1","--profile=2");
+        Reject("--profile=../../other");
+        Reject("--profile=2 --disable-web-security");
+        Reject("--profile=2","--width=1280");
         string portrait=Kiosk.LaunchInfo(new []{"--windowed","--height=1280","--width=720","--x=-720","--y=50"}).Arguments;
         Check(portrait.Contains("--window-size=720,1280 --window-position=-720,50 "));
         Reject("--width=1440");
@@ -31,7 +44,7 @@ internal static class KioskTests {
         Reject("--windowed","--x=1 --other");
         Reject("--windowed","--height=640","--height=840");
         Reject("https://example.invalid/");
-        Console.WriteLine("PASS kiosk, window, custom dimensions, portrait, negative coordinates, same profile and input validation");
+        Console.WriteLine("PASS kiosk, window, dimensions, portrait, separate profiles, legacy profile and input validation");
         return 0;
     }
 }

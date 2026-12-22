@@ -7,28 +7,12 @@ function backgroundFor(b, items) {
 function welcomePage(s, avail, mini, brand) {
   const { items, products } = avail;
   const background = backgroundFor(brand, items);
-  const choices = ['products', 'gallery'].filter((name) =>
-    name === 'products' ? products.length : items.length,
-  );
-  if (avail.games.cards.length) choices.push('games');
-  if (avail.survey) choices.push('survey');
+  const choices = visitorTabs(avail);
   const primary = firstPage(s, avail);
   if (brand.layout === 'showcase') return showcaseEntrance(s, avail, choices, primary, mini, background);
   const buttons = choices
-    .map((name) =>
-      btn(
-        'begin:' + name,
-        (name === 'survey'
-          ? 'Survey'
-          : name === 'games'
-            ? 'Games'
-            : name === 'products'
-              ? 'Products'
-              : 'Media') + icon('arrow-right', 20),
-        '',
-        name === primary ? 'primary large' : 'outline large',
-      ),
-    )
+    .map(({ name, title }) => btn('begin:' + name, esc(title) + icon('arrow-right', 20), '',
+      name === primary ? 'primary large' : 'outline large'))
     .join('');
   const hero = background
     ? `<img class="brandPhoto" draggable="false" alt="" src="${esc(background)}">`
@@ -44,20 +28,17 @@ function welcomePage(s, avail, mini, brand) {
   <div class="cover">${hero}</div></div>`;
 }
 visitorNav.register('welcome', {
+  route: false,
   beforeShow(ctx) {
     renderVisitor(ctx, false);
   },
-  onShow({ node, signal }) {
-    idle();
+  onShow({ node, on, onAction }) {
+    onAction('begin', (id) => checkIn(id));
     // Keep direct choices, preview controls and the staff long press independent.
-    node.addEventListener(
-      'click',
-      (event) => {
-        if (modal.open || event.defaultPrevented || event.target.closest('button, a, [data-act]')) return;
-        if (hasContent(availableItems())) checkIn();
-      },
-      { signal },
-    );
+    on(node, 'click', (event) => {
+      if (modal.open || event.defaultPrevented || event.target.closest('button, a, [data-act]')) return;
+      if (hasContent(availableItems())) checkIn();
+    });
   },
   update(ctx) {
     renderVisitor(ctx, false);
@@ -76,7 +57,7 @@ function showcaseEntrance(s, avail, choices, primary, mini, background) {
     photos.find((m) => m.src !== productSrc)?.src ||
     photos[0]?.src ||
     avail.items.find((m) => m.cover)?.cover;
-  const options = avail.games.cards.flatMap((c) => c.images);
+  const options = avail.games.cards.flatMap((c) => c.images).filter((m) => !m.gamesOnly);
   const gameSrc = options.find((m) => ![productSrc, gallerySrc].includes(m.src))?.src || options[0]?.src;
   const back =
     background ||
@@ -84,22 +65,16 @@ function showcaseEntrance(s, avail, choices, primary, mini, background) {
     gallerySrc ||
     productSrc ||
     gameSrc;
-  const tiles = {
-    products: ['Products', 'package-open', productSrc],
-    gallery: ['Media', 'images', gallerySrc],
-    games: ['Games', 'sparkles', gameSrc],
-    survey: [
-      'Survey',
-      'square-pen',
-      photos.find((m) => ![productSrc, gallerySrc, gameSrc].includes(m.src))?.src,
-    ],
+  const covers = {
+    products: productSrc, gallery: gallerySrc, games: gameSrc,
+    survey: photos.find((m) => ![productSrc, gallerySrc, gameSrc].includes(m.src))?.src,
   };
   const cards = choices
-    .map((id) => {
-      const [title, ico, src] = tiles[id];
+    .map(({ name: id, title, icon: ico, cover }) => {
+      const src = cover?.(avail) || covers[id];
       return `<button type="button" class="showTile ${id === primary ? 'featuredTile' : ''}" data-act="begin:${id}">
       <span class="tilePhoto">${src ? `<img src="${esc(src)}" draggable="false" alt="">` : icon(ico, 70)}</span>
-      <span class="tileCaption">${title}${icon('arrow-right', 26)}</span>
+      <span class="tileCaption">${esc(title)}${icon('arrow-right', 26)}</span>
     </button>`;
     })
     .join('');

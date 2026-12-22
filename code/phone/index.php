@@ -22,8 +22,9 @@ header('Permissions-Policy: camera=(),microphone=(),geolocation=()');
 <label class="field">Display code<input name="pin" pattern="[0-9]{4}" inputmode="numeric" placeholder="0000" required maxlength="4" autocomplete="off"></label>
 <label class="field">Email address<input name="email" type="email" required autocomplete="email" maxlength="180" placeholder="you@company.com"></label>
 <label class="field" id="name">Name (optional)<input name="name" autocomplete="name" maxlength="90"></label>
+<p id="contactNotice" hidden></p>
 <label class="tick"><input type="checkbox" name="consent" required><span id="agree"></span></label>
-<label class="tick" id="analytics"><input type="checkbox" name="tracking">Link the materials I viewed to my contact details.</label>
+<label class="tick" id="analytics"><input type="checkbox" name="tracking">Link the items I view during this visit to my contact details.</label>
 <p role="alert" id="error"></p>
 <button type="submit">Check in</button>
 </form>

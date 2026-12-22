@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 if (!isset($section)) { http_response_code(404); exit; }
-if (getenv('B2L_SHOW') || getenv('B2L_VISITOR_ONLY') === '1') { header('Location: ./pwa/'); exit; }
+if (getenv('B2L_SHOW') || getenv('B2L_VISITOR_ONLY') === '1') { header('Location: ./app/'); exit; }
 require_once dirname(__DIR__).'/storage.php';
 require_once dirname(__DIR__).'/site-inquiries.php';
 header('Cache-Control: no-store');
@@ -110,7 +110,7 @@ $selectedTopic=is_string($_GET['topic'] ?? null) && isset(siteTopics()[$_GET['to
   <h2>From setup to follow-up.</h2>
   <div class="stepGrid">
     <div><span>01</span><h3>Build your show</h3><p>Upload your media, import products from CSV and choose your colors, fonts and logo in the online editor.</p></div>
-    <div><span>02</span><h3>Connect your screens</h3><p>Install Booth2Lead Kiosk on each Windows PC. Start it from the desktop, enter the show code and approve the screen in the editor. Download the catalog before you go offline.</p></div>
+    <div><span>02</span><h3>Connect your screens</h3><p>Install Booth2Lead Kiosk on each Windows PC. Start it from the desktop, enter the show code and choose your show. Download the catalog before you go offline.</p></div>
     <div><span>03</span><h3>Follow up with visitors</h3><p>When a screen reconnects, it sends saved contacts and activity to your workspace. Export your leads and see who asked for what.</p></div>
   </div>
   <a class="button primary" href="./plans.php">Compare plans <?=symbol('arrow-right')?></a>

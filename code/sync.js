@@ -1,1 +1,1 @@
-// Legacy worker import. Current synchronization lives only under pwa/.
+// Legacy worker import. Current synchronization lives only under app/.

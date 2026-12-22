@@ -4,12 +4,11 @@ require_once __DIR__.'/storage.php';
 
 function boothDatabase(): PDO
 {
-    $file = BOOTH_DATA_DIR.'/database.php';
     $env = BOOTH_TEST ? 'test' : 'main';
     if (getenv('B2L_DB_DSN') && !BOOTH_TEST) {
         $config = ['dsn' => getenv('B2L_DB_DSN'), 'user' => getenv('B2L_DB_USER'), 'password' => getenv('B2L_DB_PASSWORD')];
-    } elseif (is_file($file)) {
-        $config = require $file;
+    } elseif (BOOTH_PRIVATE_DIR && is_file(BOOTH_PRIVATE_DIR.'/database.php')) {
+        $config = require BOOTH_PRIVATE_DIR.'/database.php';
     } else {
         throw new RuntimeException('Run database setup first.');
     }
@@ -20,7 +19,7 @@ function boothDatabase(): PDO
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_EMULATE_PREPARES => false,
         PDO::ATTR_STRINGIFY_FETCHES => false, PDO::ATTR_TIMEOUT => 4,
     ]);
-    if ($db->query('SELECT environment FROM schema_migrations WHERE version=3')->fetchColumn() !== $env) {
+    if ($db->query('SELECT environment FROM schema_migrations WHERE version=5')->fetchColumn() !== $env) {
         throw new RuntimeException('Wrong database environment.');
     }
     return $db;

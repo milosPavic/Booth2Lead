@@ -7,20 +7,6 @@ if (!isset($db)) {
 }
 
 // One current handoff per approved display. Do not store raw QR or phone credentials.
-function phoneBase(): string
-{
-    $url = publicAddress();
-    $host = strtolower((string)parse_url($url, PHP_URL_HOST));
-    if (!$host || $host === 'localhost' || str_ends_with($host, '.localhost') || str_starts_with($host, '127.') || $host === '[::1]') {
-        return '';
-    }
-    return $url;
-}
-function phoneAvailable(array $s): bool
-{
-    return ($s['phoneEntry'] ?? true) === true && phoneBase() !== '' &&
-        (empty($s['survey']['enabled']) || ($s['survey']['placement'] ?? '') !== 'only');
-}
 function expiredPhone(): never
 {
     fail('This code is no longer active. Request a new QR code on the display.', 410);
@@ -114,11 +100,9 @@ function phoneDisplay(array $d, string $action): never
     }
     if ($r['state'] === 'done') {
         $payload = json_decode($r['payload'], true);
-        $out['tracking'] = $payload['tracking'];
-        $out['phoneRef'] = $payload['phoneRef'];
-        if (isset($payload['emailHint'])) {
-            $out['emailHint'] = $payload['emailHint'];
-        }
+        $out += array_intersect_key($payload, array_flip([
+            'tracking','phoneRef','consent','formStage','formVersion','consentSource','trackingSource','emailHint',
+        ]));
     }
     reply($out);
 }
@@ -153,7 +137,9 @@ function phoneClient(array $d): never
     if (!phoneAvailable($s) || $details['version'] !== $s['version'] || empty($s['modules'][$details['purpose']])) {
         expiredPhone();
     }
-    $askName = $basket || ($s['checkin']['askName'] ?? true);
+    $stage = $details['purpose'];
+    $rules = contactRules($s)[$stage];
+    $askName = $basket ? ($s['contactForms']['basket']['askName'] ?? true) : ($s['checkin']['askName'] ?? true);
     if ($claim) {
         $client = newPhoneToken();
         $pin = str_pad((string)random_int(0, 9999), 4, '0', STR_PAD_LEFT);
@@ -162,7 +148,8 @@ function phoneClient(array $d): never
             [hash('sha256', $client),$pin,$now + 120,$r['ticket']]
         );
         $db->commit();
-        reply(['token' => $client,'company' => $s['company'],'show' => $s['title'],'askName' => $askName,'analytics' => !empty($s['modules']['analytics']),
+        reply(['token' => $client,'company' => $s['company'],'show' => $s['title'],'askName' => $askName,
+            'requireConsent' => !$rules['allowSubmit'],'analytics' => $rules['offerTracking'],
             'itemCount' => count($details['requested'])]);
     }
     $pin = $d['pin'] ?? '';
@@ -182,19 +169,21 @@ function phoneClient(array $d): never
     if (strlen($email) > 180 || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($name) > 360 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
         fail('Check your name and email address.');
     }
-    if (($d['consent'] ?? null) !== true) {
-        fail('Please confirm consent.');
-    }
-    $tracking = !empty($s['modules']['analytics']) && ($d['tracking'] ?? false) === true;
+    $consent = !$rules['allowSubmit'] && ($d['consent'] ?? false) === true;
+    $tracking = $rules['offerTracking'] && ($d['tracking'] ?? false) === true;
     $ref = newPhoneToken();
     $v = ['id' => $r['visit'],'slug' => $slug,'kind' => 'contact','station' => $r['station'],'booth' => $s['booth'] ?? '','start' => $details['start'],'ts' => $now * 1000,
-        'email' => $email,'name' => $name,'badge' => '','consent' => true,'tracking' => $tracking,'views' => [],'productViews' => [],
+        'email' => $email,'name' => $name,'badge' => '','consent' => $consent,'tracking' => $tracking,
+        'formStage' => $stage,'formVersion' => $s['version'],'views' => [],'productViews' => [],
         'requested' => $details['requested'],'phoneRef' => $ref,'mailMode' => ($s['delivery']['mode'] ?? 'staff') === 'auto' && mailEnabled() ? 'auto' : 'staff'];
+    if ($consent) $v['consentSource'] = $stage;
+    if ($tracking) $v['trackingSource'] = $stage;
+    validateContactForm($s, $v);
     // The first device snapshot must merge even if the display clock is behind the server.
     if (!run('INSERT IGNORE INTO visits(id,slug,body,ts) VALUES(?,?,?,0)', [$v['id'],$slug,json_encode($v)])->rowCount()) {
         expiredPhone();
     }
-    $receipt = ['tracking' => $tracking,'phoneRef' => $ref];
+    $receipt = array_intersect_key($v, array_flip(['tracking','phoneRef','consent','formStage','formVersion','consentSource','trackingSource']));
     if (!$basket) {
         $receipt['emailHint'] = phoneEmailHint($email);
     }

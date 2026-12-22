@@ -9,8 +9,7 @@ function standAloneSurvey() {
   const form = activeSurvey(show);
   if (!form) return false;
   if (form.placement === 'only') return true;
-  const { products, items, games } = availableItems();
-  return !(products.length || items.length || games.cards.length);
+  return !visitorTabs(availableItems()).some((tab) => tab.name !== 'survey');
 }
 function continueAfterSurvey() {
   const destination = visitorNav.current.params.destination;
@@ -26,14 +25,15 @@ function finishByVisitor(thanks) {
     visitorNav.current?.name !== 'survey'
   ) {
     // The optional exit survey must not keep the previous contact or basket alive.
-    clearVisit();
+    masterReset();
     visitorNav.navigate('survey', { ending: true });
     return;
   }
   finish(thanks);
 }
 function surveyBody(form) {
-  const state = surveyRun;
+  // The small branding preview renders without starting a survey.
+  const state = surveyRun || { index: 0, answers: [] };
   if (state.done)
     return `<section class="content surveyView"><div class="answered" role="status">${icon('circle-check', 50)}<h1>Thank you!</h1><p>${preview ? 'Preview only. No answers were saved.' : 'Your feedback has been recorded.'}</p>${firstPage(show, availableItems()) === 'survey' ? btn('finish', 'Finish', '', 'dark') : btn('browse:' + firstPage(show, availableItems()), 'Continue exploring', 'arrow-right', 'dark')}</div></section>`;
   const i = state.index,
@@ -143,4 +143,16 @@ function renderSurvey(ctx) {
   renderVisitor(ctx, true);
   bindSurvey(ctx);
 }
-visitorNav.register('survey', { beforeShow: renderSurvey, update: renderSurvey, onShow: () => idle() });
+visitorNav.register('survey', {
+  menu: { title: 'Survey', icon: 'square-pen', order: 100, available: (a) => a.survey },
+  content: (s) => surveyBody(activeSurvey(s)),
+  route: {
+    write: ({ params }) => params.entering || params.ending || params.only ? null : {},
+    read: (_, available) => available.survey ? {} : null,
+  },
+  beforeShow: renderSurvey,
+  update: renderSurvey,
+  onReset() {
+    surveyRun = null;
+  },
+});

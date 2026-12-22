@@ -371,6 +371,7 @@ const Imports = (() => {
         `<div class="pad">
     <p>Filenames match automatically. Existing media rows update the title and description. Unmatched rows stay in the editor until you add their files.</p>
     <label class="csvDrop">${icon('cloud-upload', 22)}<strong>Choose files or drop them here</strong><input type="file" multiple aria-label="Choose media files" id="csvFiles" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.pdf"></label>
+    ${videoUploadTips()}
     <div id="csvTotals" role="status"></div><div id="duplicates"></div><div id="csvRows" class="csvRows"></div>
     <div class="csvButtons" id="csvPages"></div><p role="alert" class="csvBad"></p>
     <div class="foot">${btn('close', 'Cancel', '', 'outline')}<button type="button" class="btn primary" id="csvApply">Save import</button></div></div>`,

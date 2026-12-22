@@ -1,9 +1,6 @@
 <?php
 
-if (!isset($db)) {
-    http_response_code(404);
-    exit;
-}
+declare(strict_types=1);
 // An offline display may still be using a previous version of the questions.
 function surveyText($input, int $limit, bool $required = true): string
 {
@@ -50,11 +47,26 @@ function prepareSurvey(array &$data): void
 
 function rememberSurvey(array $s): void
 {
+    requirePublisher();
     $form = $s['survey'] ?? null;
     if (empty($form['enabled'])) {
         return;
     }
-    run('INSERT IGNORE INTO survey_forms VALUES (?,?,?,?)', [$s['slug'],$form['revision'],$s['version'],json_encode($form)]);
+    $root = showContentFolder($s['slug']);
+    $revision = $form['revision'];
+    if (!is_string($revision) || !preg_match('/^[a-f0-9]{32}$/D',$revision))
+        throw new RuntimeException('Invalid survey revision.');
+    $path = $root.'/forms/'.$revision.'.json';
+    withFileLock(showLiveFolder($s['slug']).'/forms.lock', LOCK_EX, static function () use ($path,$s,$form) {
+        $old = readShowJson($path);
+        if ($old) {
+            // Placement may change while the questions stay identical.
+            if ($old['form']['questions'] !== $form['questions'] || $old['form']['title'] !== $form['title'])
+                throw new RuntimeException('Conflicting survey revision.');
+            return;
+        }
+        writeShowJson($path,['version'=>(int)$s['version'],'form'=>$form]);
+    });
 }
 
 function receiveSurvey(string $slug, int $station, array $data): never
@@ -63,15 +75,15 @@ function receiveSurvey(string $slug, int $station, array $data): never
     $id = $data['id'] ?? null;
     $answers = $data['answers'] ?? null;
     $ts = $data['ts'] ?? null;
-    if (!is_string($rev) || !is_string($id) || !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $id) ||
+    if (!is_string($rev) || !preg_match('/^[a-f0-9]{32}$/D',$rev) || !is_string($id) || !preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $id) ||
         !is_int($ts) || $ts < 1 || $ts > 8640000000000000 || !is_array($answers) || !array_is_list($answers)) {
         fail('Invalid survey response.');
     }
-    $row = run('SELECT body FROM survey_forms WHERE slug=? AND revision=?', [$slug,$rev])->fetchColumn();
+    $row = readShowJson(showContentFolder($slug).'/forms/'.$rev.'.json');
     if (!$row) {
         fail('Unknown survey version.');
     }
-    $questions = json_decode($row, true)['questions'];
+    $questions = $row['form']['questions'];
     if (count($answers) !== count($questions)) {
         fail('Invalid survey response.');
     }
@@ -101,20 +113,62 @@ function receiveSurvey(string $slug, int $station, array $data): never
         fail('Answer at least one question.');
     }
     // Only store the answers and display number. Never join a response with a contact or visit.
-    run('INSERT IGNORE INTO survey_responses VALUES (?,?,?,?,?,?)', [$slug,$id,$rev,$station,$ts,json_encode($clean)]);
-    run('INSERT INTO survey_status(slug,uuid,received) VALUES(?,?,?) ON DUPLICATE KEY UPDATE received=VALUES(received)', [$slug,$data['device'],time()]);
-    reply(['ok' => true]);
+    storeSurveyResponse($slug,$id,$rev,$station,$ts,$clean);
+    surveyReceipt($slug,$data['device'],time());
+    reply(['ok'=>true]);
 }
 
-function surveyResults(string $slug): never
+function storeSurveyResponse(string $slug,string $id,string $revision,int $station,int $ts,array $answers): void
 {
-    $s = loadShow($slug);
+    if (!preg_match('/^[a-f0-9-]{36}$/D',$id) || !preg_match('/^[a-f0-9]{32}$/D',$revision))
+        throw new RuntimeException('Invalid survey identifiers.');
+    $base = showLiveFolder($slug).'/responses/'.substr($id,0,2);
+    $path = $base.'/'.$id.'.json';
+    $response = compact('revision','station','ts','answers');
+    withFileLock($base.'/.write.lock',LOCK_EX,static function () use ($path,$response) {
+        $old = readShowJson($path);
+        if (!$old) writeShowJson($path,$response);
+        elseif ($old['station'] !== $response['station'] || $old['revision'] !== $response['revision'] ||
+                $old['answers'] !== $response['answers']) {
+            if (PHP_SAPI === 'cli') throw new RuntimeException('Conflicting survey response.');
+            fail('Survey response already received.',409);
+        }
+    });
+}
+
+function surveyReceipt(string $slug,string $uuid,int $time,int $pending=0): void
+{
+    if (!preg_match('/^[a-f0-9-]{36}$/D',$uuid)) throw new RuntimeException('Invalid display.');
+    $base = showLiveFolder($slug).'/status/'.$uuid;
+    withFileLock($base.'.lock',LOCK_EX,static function () use ($base,$time,$pending) {
+        $path = $base.'.survey.json';
+        $old = readShowJson($path);
+        if (!$old || $time > $old['received']) writeShowJson($path,['received'=>$time,'pending'=>$pending]);
+    });
+}
+
+// Only the authorized editor assembles a report. A kiosk reads one revision
+// and writes a single anonymous submission even when an old form arrives offline.
+function surveyReport(string $slug): array
+{
+    $content = showContentFolder($slug);
+    $live = showLiveFolder($slug);
     $forms = [];
-    foreach (run('SELECT revision,body,version FROM survey_forms WHERE slug=? ORDER BY version DESC', [$slug]) as $row) {
-        $forms[$row['revision']] = ['form' => json_decode($row['body'], true),'version' => $row['version'],'responses' => []];
+    foreach (glob($content.'/forms/*.json',GLOB_NOSORT) as $path) {
+        $record = readShowJson($path);
+        $key = basename($path,'.json');
+        if (!$record || $record['form']['revision'] !== $key) throw new RuntimeException('Invalid survey form.');
+        $forms[$key] = ['form'=>$record['form'],'version'=>$record['version'],'responses'=>[]];
     }
-    foreach (run('SELECT revision,station,submitted,answers FROM survey_responses WHERE slug=? ORDER BY submitted DESC', [$slug]) as $r) {
-        $forms[$r['revision']]['responses'][] = ['station' => $r['station'],'ts' => $r['submitted'],'answers' => json_decode($r['answers'], true)];
+    foreach (glob($live.'/responses/??/*.json',GLOB_NOSORT) as $path) {
+        $row = readShowJson($path);
+        if (!$row || !isset($forms[$row['revision']])) throw new RuntimeException('Missing survey form.');
+        $forms[$row['revision']]['responses'][] = ['station'=>$row['station'],'ts'=>$row['ts'],'answers'=>$row['answers']];
     }
-    reply(array_values($forms));
+    foreach ($forms as &$group) {
+        usort($group['responses'],static fn($a,$b) => $b['ts'] <=> $a['ts']);
+    }
+    unset($group);
+    usort($forms,static fn($a,$b) => $b['version'] <=> $a['version']);
+    return $forms;
 }
