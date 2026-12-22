@@ -2,7 +2,8 @@
 
 declare(strict_types=1);
 
-// Only vendor endpoints in this file may receive badge data. QR codes are input, never URLs to follow.
+require_once __DIR__.'/badge-kits.php';
+// Only fixed vendor endpoints or approved private kit mappings receive data.
 final class BadgeProblem extends RuntimeException
 {
 }
@@ -102,6 +103,8 @@ final class BadgeAdapter
                 throw new BadgeProblem('Check the ATS password and 19-field layout.');
             }
             $record = ['FirstName' => $p[6],'LastName' => $p[7],'Title' => $p[8],'Company' => $p[9],'Address' => $p[10],'City' => $p[12],'StateCode' => $p[13],'ZipCode' => $p[14],'CountryCode' => $p[15],'Email' => $p[16]];
+        } elseif (!in_array($id,['maritz','mci','xpress','csi'],true)) {
+            $record = BadgeKit::lookup($id,$keys,$parts['barcode'],$transport ?? self::remote(...));
         } else {
             $path = match ($id) {
                 'maritz' => 'https://developer.swap.mge360.com/APIv1/LeadInfo',

@@ -112,6 +112,11 @@ function badgeCredentials(string $slug, string $id, array $input = []): array
             throw new BadgeProblem('Enter '.$label.'.');
         }
     }
+    if (!empty($profile['kit'])) {
+        $kit = BadgeKit::read($id);
+        if (!$kit) throw new BadgeProblem('This provider requires an approved event kit on the server.');
+        $keys['mapVersion'] = hash('sha256',json_encode($kit));
+    }
     // Assigning staff to another display does not change the event or invalidate offline scans.
     $event = $stored;
     unset($event['staff']);

@@ -3,6 +3,8 @@ const providerTitle = (id) => schema.badgeProviders[id]?.title || '';
 function badgeEditor() {
   const owner = show,
     profiles = schema.badgeProviders;
+  const unavailable = id => profiles[id].kit && !owner.availableKits?.includes(id);
+  const label = id => esc(profiles[id].title) + (unavailable(id) ? ' · Kit required' : '');
   const selected = owner.badgeProfile?.provider || 'id',
     stored = owner.savedBadges || [];
   const base = { slug: owner.slug, version: owner.version };
@@ -17,14 +19,14 @@ function badgeEditor() {
     <div class="badgeOptions">${Object.entries(profiles)
       .map(
         ([id, p]) =>
-          `<button type="button" class="btn outline" data-profile="${id}">${esc(p.title)}</button>`,
+          `<button type="button" class="btn outline" data-profile="${id}">${label(id)}</button>`,
       )
       .join('')}</div>
   </div>
   <fieldset id="badgeSetup">
   <label class="field">Badge provider<select name="provider" class="stationSelect">
   ${Object.entries(profiles)
-    .map(([id, p]) => `<option value="${id}" ${id === selected ? 'selected' : ''}>${esc(p.title)}</option>`)
+    .map(([id, p]) => `<option value="${id}" ${id === selected ? 'selected' : ''}>${label(id)}</option>`)
     .join('')}</select></label>
   <div id="providerDetails"></div>
   <label class="field">Badge prefix (optional)<input name="prefix" maxlength="28" placeholder="e.g. MDW-" value="${esc(owner.prefix)}"></label>
@@ -67,7 +69,16 @@ function badgeEditor() {
     $('#badgeSetup').hidden = $('#badgeSetup').disabled = !enabled.checked;
     test.hidden = !enabled.checked;
     $('#testStationField').hidden = id !== 'maritz' || stations.length < 2;
-    testButton.hidden = !connected;
+    const needsKit = enabled.checked && unavailable(id);
+    f.querySelector('button[type=submit]').disabled = !!needsKit;
+    testButton.hidden = !connected || needsKit;
+    if (needsKit) {
+      $('#providerDetails').innerHTML = '<p class="hint">Request the API kit and a sample badge from your organizer. Support must verify the event mapping before activation. Choose Badge ID only to collect codes in the meantime.</p>';
+      $('#badgeHelp').textContent = 'No external requests are sent in this mode.';
+      test.hidden = true;
+      reset();
+      return;
+    }
     scan.value = '';
     $('#providerDetails').innerHTML = `<p class="hint">${esc(p.description)}</p>
     ${

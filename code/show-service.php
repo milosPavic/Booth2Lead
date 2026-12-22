@@ -146,7 +146,7 @@ function publicCatalog(array $s, bool $forDisplay = true): array
     if (empty($s['survey']['enabled'])) {
         unset($s['survey']);
     }
-    unset($s['showId'],$s['showCode'],$s['importQueue'],$s['mailEnabled'],$s['savedBadges'],$s['badgeStations']);
+    unset($s['availableKits'],$s['showId'],$s['showCode'],$s['importQueue'],$s['mailEnabled'],$s['savedBadges'],$s['badgeStations']);
     unset($s['phoneReady']);
     $s['phoneEntry'] ??= true;
     if (!activeBadge($s)) {

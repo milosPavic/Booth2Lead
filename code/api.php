@@ -234,6 +234,8 @@ function editorShow(array $s): array
             $s['showCode'] = $code;
             $s['mailEnabled'] = mailEnabled();
             $s['phoneReady'] = phoneBase() !== '';
+            $s['availableKits'] = array_keys(array_filter(badgeProfiles(),
+                static fn($p,$id)=>!empty($p['kit']) && BadgeKit::read($id), ARRAY_FILTER_USE_BOTH));
             $s['savedBadges'] = run('SELECT provider FROM badge_keys WHERE slug=?', [$s['slug']])->fetchAll(PDO::FETCH_COLUMN);
             $s['badgeStations'] = badgeStations($s['slug'], in_array('maritz', $s['savedBadges'], true));
             return withArtwork($s);
@@ -371,7 +373,7 @@ if ($action === 'save') {
     if (isset($data['phoneEntry']) && !is_bool($data['phoneEntry'])) {
         fail('Check phone entry settings.');
     }
-    unset($data['showId'],$data['showCode'],$data['slots'],$data['collectionArt'],$data['mailEnabled'],$data['savedBadges'],$data['badgeStations'],$data['badgeProfile'],$data['keys']);
+    unset($data['availableKits'],$data['showId'],$data['showCode'],$data['slots'],$data['collectionArt'],$data['mailEnabled'],$data['savedBadges'],$data['badgeStations'],$data['badgeProfile'],$data['keys']);
     if (!is_array($data['modules'] ?? null)) {
         fail('Check the module settings.');
     }
