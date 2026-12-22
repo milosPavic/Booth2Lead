@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 710" width="1200" height="710">
+<title>Forma Studio exhibition floor plan</title>
+<defs>
+  <pattern id="floor" width="48" height="100" patternUnits="userSpaceOnUse">
+    <rect width="48" height="100" fill="#f6f2ea"/><path d="M0 0v100 M24 0v100 M0 10h24m0 50h24" stroke="#eae3d8"/>
+  </pattern>
+  <pattern id="rug" width="9" height="9" patternUnits="userSpaceOnUse">
+    <rect width="9" height="9" fill="#edd2b8"/><path d="M0 0l9 9M-4 5l8 8M5 -4l8 8" stroke="#dcb693"/>
+  </pattern>
+  <g id="chair" stroke="#963c16" stroke-width="2">
+    <rect x="-48" y="-46" width="96" height="94" rx="15" fill="#ef7136"/>
+    <rect x="-34" y="-26" width="68" height="71" rx="9" fill="#ff995a"/>
+    <rect x="-45" y="-46" width="90" height="21" rx="10" fill="#ff8c48"/>
+  </g>
+  <g id="seat"><path d="M-31 0Q-32-24-22-28Q0-34 22-28Q32-24 31 0L27 25Q0 31-27 25Z" fill="#243038"/>
+    <path d="M-26-16Q0-32 26-16" fill="none" stroke="#667076" stroke-width="4" stroke-linecap="round"/></g>
+  <g id="plant"><circle r="33" fill="#c6a88c"/><path d="M0 0Q-51-6-40-37Q-6-40 0 0Q0-50 27-46Q49-22 0 0Q48-19 48 11Q27 29 0 0Q35 32 6 50Q-23 44 0 0Q-27 49-48 24Q-49-6 0 0" fill="#557564"/>
+    <path d="M-34-31L0 0L22-37M40 9L0 0L5 39M0 0L-39 19" fill="none" stroke="#a2ae8a" stroke-width="3"/></g>
+  <g id="pendant"><circle r="42" fill="#fbdf9b" opacity=".32"/><circle r="26" fill="#385663" stroke="#192b32" stroke-width="2"/><circle r="13" fill="#d49c60"/><circle r="6" fill="#fff4d6"/></g>
+</defs>
+<rect width="1200" height="710" fill="#e8e4dd"/>
+<rect x="40" y="42" width="1120" height="556" fill="url(#floor)"/>
+<path d="M478 598H40V42H1160V598H722M419 42V390M781 42V390" stroke="#354049" stroke-width="13" fill="none"/>
+<g fill="#26353c" font-family="Arial,sans-serif" font-size="23" font-weight="bold" letter-spacing="3" text-anchor="middle">
+  <text x="229" y="107">LOUNGE</text><text x="600" y="107">LIGHTING</text><text x="966" y="107">DINING</text>
+</g>
+<rect x="93" y="170" width="277" height="270" rx="10" fill="url(#rug)"/>
+<use href="#chair" transform="translate(161 236) rotate(-32)"/><use href="#chair" transform="translate(304 363) rotate(148)"/>
+<circle cx="232" cy="298" r="54" fill="#fdf9f6" stroke="#ae987e" stroke-width="3"/>
+<use href="#plant" x="104" y="532"/><use href="#plant" x="1104" y="115"/>
+<rect x="477" y="166" width="246" height="278" rx="123" fill="#cee0df"/>
+<rect x="563" y="185" width="74" height="242" fill="#fcfbf8" stroke="#879893" stroke-width="2" rx="37"/>
+<use href="#pendant" x="600" y="222"/><use href="#pendant" x="600" y="305"/><use href="#pendant" x="600" y="388"/>
+<circle cx="965" cy="303" r="145" fill="#e4ddd2"/>
+<use href="#seat" transform="translate(965 189)"/><use href="#seat" transform="translate(965 417) rotate(180)"/>
+<use href="#seat" transform="translate(850 303) rotate(-90)"/><use href="#seat" transform="translate(1080 303) rotate(90)"/>
+<circle cx="965" cy="303" r="90" fill="#c79c74" stroke="#ac7951" stroke-width="3"/>
+<circle cx="965" cy="303" r="82" fill="none" stroke="#e6c69f" stroke-width="2"/>
+<use href="#plant" x="1093" y="527"/>
+<path d="M600 628V510M574 537L600 510L626 537M600 552H305M600 552H895" fill="none" stroke="#a89d8d" stroke-width="4" stroke-dasharray="10 8"/>
+<g font-family="Arial,sans-serif" font-size="24" fill="#354049"><text x="42" y="672" font-weight="bold">Forma Studio</text>
+  <text x="600" y="672" text-anchor="middle" letter-spacing="4" font-weight="bold">ENTRANCE</text><text x="1155" y="672" text-anchor="end">Booth A-24</text></g>
+</svg>
