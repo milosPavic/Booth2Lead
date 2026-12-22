@@ -11,7 +11,7 @@
 1. [x] Pojednostaviti folder sajma na `shows/<uuid>/{content,media,live}`. Proveriti stari raspored, nastavak prenosa i zaštitu pristupa.
 2. [x] Sačuvati potvrđeni sken u IndexedDB pre slanja i odvojeno u `live/` na serveru pre poziva organizatoru. Obe kopije nose isti UUID. Ponovno slanje čuva original i ne troši novu pretragu. Omogućiti proveru i oporavak sačuvanih skenova uz kontrolu pristupa. Pre produkcije odrediti period čuvanja i automatizovati brisanje.
 3. [x] Primeniti zajednički profil po uzoru na `mmUser` iz Kenvue. Objediniti ime, prezime, firmu, poziciju, kontakt, adresu, broj bedža i izvor podataka u Leads i CSV. Podatke držati odvojeno od anonimne analitike.
-4. [x] [Mapirati američke sajmove](USA-BADGE-APIS.md), dobavljače i podržane formate. Cilj je deset izbora sa jasnim uslovima aktivacije. Posle kupovine svaki plaćeni API proveriti na testnom bedžu uz dozvolu organizatora.
+4. [x] [Mapirati američke sajmove](todo/SAJMOVI-I-API.md), dobavljače i podržane formate. Cilj je deset izbora sa jasnim uslovima aktivacije. Posle kupovine svaki plaćeni API proveriti na testnom bedžu uz dozvolu organizatora.
 5. [x] Uvesti jedan cenovnik za sajt, editor i buduću naplatu. Definisati valutu, period, ekran po licenci, module i doplate. Cena potvrđene kupovine ostaje sačuvana. Uskladiti različite nazive paketa u prodajnom predlogu i na sajtu.
 6. [ ] Dodate su stranice Privacy i Ordering & support. Pre objave dovršiti javne stranice i informacije o prodavcu, podršci, privatnosti i uslovima. Proveriti hosting sa PHP-om, MariaDB i trajnim privatnim diskom iza [Cloudflare proxy-ja](https://developers.cloudflare.com/learning-paths/prevent-ddos-attacks/baseline/proxy-dns-records/). [Workers koristi privremeni prostor za upis](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/). Isprobati sinhronizaciju, download i povratak iz rezervne kopije pre javnog puštanja.
 7. [x] Dodati Spin Wheel kao opcioni modul uz zajednički ekran rezultata. Zatim proveriti interesovanje za kviz o proizvodima, foto-štand i potragu za QR kodovima po uzoru na [Captello](https://www.captello.com/activations-engagement). Proveriti uslove za nagrade pre uključivanja naplate.
@@ -22,8 +22,8 @@
 ### Mape i skeniranje bedževa
 
 - [x] Dodati nivoe mape za državu, oblast i lokaciju. Povezati ih sa kolekcijama. Uvećati deo mape ili otvoriti posebnu sliku. Razdvojiti privremenu grupu obližnjih tačaka od oblasti koju zadaje urednik.
-- [ ] Uvesti `beforeScan` i `afterScan` za svaki profil, uz podrazumevane funkcije koje prosleđuju vrednost bez izmene. Čuvati original pre obrade. Razdvojiti lokalno čitanje sadržaja od plaćene pretrage. Pregledati Kenvue i starije aplikacije.
-- [ ] U [pregledu dobavljača](USA-BADGE-APIS.md) za deset kandidata označiti javni protokol, komercijalni paket i uslove za test. Evidentirati koji su stvarno implementirani i potvrđeni, uz tačan sajam i godinu.
+- [x] Uvesti `beforeScan` i `afterScan` za svaki profil, uz podrazumevane funkcije koje prosleđuju vrednost bez izmene. Čuvati original pre obrade. Razdvojiti lokalno čitanje sadržaja od plaćene pretrage. Pregledati Kenvue i starije aplikacije.
+- [x] U [pregledu dobavljača](todo/SAJMOVI-I-API.md) za jedanaest profila označiti javni protokol, komercijalni paket i uslove za test. Evidentirati koji su stvarno implementirani i potvrđeni, uz tačan sajam i godinu.
 - [ ] Za svaki pribavljen paket proveriti obradu probnog bedža, obavezna polja, jednokratnu naplatu, prekid mreže, ponovljeni sken i izvoz. Ne aktivirati novi izvor podataka bez provere ugovora za konkretan sajam.
 
 ### Kasnije · Create show with AI
@@ -122,7 +122,7 @@ Do tri nivoa, na primer **Furniture → Seating → Armchairs**. Na štandu Prod
 
 - **Show** otvara interaktivni prikaz. Rang-lista je dostupna iz Games.
 - **Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir otvara ulaz.
-- **Leaderboard** na početnom izboru aplikacije pretvara taj uređaj u zaseban ekran. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
+- **Leaderboard** na početnom izboru aplikacije otvara rang-listu. Dodir prati When tapped. Uključi **Display scores only** za zaseban ekran koji ostaje na rezultatima. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
 
 Svi ekrani dobijaju isti katalog. Prikaz proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
 

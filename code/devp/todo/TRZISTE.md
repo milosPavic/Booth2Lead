@@ -8,7 +8,7 @@
 
 ## Istraživanja i reference
 
-[Spisak osam sajmova u SAD i dobavljača](../USA-BADGE-APIS.md) povezuje CES, SEMA, PACK EXPO, NAB, National Restaurant Association Show, HIMSS, NRF i RSNA sa izvorima izlagača. Početi proverom Maritz, CDS i CompuSystems za konkretan događaj. Pre svake sezone proveriti najnovije uputstvo organizatora. Ovaj uzorak ne meri tržišni udeo.
+[Spisak deset sajmova u SAD i dobavljača](SAJMOVI-I-API.md) povezuje CES, SEMA, PACK EXPO, NAB, National Restaurant Association Show, HIMSS, NRF, RSNA, ASCA i ASCO sa izvorima izlagača. Početi proverom Maritz, CDS i CompuSystems za konkretan događaj. Pre svake sezone proveriti najnovije uputstvo organizatora. Ovaj uzorak ne meri tržišni udeo.
 
 [Captello](https://www.captello.com/activations-engagement) je koristan za poređenje igara i aktivacija. U demonstraciji pratiti broj započetih i završenih igara, zatraženih materijala i kvalifikovanih kontakata. Ishod igre sam po sebi ne dokazuje nameru kupovine. Interne reference za prikaz lokacija i proizvoda su Veolia i Vanderlande, za očitavanje bedževa Kenvue, Emirates i Sika.
 

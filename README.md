@@ -21,17 +21,21 @@
 
 Za rad na drugom računaru preuzmi granu `main` i pokreni `Booth2Lead.cmd`. Nova lokalna instalacija dobija primer **Milan Design Week 2027** sa devet igara i kartom SAD iz `code/devp/milan-demo.json`. Prvi lokalni nalog preuzima demo. Šifra za povezivanje je nova. Git ne prenosi uređaje, kontakte, rezultate ili pristupne podatke. Pokretač čuva postojeće sajmove pri ažuriranju.
 
+Za novi događaj otvori **All shows → Clone show** ili **Show settings → Clone show**. Upiši novi naziv, štand i poruku za posetioce. Klon uzima poslednji sačuvani sadržaj, dobija novi kod i počinje od v1. Nema starih uređaja, poseta, skenova, odgovora, rezultata ni analitike. Ponovo podesi skener, prijavu preko telefona i isporuku emailom ako su potrebni.
+
 U **Map** unesi naziv taba, odaberi sliku, proizvod i po želji ime tačke. Klik na sliku postavlja tačku ili premešta izabranu. **New pin** omogućava više tačaka za isti proizvod. Za sadržaj koji treba da ostane izvan galerije koristi kolekciju **Modules only**. Izlazak iz taba vraća mapu na početni prikaz pri sledećem otvaranju.
 
-Koordinate su procenti slike. X raste sleva nadesno, a Y odozgo nadole. Gornji levi ugao je (0, 0), sredina (50, 50). Klikni na tačku da ručno izmeniš procente. **Pulsating dots** i **Click effect** uključuju se nezavisno za svaku mapu. Posetioci koriste **Locations** za pretragu po nazivu tačke, broju ili proizvodu. Uvećanje do 8× i pomeranje slike rade i bez interneta.
+Koordinate su procenti slike. X raste sleva nadesno, a Y odozgo nadole. Gornji levi ugao je (0, 0), sredina (50, 50). Klikni na tačku da ručno izmeniš procente. **Pulsating dots** i **Click effect** uključuju se nezavisno za svaku mapu. Posetioci koriste **Locations** za pretragu po nazivu, broju, oznakama ili opisu. Rezultat ističe pronađeni deo teksta. Uvećanje do 8× i pomeranje slike rade i bez interneta.
 
-Za uvoz do 250 tačaka izaberi **Download template**. U kolonu Product unesi naziv postojećeg proizvoda, njegov SKU iz uvoza ili ID. Ako dva proizvoda imaju isti naziv, koristi ID. Kolona Label je opciona.
+**New section** otvara oblast. Unesi naziv i po želji izaberi kolekciju da premestiš njene postojeće tačke. Sa **Zoom in on parent map** oblast koristi roditeljsku sliku. Ako biraš novu sliku, proveri procente položaja. Vrati se sa **Back**, pritisni **Move** i dodirni mesto na roditeljskoj slici. **Save changes** čuva celu mapu. Postoje do tri nivoa. Grupe preklopljenih tačaka nastaju automatski na svakom ekranu i nude spisak lokacija i zum. [Pogledaj primer Kalifornije](code/devp/todo/PREGLED.md).
+
+Za uvoz do 250 tačaka ukupno na svim nivoima izaberi **Download template**. U kolonu Product unesi naziv postojećeg proizvoda, njegov SKU iz uvoza ili ID. Ako dva proizvoda imaju isti naziv, koristi ID. Kolone Label i Tags su opcione. Uvoz i izvoz važe za tačke trenutno otvorenog nivoa.
 
 ```csv
-Product,Label,X,Y
-Linea Armchair,Los Angeles,15.3,57.6
-Halo Pendant,Chicago,67.3,35.9
-Shell Chair,New York,89.1,34.2
+Product,Label,X,Y,Tags
+Linea Armchair,Los Angeles,15.3,57.6,"Southern California, lounge"
+Halo Pendant,Chicago,67.3,35.9,lighting
+Shell Chair,New York,89.1,34.2,dining
 ```
 
 **Import CSV** proverava tabelu pre izmene. Dodaj nove tačke ili zameni sve u nacrtu. Pregledaj mapu pa izaberi **Save changes**. **Export pins** čuva koordinate i ID proizvoda za ponovni uvoz.
@@ -112,6 +116,12 @@ U **Modules → Badge scanner** izaberi profil za taj sajam. Klik na naziv otvar
 | ATS · AAP 2026 | Lozinka organizatora za šifrovani QR sa 19 polja u ovom formatu. Server sam dekodira podatke. |
 | XPress LeadPro · v2 | Authorization key, Exhibitor ID i Event code. Ovaj stariji profil koristi broj i prezime iz prvog i četvrtog polja odvojenih znakom `$`. |
 | [CompuSystems · LeadAPI](https://www.compusystems.com/images/eblast/LeadAPI_User_Guide.pdf) | Event ID i Access token. Skeniraj ceo štampani ili digitalni QR sa poljima odvojenim uspravnom crtom. |
+| Cadmium Eventscribe | Ključ štanda. QR URL ili testni GUID. |
+| Cvent BadgeKit NA | Event ID, Exhibitor ID, API key i secret severnoameričkog naloga. Skeniraj referencu posetioca. |
+| Eveos EasyContact | Ključ izlagača za backend.eveos.com. Test koristi EVEOS-TEST-OK. |
+| SPARGO, Streampoint, eShow | Šabloni zahtevaju proveru i podešavanje dobavljača pre aktivacije. |
+
+[Tehnička dokumentacija i status provere za svaki profil](code/devp/todo/SAJMOVI-I-API.md)
 
 1. Traži od organizatora verziju API-ja, probni bedž i rok važenja licence. Za Maritz prvo odobri ekrane u **Sync status** i osveži editor. Dok nema odobrenih ekrana prikazano je prvo polje. Posle dodavanja ekrana unesi i njegov ID. Sadržaj sajma je isti na svim ekranima.
 2. U **Test scan** skeniraj probni bedž. **Check format** proverava oblik koda i prefiks na našem serveru. Ne proverava licencu i ne kontaktira provajdera. Za MCI se ovde proverava samo osnovni format teksta.
@@ -218,7 +228,7 @@ U **Modules → Games** klikni **Add prize level**, unesi **Winning score** i **
 
 Uključi **Modules → Leaderboard**. Igrač posle pobede može da izabere **Add to leaderboard**. Opcija je dobrovoljna. Za javni prikaz se koriste izabrano ime ili nadimak, opcioni inicijal i rezultat.
 
-Na početku aplikacije izaberi **Show** za rad sa posetiocima ili **Leaderboard** za poseban ekran. U režimu Show lista se otvara iz Games. U **Attract loop** se može izabrati kao prikaz posle neaktivnosti. Za zajedničku listu uživo treba veza sa serverom. [Detalji rada i provera](code/devp/ROADMAP.md#leaderboard).
+Na početku aplikacije izaberi **Show** ili **Leaderboard**. Dodir bilo gde na uvodnoj rang-listi vodi na ekran izabran kroz **Attract loop → When tapped**. Za zaseban ekran koji stalno prikazuje rezultate uključi **Display scores only**. U režimu Show lista se otvara iz Games. U **Attract loop** se može izabrati kao prikaz posle neaktivnosti. Za zajedničku listu uživo treba veza sa serverom. [Detalji rada i provera](code/devp/ROADMAP.md#leaderboard).
 
 Pri prenosu sačuvaj i privatni direktorijum `shows/` sa medijima i JSON fajlovima uz bazu. [Arhitektura aplikacije](code/devp/app_architecture.txt) opisuje razdvajanje modula i podataka.
 

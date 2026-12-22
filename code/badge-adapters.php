@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__.'/badge-kits.php';
+require_once __DIR__.'/badge-hooks.php';
 // Only fixed vendor endpoints or approved private kit mappings receive data.
 final class BadgeProblem extends RuntimeException
 {
@@ -11,7 +12,8 @@ final class BadgeAdapter
 {
     public static function parse(string $id, string $input, int $seconds, int $offset = 0): array
     {
-        $raw = trim($input);
+        if (strlen($input)>8192) throw new BadgeProblem('Badge input is too long.');
+        $raw = trim(BadgeHooks::forProvider($id)->beforeScan(trim($input)));
         if ($raw === '' || strlen($raw) > 8192 || preg_match('/[\x00-\x1f\x7f]/', $raw)) {
             throw new BadgeProblem('Scan a valid badge on a single line.');
         }
@@ -48,7 +50,7 @@ final class BadgeAdapter
         return $parts ?: ['barcode' => $raw];
     }
 
-    private static function remote(string $url, ?array $post): array
+    private static function remote(string $url, ?array $post, array $headers = []): array
     {
         if (!function_exists('curl_init')) {
             throw new BadgeProblem('Enable PHP cURL on the server.');
@@ -59,7 +61,7 @@ final class BadgeAdapter
             CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,CURLOPT_FOLLOWLOCATION => false,
             CURLOPT_SSL_VERIFYPEER => true,CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_CONNECTTIMEOUT_MS => 2000,CURLOPT_TIMEOUT_MS => 5000,
-            CURLOPT_HTTPHEADER => ['Accept: application/json','Content-Type: application/json'],
+            CURLOPT_HTTPHEADER => ['Accept: application/json','Content-Type: application/json',...$headers],
             CURLOPT_WRITEFUNCTION => static function ($ch, $chunk) use (&$body) {
                 if (strlen($body) + strlen($chunk) > 524288) {
                     return 0;
@@ -91,7 +93,35 @@ final class BadgeAdapter
         }
         return $data;
     }
-    public static function lookup(string $id, array $keys, string $raw, int $time, ?callable $transport = null, int $offset = 0): array
+    private static function headerValue(mixed $value): string
+    {
+        if (!is_string($value) || !preg_match('/^[\x21-\x7e]{1,4096}$/D',$value))
+            throw new BadgeProblem('Invalid provider credentials or access token.');
+        return $value;
+    }
+
+    private static function cvent(array $keys, string $ref, callable $send): array
+    {
+        $base = 'https://io.cvent.com/onsite/v1';
+        foreach (['event','exhibitor'] as $name) {
+            if (!is_string($keys[$name] ?? null) || in_array($keys[$name],['','.','..'],true))
+                throw new BadgeProblem('Check the Cvent event and exhibitor IDs.');
+        }
+        $auth = $send($base.'/auth',null,[
+            'apikey: '.self::headerValue($keys['apiKey'] ?? null),
+            'secret: '.self::headerValue($keys['secret'] ?? null),
+        ]);
+        $bearer = self::headerValue($auth['accessToken'] ?? null);
+        $url = $base.'/events/'.rawurlencode($keys['event']).'/exhibitors/'.rawurlencode($keys['exhibitor'])
+            .'/attendees/'.rawurlencode($ref).'?includeCustomFields=false';
+        $record = $send($url,null,['Authorization: Bearer '.$bearer]);
+        if (($record['eventId'] ?? $keys['event'])!==$keys['event'] ||
+            ($record['exhibitorId'] ?? $keys['exhibitor'])!==$keys['exhibitor'])
+            throw new BadgeProblem('Unexpected event or exhibitor in the Cvent response.');
+        return $record;
+    }
+
+    public static function lookup(string $id, array $keys, string $raw, int $time, ?callable $transport = null, int $offset = 0, bool $test = false): array
     {
         $parts = self::parse($id, $raw, $time, $offset);
         if ($id === 'ats') {
@@ -103,6 +133,19 @@ final class BadgeAdapter
                 throw new BadgeProblem('Check the ATS password and 19-field layout.');
             }
             $record = ['FirstName' => $p[6],'LastName' => $p[7],'Title' => $p[8],'Company' => $p[9],'Address' => $p[10],'City' => $p[12],'StateCode' => $p[13],'ZipCode' => $p[14],'CountryCode' => $p[15],'Email' => $p[16]];
+        } elseif ($id === 'cvent') {
+            $record = self::cvent($keys,$parts['barcode'],$transport ?? self::remote(...));
+        } elseif ($id === 'eveos') {
+            $transport ??= self::remote(...);
+            if ($test && $parts['barcode']!=='EVEOS-TEST-OK')
+                throw new BadgeProblem('Enter EVEOS-TEST-OK for the fictional EasyContact test.');
+            $record = $transport('https://backend.eveos.com/api/v1/public/easycontact/badges/lookup',
+                ['barcode'=>$parts['barcode'],'testMode'=>$test],['X-Api-Key: '.self::headerValue($keys['token'] ?? null)]);
+        } elseif ($id === 'eventscribe') {
+            $token = self::headerValue($keys['token'] ?? null);
+            $transport ??= self::remote(...);
+            $url = 'https://devkit.leadretrieval.gocadmium.com/v1/devkitapi/lookup?payload='.rawurlencode($parts['barcode']);
+            $record = $transport($url,null,['x-api-key: '.$token]);
         } elseif (!in_array($id,['maritz','mci','xpress','csi'],true)) {
             $record = BadgeKit::lookup($id,$keys,$parts['barcode'],$transport ?? self::remote(...));
         } else {
@@ -136,6 +179,7 @@ final class BadgeAdapter
                 $record['LeadID'] = $response['lead_id'] ?? '';
             }
         }
+        $record = BadgeHooks::forProvider($id)->afterScan($record);
         $mapping = [
             'leadId' => ['LeadID','lead_id','Badge ID','Badge Number','badge_id'],
             'first' => ['FirstName','first_name','First Name','first'],

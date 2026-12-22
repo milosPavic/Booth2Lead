@@ -15,6 +15,31 @@ scan='QA-'+uuid.uuid4().hex
 errors=[]
 with sync_playwright() as engine:
     browser=engine.chromium.launch(channel='chrome',headless=True)
+    # Format checks only, with no provider credentials or external requests.
+    studio=browser.new_context()
+    assert studio.request.post(URL+'api.php?op=login',headers={'X-Studio':'1'},
+        data=(Path(__file__).parent/'data/runner.json').read_text()).ok
+    editor=studio.new_page()
+    editor.on('pageerror',lambda exc:errors.append(str(exc)))
+    editor.set_default_timeout(10000)
+    editor.goto(URL+'studio.php?show='+slug+'&page=badge')
+    form=editor.locator('#badgeForm')
+    provider=form.locator('[name=provider]')
+    expect(provider).to_be_visible()
+    form.locator('[name=prefix]').fill('')
+    for name,code in [('eventscribe','https://test.invalid/1'),('cvent','REF-123'),('eveos','EVEOS-TEST-OK')]:
+        provider.select_option(name)
+        expect(form.locator('#providerDetails input').first).to_be_visible()
+        editor.locator('#testScan').fill(code)
+        with editor.expect_response('**/api.php?op=badge-test') as req:
+            editor.locator('[data-act=formatBadge]').click()
+        assert req.value.ok and req.value.json()['formatOnly']
+    for name in ['spargo','streampoint','eshow']:
+        provider.select_option(name)
+        expect(form.locator('button[type=submit]')).to_be_disabled()
+    assert not errors,errors
+    studio.close()
+    print('PASS new profiles in the editor, format-only testing and unavailable kits')
     context=browser.new_context(has_touch=True)
     p=context.new_page()
     p.on('pageerror',lambda exc:errors.append(str(exc)))

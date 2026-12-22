@@ -265,7 +265,8 @@ podeljenu rundu po igri u jednoj poseti. Nagrade imaju odvojena pravila.
 Leaderboard se otvara iz Games, kao Attract loop ili kao poseban ekran.
 Dok je vidljiv proverava server na pet sekundi. Posle prekida označava
 poslednje rezultate kao zastarele. Oporavak veze pokreće novu proveru.
-Dodir na Attract loop vodi na ulaz. Poseban ekran ostaje na rang-listi
+Dodir na uvodnu rang-listu vodi na podešeni ulaz kao u Attract loop.
+Poseban ekran sa uključenim Display scores only ostaje na rang-listi
 i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
 
 
@@ -374,6 +375,14 @@ test/verify-module-registry.py Novi moduli, Preview i dva offline uređaja.
 test/verify-analytics.py       Odvajanje poseta, pregleda i kontakata.
 test/verify-show-uuid.py       Prenos starog uređaja, keša, PIN-a i neposlatih podataka.
 test/verify-offline-restart.py Red čekanja i ponovno pokretanje bez mreže.
+
+Pravila adaptera za skeniranje
+
+Server bira klasu iz BadgeHooks::forProvider prema odobrenom profilu.
+beforeScan proverava kopiju teksta, afterScan prilagođava uspešan zapis pre
+zajedničkog mapiranja. Oba rade bez sporednih efekata. Check format ne poziva
+dobavljača. Adapter dobija odvojene ključeve iz zaštićenog skladišta.
+Pregled ugovora, statusa i izvora je u todo/SAJMOVI-I-API.md.
 
 Rezervne kopije skenova
 

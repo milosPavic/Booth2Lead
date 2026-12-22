@@ -1,5 +1,7 @@
 # Booth2Lead · šta radimo sledeće
 
+[Pogledaj tri snimka mape na telefonu](PREGLED.md) · [Sajmovi i skeneri](SAJMOVI-I-API.md)
+
 Ova stranica je ulaz za planiranje razvoja, razgovore sa izlagačima i pregled prodaje. [Glavni roadmap](../ROADMAP.md) sadrži širi plan i istoriju odluka. [Arhitektura](../app_architecture.txt) opisuje pravila za kod i podatke.
 
 | Red | Stanje | Ishod i provera |
@@ -7,7 +9,7 @@ Ova stranica je ulaz za planiranje razvoja, razgovore sa izlagačima i pregled p
 | 1 | Provereno na test serveru | **Clone show** iz All shows ili Show settings. Proveriti nov kod, v1, odvojene fajlove i prazan događaj. |
 | 2 | Provereno u Chrome-u | Dodir bilo gde na uvodnoj rang-listi koristi When tapped. Za stalni ekran izabrati Display scores only. |
 | 3 | Provereno u Chrome-u | **Map** sa oblastima, grupama bliskih tačaka i pretragom koja ističe pogodak. Proveriti desktop, telefon, povratak i rad bez mreže. |
-| 4 | U radu | **Bedževi**. Uporediti [protokole](../USA-BADGE-APIS.md), odvojiti lokalno čitanje od pretrage po licenci. Za svaki aktivan događaj tražiti testni bedž. |
+| 4 | Simulirano | **Bedževi**. Uporediti [protokole](SAJMOVI-I-API.md), odvojiti lokalno čitanje od pretrage po licenci. Za svaki aktivan događaj tražiti testni bedž. |
 | 5 | Sledeće | [Form creator i jednokratni QR](FORME-I-QR.md). Zadržati isti upitnik i izvoz na telefonu i kiosku. |
 | 6 | Pre prve prodaje | [Ponuda i istraživanje tržišta](TRZISTE.md). Potvrditi cenu, broj ekrana i obim podrške pilotom kod izlagača. |
 | 7 | Pre širenja | Test izolacije dva klijenta, vraćanje jednog događaja iz rezervne kopije, odvojeni status sinhronizacije sadržaja i podataka, prava vlasnika i osoblja, rokovi brisanja podataka i evidencija izmena. Izmeriti paralelne zahteve za 1.000 i 1.500 licenci. |

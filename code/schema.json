@@ -148,8 +148,21 @@
       "description": "Save the scanned value with the visit. No provider account required.",
       "fields": {}
     },
-    "expopass": {"title": "Expo Pass", "kit": true, "description": "Requires an approved event kit and a server mapping for this provider.", "fields": {"event": "Event ID", "token": "Event API key"}},
-    "cvent": {"title": "Cvent", "kit": true, "description": "Requires an approved event kit and a server mapping for this provider.", "fields": {"event": "Event ID", "token": "Event API key"}},
+    "eventscribe": {
+      "title": "Eventscribe · Cadmium",
+      "description": "Developer Kit v1 · Use a booth-specific API key. Test with the account GUID supplied by Cadmium.",
+      "fields": {"token": "Booth API key"}
+    },
+    "cvent": {
+      "title": "Cvent · BadgeKit NA",
+      "description": "North American accounts only. Use the event and exhibitor IDs and scan the attendee reference ID.",
+      "fields": {"event": "Event ID", "exhibitor": "Exhibitor ID", "apiKey": "BadgeKit API key", "secret": "BadgeKit secret"}
+    },
+    "eveos": {
+      "title": "Eveos · EasyContact",
+      "description": "For kits on backend.eveos.com. Use EVEOS-TEST-OK for a fictional test. Live lookups collect a contact.",
+      "fields": {"token": "EasyContact exhibitor API key"}
+    },
     "spargo": {"title": "SPARGO", "kit": true, "description": "Requires an approved event kit and a server mapping for this provider.", "fields": {"event": "Event ID", "token": "Event API key"}},
     "streampoint": {"title": "Streampoint SPS Leads", "kit": true, "description": "Requires an approved event kit and a server mapping for this provider.", "fields": {"event": "Event ID", "token": "Event API key"}},
     "eshow": {"title": "eShow", "kit": true, "description": "Requires an approved event kit and a server mapping for this provider.", "fields": {"event": "Event ID", "token": "Event API key"}},

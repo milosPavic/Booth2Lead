@@ -187,12 +187,12 @@ function badgeAdmin(array $data, string $action, string $slug): never
             if (!is_string($scan) || ($prefix !== '' && !str_starts_with(trim($scan), $prefix))) {
                 fail('The scan does not match the prefix.');
             }
-            BadgeAdapter::parse($id, $scan, time());
             if (($data['confirm'] ?? false) !== true || $id === 'id') {
+                BadgeAdapter::parse($id, $scan, time());
                 reply(['ok' => true,'formatOnly' => true]);
             }
             [$keys] = badgeCredentials($slug, $id, $data['keys'] ?? []);
-            $info = BadgeAdapter::lookup($id, badgeStationKeys($keys, (int)($data['station'] ?? 1)), $scan, time());
+            $info = BadgeAdapter::lookup($id, badgeStationKeys($keys, (int)($data['station'] ?? 1)), $scan, time(), test:true);
             reply(['ok' => true,'fields' => array_keys($info)]);
         }
         if (!is_bool($data['enabled'] ?? null)) {

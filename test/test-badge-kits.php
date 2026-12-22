@@ -11,7 +11,7 @@ try {
         'request'=>['barcode'=>'scan','event'=>'show','token'=>'license'],
         'response'=>['first'=>'people.0.first','company'=>'people.0.organization','address_2'=>'people.0.office']];
     foreach (badgeProfiles() as $id=>$p) if (!empty($p['kit'])) $kits[$id]=$fixture;
-    if (count($kits)!==5 || count(badgeProfiles())!==11) throw new Exception('Unexpected profile count');
+    if (count($kits)!==3 || count(badgeProfiles())!==12) throw new Exception('Unexpected profile count');
     file_put_contents($path,json_encode($kits));
     $keys=['mapVersion'=>hash('sha256',json_encode($fixture)),'event'=>'TEST','token'=>'sample'];
     $send=static function($url,$post) {
@@ -25,13 +25,13 @@ try {
     }
     foreach ([['approved'=>false],['host'=>'other.invalid'],['endpoint'=>'http://example.invalid/pass'],
         ['endpoint'=>'https://example.invalid/changed']] as $change) {
-        file_put_contents($path,json_encode(['cvent'=>$change+$fixture]));
+        file_put_contents($path,json_encode(['spargo'=>$change+$fixture]));
         try {
-            BadgeAdapter::lookup('cvent',$keys,'https://scan.invalid',time(),$send);
+            BadgeAdapter::lookup('spargo',$keys,'https://scan.invalid',time(),$send);
             throw new Exception('Invalid kit accepted');
         } catch (BadgeProblem $expected) {}
     }
-    echo "PASS five gated profiles, mapping, fixed HTTPS destination and changed kit refusal without network\n";
+    echo "PASS three gated profiles, mapping, fixed HTTPS destination and changed kit refusal without network\n";
 } finally {
     if(is_file($path)) unlink($path);
     rmdir(BOOTH_PRIVATE_DIR);

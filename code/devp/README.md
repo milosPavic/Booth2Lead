@@ -1,5 +1,7 @@
 # Booth2Lead · Razvoj
 
+[Plan, istraživanja, prodaja i snimci](todo/README.md)
+
 - [Arhitektura aplikacije](app_architecture.txt) objašnjava modularni razvoj i privatne JSON fajlove na serveru.
 
 - [Plan razvoja](ROADMAP.md) sadrži funkcije, radne predloge paketa i plan javnog sajta.
