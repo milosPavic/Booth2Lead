@@ -10,8 +10,8 @@
 6. [ ] Dodate su stranice Privacy i Ordering & support. Pre objave dovršiti javne stranice i informacije o prodavcu, podršci, privatnosti i uslovima. Proveriti hosting sa PHP-om, MariaDB i trajnim privatnim diskom iza [Cloudflare proxy-ja](https://developers.cloudflare.com/learning-paths/prevent-ddos-attacks/baseline/proxy-dns-records/). [Workers koristi privremeni prostor za upis](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/). Isprobati sinhronizaciju, download i povratak iz rezervne kopije pre javnog puštanja.
 7. [x] Dodati Spin Wheel kao opcioni modul uz zajednički ekran rezultata. Zatim proveriti interesovanje za kviz o proizvodima, foto-štand i potragu za QR kodovima po uzoru na [Captello](https://www.captello.com/activations-engagement). Proveriti uslove za nagrade pre uključivanja naplate.
 
-8. [ ] Mapa po uzoru na Veolia. Klijent bira sliku mape i postavlja tačke na dodir. Tačka otvara proizvod ili opis grada sa medijima. Kolekcija može biti dostupna samo preko mape, bez prikaza u opštim filterima. Sačuvati rad bez mreže i položaj tačaka u portretu i pejzažu.
-9. [ ] Pregledati ranije Blue Pony instalacije i izdvojiti dodatne igre i funkcije koje možemo ponovo koristiti.
+8. [x] Mapa po uzoru na Veolia. Klijent bira sliku mape i postavlja tačke na dodir. Tačka otvara proizvod ili opis grada sa medijima. Kolekcija može biti dostupna samo preko mape, bez prikaza u opštim filterima. Sačuvati rad bez mreže i položaj tačaka u portretu i pejzažu.
+9. [x] Pregledani raniji projekti Blue Pony. Veolia (2022) ima 22 primera po gradovima, sa opisom, PDF-om i videom. Vanderlande (2025) ima 24 rešenja sa koordinatama, koristima, detaljima i videom. Modul Map već pokriva izbor proizvoda na slici. Sledeće proširenje može biti prelazak sa plana hale na uvećani plan sektora. Patterson (2021) vodi do tri studije slučaja. Za kiosk koristiti lokalne stranice sa medijima bez ugrađivanja sajtova. U Ovid Quiz i John Middleton Quiz (2019) pronađeni su snimci demonstracija. Za kviz predvideti bodovanje na osnovu odgovora i isti završni ekran kao u Games.
 
 ### Kasnije · Create show with AI
 

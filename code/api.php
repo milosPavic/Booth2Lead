@@ -91,7 +91,7 @@ function checkCollections(array $s): void
         $id = $c['id'] ?? '';
         if (!is_string($id) || !preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $id) || isset($ids[$id]) ||
             !is_string($c['title'] ?? null) || trim($c['title']) === '' ||
-            !is_string($c['description'] ?? null) || !is_bool($c['visible'] ?? null) ||
+            !is_string($c['description'] ?? null) || !is_bool($c['visible'] ?? null) || !is_bool($c['moduleOnly'] ?? false) ||
             !is_array($c['items'] ?? null) || !array_is_list($c['items']) ||
             !is_string($c['icon'] ?? null) || ($c['icon'] !== '' && !isset(artworkIndex()[$c['icon']])) ||
             !is_string($c['cover'] ?? null) ||

@@ -36,8 +36,8 @@ function collectionContents(groups) {
     products: [...new Set(groups.flatMap((g) => g.products || []))],
   };
 }
-function visibleCollections(groups) {
-  const tree = collectionTree(groups);
+function visibleCollections(groups, includeModules = false) {
+  const tree = collectionTree(includeModules ? groups : groups.filter(g => !g.moduleOnly));
   return groups.filter((g) => tree.visible(g.id)).map((g) => ({
     ...g, ...collectionContents(tree.branch(g.id).filter((child) => tree.visible(child.id))),
   }));

@@ -53,6 +53,7 @@ if (!defined('BOOTH_STUDIO') && !isset($_GET['show']) && !isset($_GET['page'])) 
 <script defer src="./delivery-editor.js"></script>
 <script defer src="./survey-editor.js"></script>
 <script defer src="./modules-editor.js"></script>
+<script defer src="./map-editor.js"></script>
 <script defer src="./badge-editor.js"></script>
 <script defer src="./security-code.js"></script>
 <script defer src="./workspace.js"></script>

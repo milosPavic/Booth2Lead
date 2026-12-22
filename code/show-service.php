@@ -183,7 +183,8 @@ function publicCatalog(array $s, bool $forDisplay = true): array
             $assignedProducts[$id] = true;
         }
         $path = collectionPath($c, $index);
-        if (in_array(false, array_column($path, 'visible'), true)) {
+        if (in_array(false, array_column($path, 'visible'), true) ||
+            (empty($s['modules']['map']) && in_array(true, array_column($path, 'moduleOnly'), true))) {
             continue;
         }
         $c['items'] = array_values(array_intersect($c['items'], $itemIds));
@@ -257,6 +258,24 @@ function publicCatalog(array $s, bool $forDisplay = true): array
         }
     }
     $s['products'] = $products;
+    if (!empty($s['modules']['map'])) {
+        $map = $s['moduleContent']['map'];
+        $ids = array_column($products,'id');
+        if ($map['collectionId']!=='') {
+            $members = [];
+            foreach ($visibleGroups as $group) {
+                if (isset(collectionPath($group,$index)[$map['collectionId']]))
+                    array_push($members,...($group['products'] ?? []));
+            }
+            $ids = array_intersect($ids,$members);
+        }
+        $map['pins'] = array_values(array_filter($map['pins'],fn($pin)=>in_array($pin['productId'],$ids,true)));
+        $img = array_column($s['media'],null,'id')[$map['imageId']] ?? [];
+        if (!$map['pins'] || ($img['type'] ?? '') !== 'image') {
+            $s['modules']['map'] = false;
+            unset($s['moduleContent']['map']);
+        } else $s['moduleContent']['map'] = $map;
+    }
     if (isset($s['attract'])) {
         $loop = &$s['attract'];
         if ($loop['mode'] !== 'video' || $loop['mediaId'] !== '') {

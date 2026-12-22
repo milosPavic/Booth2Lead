@@ -202,6 +202,7 @@ function renderCollections() {
         <div class="assignName">
           ${parentNames ? `<small>${parentNames}</small>` : ''}
           <h2>${esc(g.title)}</h2>
+          ${tree.visible(g.id) && tree.path(g.id).some(row => row.moduleOnly) ? '<small>Modules only</small>' : ''}
           ${tree.visible(g.id) ? '' : `<small>${g.visible ? 'Parent hidden on kiosk' : 'Hidden on kiosk'}</small>`}
         </div>
         <div class="assignTools">

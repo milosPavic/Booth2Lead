@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-68';
+const shellRevision = 'display-69';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -414,10 +414,11 @@ function canUpdateVisit(next) {
   if (ctx.page.menu && !ctx.page.menu.available(catalog)) return false;
   if (ctx.params.collection && !catalog.groups.some((g) => g.id === ctx.params.collection)) return false;
   if (ctx.name === 'gallery' && gallerySelection(catalog, ctx).active !== ctx.params.mediaType) return false;
+  if (ctx.name === 'map' && ctx.params.id && !catalog.map.products.some(p=>p.id===ctx.params.id)) return false;
   if (ctx.name === 'product' && !catalog.products.some((item) => item.id === ctx.params.id)) return false;
   if (basket.length) {
     if (!next.modules.basket) return false;
-    const ids = new Set([...catalog.items.map((item) => item.id), ...catalog.products.map((p) => '@' + p.id)]);
+    const ids = new Set([...catalog.allItems.map((item) => item.id), ...catalog.allProducts.map((p) => '@' + p.id)]);
     if (basket.some((id) => !ids.has(id))) return false;
   }
   return true;

@@ -283,7 +283,7 @@ i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
   isključenom bazom sajta, uključujući upis, ponovno pokretanje i čitanje.
 
 
-8. Stanje pri pisanju dokumenta | radna verzija v66
+8. Stanje pri pisanju dokumenta | radna verzija v69
 
 Registar, navigator, zajedničke teme i lokalni rad PWA postoje. Editor
 objavljuje filtrirani catalog.json i listu dozvoljenih resursa files.json.
@@ -386,3 +386,16 @@ ima prednost. I agree ima svoju kolonu. Yes zahteva potvrdu i poznat izvor,
 No znači da nije potvrđeno, Unknown je stari zapis bez izvora. Tekst i vreme
 potvrde iz obrasca čuvaju se odvojeno od dozvole za povezivanje pregleda.
 Vreme na kiosku potiče sa uređaja. Nemoj ga koristiti kao serverski dokaz.
+
+Mapa koristi registar modula, moduleContent.map i standardne stranice proizvoda.
+Koordinate x i y su procenti originalne slike, bez apsolutnih adresa. Vraćanje
+na mapu, korpa, pregled materijala i GET parametri id i item rade bez mreže.
+Neobjavljena grana (visible=false) je skrivena i iz modula. Objavljena grana
+sa moduleOnly=true može se preuzeti uz mapu, ali se ne sabira u redovne
+filtere roditelja ni u ALL. Ako je stavka povezana i sa javnom granom,
+ostaje u javnom pregledu. Ovo je pravilo prikaza, nije zaštita tajnih dokumenata.
+
+Spin Wheel je opciona igra bez uloga. Broj polja, redosled i bodovi u
+wheelPoints i prizePoints moraju ostati isti za snimljene verzije igre.
+Poeni iz lokalne igre i kodovi za nagrade zahtevaju proveru osoblja.
+Za nagrade velike vrednosti potreban je poseban sistem provere na serveru.

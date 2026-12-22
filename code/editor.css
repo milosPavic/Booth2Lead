@@ -1413,3 +1413,14 @@ html[data-test] .shell aside .logo::after {
   .prizeEntry { grid-template-columns: 1fr; }
   .prizeRow label:first-child { flex-basis: 90px; }
 }
+#mapForm.panel { max-width:1240px; }
+.mapEditor { display:grid; grid-template-columns:minmax(250px,32%) minmax(0,1fr); gap:28px; padding:18px; }
+.mapEditor .field select { width:100%; min-width:0; max-width:100%; }
+.mapEditor .field { min-width:0; }
+.mapPreview { padding:24px; background:#f5f6f7; border-radius:16px; align-self:start; }
+.mapEditor .mapCanvas > img { cursor:crosshair; }
+#mapPins { max-height:32vh; overflow-y:auto; margin-top:12px; }
+#mapPins > div { display:flex; gap:6px; padding:3px; }
+#mapPins [data-select-pin] { flex:1; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+#mapPins [aria-pressed=true] { background:#ffede6; color:#a72b04; }
+@media(max-width:960px) { .mapEditor { grid-template-columns:minmax(0,1fr); } }

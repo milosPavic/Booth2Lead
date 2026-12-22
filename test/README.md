@@ -61,3 +61,8 @@ Za dodatnu lokalnu proveru postavi promenljivu okruženja `B2L_SIMULATE_DISPLAYS
 `python test/verify-game-images.py` proverava izbor vidljivosti slike, grupno dodavanje fotografija za igru, pregled pre čuvanja i igru na dva kioska bez mreže. Za 24 karte se koriste 4 fotografije u 3 različita izgleda. Proverava se i izdvajanje fotografija iz galerije, kolekcija, proizvoda i nasumičnog izbora u drugim igrama.
 
 `python test/verify-video-tips.py` proverava prikaz saveta za video na računaru i telefonu u Media library, pri povezivanju fajlova sa CSV redovima i u Attract loop. Ne otprema fajlove i ne menja sajam.
+
+- `python test/verify-scan-backups.py` proverava lokalnu kopiju, prekid veze i potvrdu servera.
+- `python test/verify-contact-forms.py` proverava kiosk, telefon, mmUser i stalan redosled CSV kolona sa zasebnim I agree.
+- `python test/verify-spin-wheel.py` proverava bodove, nagradu i odlazak iz igre na dva ekrana bez mreže.
+- `python test/verify-map.py` proverava postavljanje tačke, granu Modules only i otvaranje proizvoda posle osvežavanja u offline režimu.

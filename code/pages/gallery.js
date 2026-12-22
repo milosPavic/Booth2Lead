@@ -70,7 +70,8 @@ function formatPicker({ types, active }) {
   }).join('')}</div>`;
 }
 function lightboxItems(available, ctx) {
-  const product = ctx.name === 'product' && available.products.find((p) => p.id === ctx.params.id);
+  if (ctx.name === 'map') available = available.map;
+  const product = (ctx.name === 'product' || ctx.name === 'map') && available.products.find((p) => p.id === ctx.params.id);
   const list = product ? relatedMedia(product, available.items) : gallerySelection(available, ctx).items;
   return list.filter((m) => m.type === 'image' || m.type === 'video');
 }

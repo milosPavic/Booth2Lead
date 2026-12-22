@@ -444,11 +444,21 @@ function showCatalog(s) {
   const allowedProducts = new Set(groups.flatMap((g) => g.products || []));
   const allowed = new Set(groups.flatMap((g) => g.items));
   const items = visible.filter((m) => allowed.has(m.id) || (s.home === 'media' && !assigned.has(m.id)));
+  const products = (s.products || []).filter(
+    (p) => p.visible && (!assignedProducts.has(p.id) || allowedProducts.has(p.id)));
+  const map = s.modules?.map && s.moduleContent?.map;
+  const published = map ? visibleCollections(s.collections,true) : groups;
+  const extra = new Set(published.flatMap(g=>g.items));
+  const allItems = map ? visible.filter(m=>extra.has(m.id) || (s.home === 'media' && !assigned.has(m.id))) : items;
+  const allIds = new Set(published.flatMap(g=>g.products || []));
+  const allProducts = map ? (s.products || []).filter(p=>p.visible && (!assignedProducts.has(p.id) || allIds.has(p.id))) : products;
+  const mapImage = map && allItems.find(m=>m.type==='image' && m.id===map.imageId);
+  const members = map?.collectionId ? published.find(g=>g.id===map.collectionId)?.products || [] : null;
+  const locations = new Map(allProducts.map(p=>[p.id,p]));
+  const pins = mapImage ? map.pins.filter(pin=>locations.has(pin.productId) && (!members || members.includes(pin.productId))) : [];
   return {
-    groups,
-    products: (s.products || []).filter(
-      (p) => p.visible && (!assignedProducts.has(p.id) || allowedProducts.has(p.id)),
-    ),
+    groups, products, allProducts, allItems,
+    map: { image:mapImage, pins, products:pins.map(pin=>locations.get(pin.productId)), items:allItems },
     items,
     games: gameOptions(s, items),
     survey: activeSurvey(s)?.placement === 'tab',
@@ -639,7 +649,7 @@ function basketRow(item, media) {
   </div>`;
 }
 function basketForm() {
-  const { items: media, products } = availableItems();
+  const { allItems: media, allProducts: products } = availableItems();
   const items = basket.map((id) => {
     if (!id.startsWith('@')) return media.find((m) => m.id === id);
     const product = products.find((p) => p.id === id.slice(1));

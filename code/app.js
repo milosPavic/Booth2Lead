@@ -235,6 +235,7 @@ function draw(replaceUrl = false) {
   if (page === 'library') library();
   else if (page === 'collections') renderCollections();
   else if (page === 'products') productEditor();
+  else if (page === 'map') mapEditor();
   else if (page === 'games') gamesEditor();
   else if (page === 'survey') surveyEditor();
   else if (page === 'branding') branding();

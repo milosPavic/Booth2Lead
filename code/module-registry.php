@@ -42,6 +42,11 @@ function prepareVisitorModules(array &$s, bool $public = false): void
         if ($public && !$enabled) continue;
         $values = $input[$id] ?? [];
         if (!is_array($values)) fail('Check the module content.');
+        if ($id==='map') {
+            if ($values) $s['moduleContent'][$id] = mapSettings($values);
+            if ($enabled && empty($values)) fail('Choose a map image and place a pin.');
+            continue;
+        }
         foreach ($module['fields'] as $field) {
             $key = $field['name'];
             $value = $values[$key] ?? '';
@@ -66,4 +71,26 @@ function normalizeModuleOpens(array &$visit): void
         $value = $counters[$id] ?? null;
         if (is_int($value) && $value > 0 && $value <= 100000) $visit['moduleOpens'][$id] = $value;
     }
+}
+
+// The map references existing IDs only. A pin is measured against the
+// original picture, independent of orientation or display resolution.
+function mapSettings(array $values): array
+{
+    $id = static fn($v)=>is_string($v) && preg_match('/^[a-zA-Z0-9_-]{1,80}$/D',$v);
+    $coordinate = static fn($n)=>(is_float($n)||is_int($n)) && is_finite($n) && $n>=0 && $n<=100;
+    $imageId = $values['imageId'] ?? null;
+    $collectionId = $values['collectionId'] ?? '';
+    $input = $values['pins'] ?? null;
+    if (!$id($imageId) || ($collectionId!=='' && !$id($collectionId)) ||
+        !is_array($input) || !array_is_list($input) || !$input || count($input)>250)
+        fail('Choose an image and add 1 to 250 map pins.');
+    $pins = [];
+    foreach ($input as $pin) {
+        $productId = $pin['productId'] ?? null;
+        if (!$id($productId) || isset($pins[$productId]) || !$coordinate($pin['x'] ?? null) || !$coordinate($pin['y'] ?? null))
+            fail('Each map pin needs a unique product and a position on the image.');
+        $pins[$productId] = ['productId'=>$productId,'x'=>round($pin['x'],4),'y'=>round($pin['y'],4)];
+    }
+    return ['imageId'=>$imageId,'collectionId'=>$collectionId,'pins'=>array_values($pins)];
 }

@@ -42,7 +42,7 @@ function registerVisitorModule(definition, setup) {
   const { name, title, icon, fields = [] } = definition;
   const hooks = {};
   setup?.(hooks);
-  const enabled = (a) => a.extensions?.[name] === true;
+  const enabled = (a) => a.extensions?.[name] === true && (!hooks.available || hooks.available(a));
   const route = hooks.route || {};
   function render(ctx) {
     renderVisitor(ctx, true);
@@ -51,6 +51,7 @@ function registerVisitorModule(definition, setup) {
     menu: {
       title, icon, order: 50, available: enabled,
       cover(a) {
+        if (hooks.cover) return hooks.cover(a);
         const id = hooks.coverId?.(a);
         return id && a.items.find((m) => m.type === 'image' && m.id === id)?.src;
       },
@@ -65,6 +66,7 @@ function registerVisitorModule(definition, setup) {
     content(s, available, ctx) {
       if (!enabled(available)) return '';
       const values = s.moduleContent?.[name] || {};
+      if (hooks.page) return hooks.page({ ctx, values, available, show:s });
       const body = hooks.render
         ? hooks.render({ ctx, values, available })
         : fields.map((f) => values[f.name] ? `<p>${esc(values[f.name])}</p>` : '').join('');

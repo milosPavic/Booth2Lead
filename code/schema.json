@@ -68,7 +68,8 @@
       "type": "textarea",
       "placeholder": "Introduce this collection to visitors."
     },
-    { "name": "visible", "title": "Show on kiosk", "type": "checkbox" }
+    { "name": "visible", "title": "Publish to kiosk", "type": "checkbox" },
+    { "name": "moduleOnly", "title": "Modules only · hide this branch from Products and Media", "type": "checkbox" }
   ],
   "collectionIcons": [
     "layers",
@@ -91,6 +92,13 @@
     { "name": "visible", "title": "Visible in kiosk", "type": "checkbox" }
   ],
   "modules": [
+    {
+      "name": "map",
+      "title": "Map",
+      "icon": "map",
+      "visitor": true,
+      "description": "Place pins on a picture and open product or location pages."
+    },
     {
       "name": "survey",
       "title": "Survey",
