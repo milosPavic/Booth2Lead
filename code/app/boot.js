@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-65';
+const shellRevision = 'display-66';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -133,6 +133,11 @@ function syncState() {
  ${count ? `<small>${details}${uploadError ? ' · Will retry automatically' : ''}</small>` : ''}
  <small>${lastSync ? 'Last server confirmation · ' + esc(when(lastSync)) : 'Awaiting server confirmation'}</small></div>
  <div><strong>Content · ${text}</strong><small>Displaying v${show.version}${target ? ' · Server v' + target : ''}</small><small>Saved · ${esc(when(show.savedAt))} · App v${shellRevision.split('-').pop()}</small></div>`;
+  const copies = $('#localScans');
+  if (copies && device && key) BoothSync.scanCount(key,device.uuid).then(count => {
+    copies.hidden = !count;
+    copies.textContent = 'Export local scans (' + count + ')';
+  }).catch(()=>{ copies.hidden = true; });
   $('#removeShow').disabled = checking || refreshing || localError;
   $('#refreshApp').disabled = checking || refreshing || localError;
   $('#manualSync').disabled = checking || refreshing;
@@ -651,6 +656,7 @@ async function showStaff() {
   dialog(
     'Sync status',
     `<div class="pad displayStaff"><div id="cacheState" role="status"></div>
+ <button id="localScans" class="btn outline" type="button" hidden></button>
  <div class="syncActions"><button class="btn dark" id="manualSync" type="button">Sync with server</button>
  <button class="btn outline" id="refreshApp" type="button">${icon('refresh-cw', 17)}Refresh app</button></div>
  <p class="refreshStatus" role="status"></p>
@@ -659,6 +665,19 @@ async function showStaff() {
   stopIdle();
   dataConfirmed = false;
   syncState();
+  const backupButton = $('#localScans'), slug = key, uuid = device.uuid;
+  backupButton.onclick = async () => {
+    if (!staffOpen() || key !== slug || !await authorizeStaff(show) || !staffOpen()) return;
+    try {
+      const scans = await BoothSync.scanCopies(slug, uuid);
+      if (!staffOpen() || key !== slug) return;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify({show:slug,device:uuid,scans})],{type:'application/json'}));
+      link.download = 'private-scans-' + slug + '.json';
+      link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    } catch { notify('Could not open the scan backup.'); }
+  };
   $('#manualSync').onclick = async () => {
     const button = $('#manualSync');
     button.disabled = true;

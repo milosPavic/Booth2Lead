@@ -477,7 +477,7 @@ function report() {
     data.set(x.id, r);
   }
   $('#panel').innerHTML =
-    `<div class="stationFilters">${btn('chooseStation:', 'All kiosks', '', !stationFilter ? 'dark' : 'outline')}${devices.map((d) => btn('chooseStation:' + station(d.number), 'Kiosk ' + station(d.number), '', stationFilter === station(d.number) ? 'dark' : 'outline')).join('')}</div><div class="stats">${stats.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>${page === 'analytics' && devices.length && !stationFilter ? stationTable() : ''}${page === 'analytics' ? moduleReport() + gamesReport() + productReport(views) + collectionReport(views) + '<h3 class="subhead">Media performance</h3>' : ''}${
+    `<div class="stationFilters">${page === 'leads' && studioUser.role === 'owner' && visits.some(v=>v.badge) ? '<button id="scanExport" type="button" class="btn outline">Export scans</button>' : ''}${btn('chooseStation:', 'All kiosks', '', !stationFilter ? 'dark' : 'outline')}${devices.map((d) => btn('chooseStation:' + station(d.number), 'Kiosk ' + station(d.number), '', stationFilter === station(d.number) ? 'dark' : 'outline')).join('')}</div><div class="stats">${stats.map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join('')}</div>${page === 'analytics' && devices.length && !stationFilter ? stationTable() : ''}${page === 'analytics' ? moduleReport() + gamesReport() + productReport(views) + collectionReport(views) + '<h3 class="subhead">Media performance</h3>' : ''}${
       page === 'leads'
         ? l.length
           ? leadTable(l)
@@ -501,6 +501,17 @@ function report() {
                 : 'Enable engagement analytics in Tracking settings.',
             )
     }`;
+  const exportScans = $('#scanExport');
+  if (exportScans) exportScans.onclick = async () => {
+    if (!confirm('Export original badge scans for this show? Keep the CSV private.')) return;
+    const slug = show.slug;
+    try {
+      const rows = await post('scan-archive', { slug });
+      if (!rows.length) return notify('No archived scans for this show.');
+      downloadRows([['Visit ID','Device','Scanned (UTC)','Original scan'],
+        ...rows.map(([id,number,ts,raw])=>[id,number,new Date(ts).toISOString(),raw])],slug+'-scans.csv');
+    } catch (error) { notify(error.message); }
+  };
 }
 function exportCSV() {
   const rows = [

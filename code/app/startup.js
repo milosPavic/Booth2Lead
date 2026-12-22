@@ -150,7 +150,7 @@ function confirmRemove(item, authorized = false) {
   box.setAttribute('aria-labelledby', 'removeTitle');
   box.innerHTML = `<h2 id="removeTitle">Remove show?</h2>
     <p>Are you sure you want to remove <strong>${esc(item.title)} · v${Number(item.version)}</strong> from this device?</p>
-    <p>The slot will be released${navigator.onLine ? '' : ' when you reconnect'}. The show and its data stay in the editor.</p>
+    <p>The slot will be released${navigator.onLine ? '' : ' when you reconnect'}. The show and its data stay in the editor. Local scan backups will be removed.</p>
     <p class="error" role="alert"></p>
     <div><button class="btn outline" type="button" autofocus>Cancel</button>
     <button type="button" class="btn primary" id="confirmRemove">Remove show</button></div>`;

@@ -224,6 +224,50 @@ function badgeAdmin(array $data, string $action, string $slug): never
     }
 }
 // The installed PWA submits a contact once it has consent. A scan never initiates a provider call from the browser.
+// Independent of the provider's billable lookup. A scan belongs to a visit,
+// even when the same badge is used again the next day.
+function archiveBadgeScan(string $slug, string $device, array $visit): ?string
+{
+    $raw = $visit['badge'] ?? '';
+    if ($raw === '') return null;
+    $id = $visit['id'];
+    $revision = $visit['badgeRevision'] ?? '';
+    if (!is_string($revision) || ($revision !== '' && !preg_match('/^[0-9a-f]{24}$/D',$revision))) fail('Invalid badge revision.');
+    if (($visit['kind'] ?? '') !== 'contact' || !is_string($raw) || strlen($raw)>8192 || empty($visit['consent']) ||
+        !preg_match('~^'.SHOW_UUID_PATTERN.'$~D',$id)) fail('Check the scanned badge.');
+    $dir = showLiveFolder($slug).'/scans';
+    $scope = 'archive:'.showUuid($slug).':'.$device.':'.$id;
+    $path = $dir.'/'.$id.'.json';
+    return withFileLock($dir.'/.write.lock',LOCK_EX,static function () use ($raw,$id,$visit,$path,$scope,$device) {
+        $old = readShowJson($path);
+        if ($old) {
+            if ($old['device'] !== $device || $old['station'] !== $visit['station'] ||
+                !hash_equals(openBadge($old['scan'],$scope),$raw)) fail('Conflicting badge scan.',409);
+            return $id;
+        }
+        writeShowJson($path,[
+            'id'=>$id,'device'=>$device,'station'=>$visit['station'],
+            'time'=>(int)($visit['start'] ?? $visit['ts']),'received'=>time(),
+            'scan'=>lockBadge($raw,$scope),
+        ]);
+        return $id;
+    });
+}
+
+// Raw badge values never appear in a visitor response or anonymous analytics.
+function archivedBadgeRows(string $slug): array
+{
+    requirePublisher();
+    $rows = [];
+    foreach (glob(showLiveFolder($slug).'/scans/*.json') ?: [] as $file) {
+        $row = readShowJson($file);
+        if (!$row || basename($file) !== $row['id'].'.json') throw new RuntimeException('Invalid badge archive.');
+        $scope = 'archive:'.showUuid($slug).':'.$row['device'].':'.$row['id'];
+        $rows[] = [$row['id'],$row['station'],$row['time'],openBadge($row['scan'],$scope)];
+    }
+    return $rows;
+}
+
 function prepareBadgeVisit(array $s, array &$v): void
 {
     unset($v['badgeInfo'],$v['badgeRef']);

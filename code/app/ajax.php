@@ -160,6 +160,7 @@ if ($action === 'visit') {
         }
     }
     validateContactForm($s, $data);
+    $scanReceipt = archiveBadgeScan($slug,$uuid,$data);
     if (!$prior || $ts > (int)$prior['ts']) {
         prepareBadgeVisit($s, $data);
         if ($prior) {
@@ -181,6 +182,6 @@ if ($action === 'visit') {
         }
     }
     run("INSERT INTO display_status(slug,uuid,last_lead) VALUES (?,?,?) ON DUPLICATE KEY UPDATE last_lead=VALUES(last_lead)", [$slug,$uuid,time()]);
-    reply(['ok' => true]);
+    reply(['ok' => true,'scanReceipt'=>$scanReceipt]);
 }
 fail('Unknown operation');

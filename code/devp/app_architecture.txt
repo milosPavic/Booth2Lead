@@ -283,7 +283,7 @@ i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
   isključenom bazom sajta, uključujući upis, ponovno pokretanje i čitanje.
 
 
-8. Stanje pri pisanju dokumenta | radna verzija v65
+8. Stanje pri pisanju dokumenta | radna verzija v66
 
 Registar, navigator, zajedničke teme i lokalni rad PWA postoje. Editor
 objavljuje filtrirani catalog.json i listu dozvoljenih resursa files.json.
@@ -374,3 +374,7 @@ test/verify-module-registry.py Novi moduli, Preview i dva offline uređaja.
 test/verify-analytics.py       Odvajanje poseta, pregleda i kontakata.
 test/verify-show-uuid.py       Prenos starog uređaja, keša, PIN-a i neposlatih podataka.
 test/verify-offline-restart.py Red čekanja i ponovno pokretanje bez mreže.
+
+Rezervne kopije skenova
+
+Posle odobrenja posetioca kiosk trajno stavlja sken u lokalni red pre ulaza. Server čuva zaštićenu kopiju u `live/scans/<uuid-posete>.json` pre poziva dobavljaču. Ista poseta ne može zameniti original drugim skenom. Tek po potvrdi istog UUID-a kiosk u jednoj IndexedDB transakciji čuva šifrovanu kopiju i uklanja poruku iz reda. Osoblje može izvesti kopije preko statusa sinhronizacije uz kod sajma, a vlasnik preko Leads. Izvoz sadrži privatne podatke. Brisanje sajma na uređaju briše i njegov lokalni arhiv. Čuvati `B2L_BADGE_KEY` odvojeno od podataka i uključiti ga u postupak oporavka. Pre produkcije dogovoriti rok čuvanja i brisanja. Bez ključa server ne potvrđuje sken.

@@ -348,6 +348,10 @@ if (!preg_match('/^[a-z0-9-]{1,64}$/D', $slug)) {
 if ($action !== 'save') {
     requireOwnedShow($slug, $companyId);
 }
+if ($action === 'scan-archive') {
+    if (($account['role'] ?? '') !== 'owner') fail('Workspace owner required.',403);
+    reply(archivedBadgeRows($slug));
+}
 if ($action === 'collect-prize') collectPrize($slug, $data);
 if (in_array($action, ['badge-save','badge-test','badge-retry'], true)) {
     badgeAdmin($data, $action, $slug);

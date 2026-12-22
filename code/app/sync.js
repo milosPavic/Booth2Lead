@@ -27,8 +27,8 @@ const BoothSync = (() => {
     const conn = await db;
     return new Promise((resolve, reject) => {
       const tx = conn.transaction(name, 'readwrite'),
-        store = tx.objectStore(name);
-      const request = fn(store);
+        store = tx.objectStore(Array.isArray(name) ? name[0] : name);
+      const request = fn(store,tx);
       tx.oncomplete = () => resolve(request?.result);
       tx.onabort = () => reject(tx.error);
     });
@@ -180,6 +180,7 @@ const BoothSync = (() => {
         }
         devices.put({ ...owner.result, approved: false, pendingRelease: true }, slug);
         catalogs.delete(slug);
+        catalogs.delete(scanRange(slug, uuid));
         catalogs.delete('@sync:' + slug);
         catalogs.delete('@staff:' + slug);
         catalogs.delete('@attempts:' + slug);
@@ -223,6 +224,39 @@ const BoothSync = (() => {
       }
     });
   }
+  // The outbox is the durable local copy until the server confirms the scan.
+  // Keep only the scan and its timestamp, without contact or basket details.
+  const scanRange = (slug, device) =>
+    IDBKeyRange.bound(['scan', slug, device], ['scan', slug, device, []]);
+  async function scanKey(owner, slug) {
+    const bytes = new TextEncoder();
+    const secret = await crypto.subtle.importKey('raw', bytes.encode(owner.secret), 'HKDF', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({
+      name:'HKDF', hash:'SHA-256', salt:bytes.encode(slug), info:bytes.encode('Booth2Lead scan archive v1'),
+    },secret,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function protectScan(item, owner) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await scanKey(owner,item.slug);
+    const bytes = new TextEncoder();
+    const data = await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:bytes.encode(item.id)},
+      key,bytes.encode(item.badge));
+    return { id:item.id, time:item.start || item.ts, iv, data };
+  }
+  async function scanCopies(slug, uuid) {
+    const owner = await get('device',slug);
+    if (owner?.uuid !== uuid || !owner.approved || owner.blocked) throw Error('Display not paired.');
+    const rows = await transaction('catalog',s=>s.getAll(scanRange(slug,uuid)));
+    const key = await scanKey(owner,slug);
+    const result = [];
+    for (const row of rows) {
+      const bytes = await crypto.subtle.decrypt({
+        name:'AES-GCM',iv:row.iv,additionalData:new TextEncoder().encode(row.id),
+      },key,row.data);
+      result.push({visit:row.id,time:row.time,badge:new TextDecoder().decode(bytes)});
+    }
+    return result;
+  }
   async function send() {
     // Older installations keyed by UUID alone. Read keys and rows in one snapshot
     // so those records can finish uploading without being reassigned to another show.
@@ -240,7 +274,7 @@ const BoothSync = (() => {
       if (denied.has(item.slug)) continue;
       const owner = await get('device', item.slug);
       if (!owner?.approved || owner.blocked || !owner.secret || owner.uuid !== item.device) continue;
-      let res;
+      let res, archive;
       try {
         res = await fetch(service('visit', owner), {
           method: 'POST',
@@ -255,16 +289,23 @@ const BoothSync = (() => {
         networkFailures = 0;
         // One rejected record must not hold up the rest of a show's uploads.
         if (res.status === 403) denied.add(item.slug);
-        if (!res.ok || !(await res.json()).ok) throw Error('Sync pending');
+        const receipt = res.ok && await res.json();
+        if (!receipt.ok) throw Error('Sync pending');
+        if (item.kind === 'contact' && item.badge && item.consent) {
+          if (receipt.scanReceipt !== item.id) throw Error('Waiting for scan backup');
+          archive = await protectScan(item, owner);
+        }
       } catch {
         if (!res) networkFailures++;
         failed.add(item.slug);
         continue;
       }
-      await transaction('outbox', (s) => {
+      await transaction(archive ? ['outbox','catalog'] : 'outbox', (s,tx) => {
         const q = s.get(id);
         q.onsuccess = () => {
-          if (q.result?.slug === item.slug && q.result.ts === item.ts) s.delete(id);
+          if (q.result?.slug !== item.slug || q.result.ts !== item.ts) return;
+          if (archive) tx.objectStore('catalog').put(archive,['scan',item.slug,item.device,item.id]);
+          s.delete(id);
         };
       });
     }
@@ -293,6 +334,8 @@ const BoothSync = (() => {
     device,
     headers,
     savedShows,
+    scanCopies,
+    scanCount: (slug,uuid) => transaction('catalog',s=>s.count(scanRange(slug,uuid))),
     recoverVisits,
     removeShow,
     retryReleases,

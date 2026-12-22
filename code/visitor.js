@@ -246,17 +246,17 @@ function newVisit(values = {}) {
     ...values,
   };
 }
-function start(values = {}, phoneHint = '', route = null) {
+function start(values = {}, phoneHint = '', route = null, saved = null) {
   closeDialog();
   clearNotice();
   surveyRun = null;
   visitHint = values.phoneRef ? phoneHint || 'Checked in' : maskedEmail(values.email || '');
-  statsID = crypto.randomUUID();
+  statsID = saved?.statsID || crypto.randomUUID();
   prizeVisit = { id: crypto.randomUUID(), claims: {} };
-  session = newVisit(values);
+  session = saved?.visit || newVisit(values);
   basket = [];
   sources.clear();
-  record();
+  if (!saved) record();
   visitorNav.navigate(route?.name || entryChoice || firstPage(show, availableItems()), route?.params);
 }
 // Shared visit data survives tab changes. Save it before clearing the
@@ -405,7 +405,15 @@ function checkIn(destination = '', afterSurvey = false) {
       }
     };
   }
-  $('#check').onsubmit = submit((f) => start(readContact(f)));
+  $('#check').onsubmit = submit(async (f) => {
+    const values = readContact(f);
+    if (!values.badge || preview) return start(values);
+    // Keep the form open until IndexedDB commits. Never retain an unconfirmed scan.
+    if (!values.consent) throw Error('Please confirm consent.');
+    const saved = { visit:newVisit(values), statsID:crypto.randomUUID() };
+    if (!await record(saved.visit,saved.statsID)) throw Error('Scan not saved. Try again or ask booth staff.');
+    if (f.isConnected && modal.open && !session) start(values,'',null,saved);
+  });
   idle();
 }
 // All displays share one show. Device IDs are only used for sync and reporting.

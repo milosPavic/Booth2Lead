@@ -3,12 +3,19 @@
 ## Sledeće po redu
 
 1. [x] Pojednostaviti folder sajma na `shows/<uuid>/{content,media,live}`. Proveriti stari raspored, nastavak prenosa i zaštitu pristupa.
-2. [ ] Sačuvati potvrđeni sken u IndexedDB pre slanja i odvojeno u `live/` na serveru pre poziva organizatoru. Obe kopije nose isti UUID. Ponovno slanje čuva original i ne troši novu pretragu. Omogućiti proveru i oporavak sačuvanih skenova uz kontrolu pristupa i roka čuvanja.
+2. [x] Sačuvati potvrđeni sken u IndexedDB pre slanja i odvojeno u `live/` na serveru pre poziva organizatoru. Obe kopije nose isti UUID. Ponovno slanje čuva original i ne troši novu pretragu. Omogućiti proveru i oporavak sačuvanih skenova uz kontrolu pristupa. Pre produkcije odrediti period čuvanja i automatizovati brisanje.
 3. [ ] Primeniti zajednički profil po uzoru na `mmUser` iz Kenvue. Objediniti ime, prezime, firmu, poziciju, kontakt, adresu, broj bedža i izvor podataka u Leads i CSV. Podatke držati odvojeno od anonimne analitike.
 4. [ ] Mapirati američke sajmove, dobavljače i podržane formate. Cilj je deset izbora sa jasnim uslovima aktivacije. Svaki plaćeni API proveriti na testnom bedžu uz dozvolu organizatora.
 5. [ ] Uvesti jedan cenovnik za sajt, editor i buduću naplatu. Definisati valutu, period, ekran po licenci, module i doplate. Cena potvrđene kupovine ostaje sačuvana. Uskladiti različite nazive paketa u prodajnom predlogu i na sajtu.
 6. [ ] Dovršiti javne stranice i informacije o prodavcu, podršci, privatnosti i uslovima. Proveriti hosting sa PHP-om, MariaDB i trajnim privatnim diskom iza [Cloudflare proxy-ja](https://developers.cloudflare.com/learning-paths/prevent-ddos-attacks/baseline/proxy-dns-records/). [Workers koristi privremeni prostor za upis](https://developers.cloudflare.com/workers/runtime-apis/nodejs/fs/). Isprobati sinhronizaciju, download i povratak iz rezervne kopije pre javnog puštanja.
 7. [ ] Dodati Spin Wheel kao opcioni modul uz zajednički ekran rezultata. Zatim proveriti interesovanje za kviz o proizvodima, foto-štand i potragu za QR kodovima po uzoru na [Captello](https://www.captello.com/activations-engagement). Proveriti uslove za nagrade pre uključivanja naplate.
+
+8. [ ] Mapa po uzoru na Veolia. Klijent bira sliku mape i postavlja tačke na dodir. Tačka otvara proizvod ili opis grada sa medijima. Kolekcija može biti dostupna samo preko mape, bez prikaza u opštim filterima. Sačuvati rad bez mreže i položaj tačaka u portretu i pejzažu.
+9. [ ] Pregledati ranije Blue Pony instalacije i izdvojiti dodatne igre i funkcije koje možemo ponovo koristiti.
+
+### Kasnije · Create show with AI
+
+Klijent odabere folder, doda kratak opis željenog sajma i dobije nacrt sa kolekcijama, proizvodima, dokumentima, mapom i izgledom. Pre obrade prikazati koji materijali se koriste i tražiti odobrenje za eksterni servis. Izostaviti privatne podatke, skenove, kontakte i ključeve. Označiti nepoznate podatke i povezati sadržaj sa izvornim fajlovima. Posle provere u Preview klijent odobrava objavu.
 
 ### Prodaja preko partnera u SAD
 

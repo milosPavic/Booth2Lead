@@ -262,3 +262,7 @@ Za probni hosting koristi zaseban HTTPS domen. Kao koren sajta postavi samo `cod
 Za namenski Windows računar sa ekranom na dodir pročitaj [Podešavanje Chrome kioska](windows/README.md). Ograničenja u JavaScript-u ne garantuju zaključavanje operativnog sistema.
 
 Fotografije za primer su sa Unsplash-a. Izvori su u `code/assets/credits.txt`. Uključene su licence za Inter, Lucide i PDF.js 6.5.438 sa pratećim komponentama. Pretraživa biblioteka koristi lokalno pripremljene SVG ikone iz Lucide, Font Awesome Free i Google Material Icons. Licence su u `code/assets/lucide-license.txt`, `code/fontawesome-license.txt` i `code/material-license.txt`.
+
+### Rezervne kopije skenova
+
+Posle odobrenja posetioca kiosk trajno stavlja sken u lokalni red pre ulaza. Server čuva zaštićenu kopiju u `live/scans/<uuid-posete>.json` pre poziva dobavljaču. Ista poseta ne može zameniti original drugim skenom. Tek po potvrdi istog UUID-a kiosk u jednoj IndexedDB transakciji čuva šifrovanu kopiju i uklanja poruku iz reda. Osoblje može izvesti kopije preko statusa sinhronizacije uz kod sajma, a vlasnik preko Leads. Izvoz sadrži privatne podatke. Brisanje sajma na uređaju briše i njegov lokalni arhiv. Čuvati `B2L_BADGE_KEY` odvojeno od podataka i uključiti ga u postupak oporavka. Pre produkcije dogovoriti rok čuvanja i brisanja. Bez ključa server ne potvrđuje sken.
