@@ -62,6 +62,13 @@ function validateContactForm(array $show, array &$visit): void
     if (!$visit['consent'] || !in_array($visit['consentSource'] ?? '', ['checkin','basket','card'], true)) {
         unset($visit['consentSource']);
     }
+    if (empty($visit['consentSource'])) unset($visit['agreement']);
+    if (isset($visit['agreement'])) {
+        $a = $visit['agreement'];
+        if (!is_string($a['text'] ?? null) || strlen($a['text'])>2048 ||
+            !is_int($a['at'] ?? null) || $a['at']<1 || $a['at']>253402300799999) fail('Invalid agreement.');
+        $visit['agreement'] = ['text'=>$a['text'],'at'=>$a['at']];
+    }
     if (!$visit['consent'] && (
         !$rules[$stage]['allowSubmit'] || ($visit['formStage'] ?? '') !== $stage ||
         !isset($visit['formVersion']) || empty($visit['email']) ||
@@ -80,4 +87,36 @@ function validateContactForm(array $show, array &$visit): void
         }
         unset($item);
     }
+}
+
+function leadProfileFields(): array
+{
+    static $fields;
+    return $fields ??= json_decode(file_get_contents(__DIR__.'/schema.json'),true,512,JSON_THROW_ON_ERROR)['leadFields'];
+}
+
+// The same fixed mmUser record is built for kiosk, phone and old leads.
+// Badge values fill blanks only. A name is never guessed from the email address.
+function completeLeadProfile(array &$v, bool $submitted = false): void
+{
+    $input = $submitted ? ($v['profile'] ?? []) : ($v['mmUser'] ?? []);
+    unset($v['profile']);
+    if (!is_array($input)) fail('Invalid contact profile.');
+    $aliases = ['title'=>'job_title','address'=>'address_1','address2'=>'address_2','postal'=>'zipcode'];
+    $registration = $submitted ? [] : ($v['badgeInfo']['fields'] ?? []);
+    $user = ['email'=>$v['email'] ?? '', 'name'=>$v['name'] ?? ''];
+    foreach (leadProfileFields() as $key => $_) {
+        $column = $aliases[$key] ?? $key;
+        $value = $input[$submitted ? $key : $column] ?? '';
+        if (!is_string($value) || ($submitted && (strlen($value)>480 || preg_match('/[\x00-\x1f\x7f]/',$value)))) fail('Check the contact fields.');
+        $user[$column] = trim($value) !== '' ? trim($value) : ($registration[$key] ?? '');
+    }
+    $seconds = intdiv((int)($v['start'] ?? $v['ts'] ?? 0),1000);
+    $v['mmUser'] = $user + [
+        'i_agree'=>!empty($v['consent']) && !empty($v['consentSource']),
+        'badge_id'=>$v['badge'] ?? '', 'is_user'=>true, 'is_redeem'=>'', 'gift'=>'',
+        'date'=>gmdate('Y-m-d',$seconds), 'time'=>gmdate('H:i:s',$seconds), 'zone'=>'UTC', 'unix'=>$seconds,
+    ];
+    $v['contactSource'] = !empty($v['phoneRef']) ? 'Phone' : (!empty($v['badge']) ? 'Badge' :
+        (!empty($v['cardSignup']) ? 'Business card' : (($v['formStage'] ?? '')==='basket' ? 'Basket' : 'Check-in')));
 }

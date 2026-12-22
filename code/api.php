@@ -386,7 +386,8 @@ if ($action === 'save') {
         if (!is_array($entry) || !is_string($entry['heading'] ?? null) || strlen($entry['heading']) > 380 || !is_bool($entry['askName'] ?? null)) {
             fail('Check the visitor check-in settings.');
         }
-        $data['checkin'] = ['heading' => trim($entry['heading']),'askName' => $entry['askName']];
+        $data['checkin'] = ['heading' => trim($entry['heading']),'askName' => $entry['askName'],
+            'askProfile' => ($entry['askProfile'] ?? false) === true];
     }
     prepareVisitorModules($data);
     checkBusinessCard($data);

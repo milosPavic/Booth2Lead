@@ -23,8 +23,9 @@ dialog[data-look]:has(.typing) > .dialogtitle {
   border-radius: 18px 18px 0 0;
 }
 /* Keep the current input and its keys together, even above a long basket. */
-dialog[data-look] :is(#check, #request, #cardSignup).typing > :not(.field),
-dialog[data-look] :is(#check, #request, #cardSignup).typing > .field:not(:focus-within) {
+dialog[data-look] :is(#check, #request, #cardSignup).typing > :not(:focus-within),
+dialog[data-look] #check.typing .leadMore > summary,
+dialog[data-look] #check.typing .leadFields > .field:not(:focus-within) {
   display: none;
 }
 dialog[data-look] > .touchKeys {
@@ -279,3 +280,4 @@ dialog[data-look] .typing {
   }
   dialog[data-look] > .touchKeys { margin-top: 4px; --gap: 3px; }
 }
+dialog[data-look] #check.typing .leadFields { display:block; }

@@ -1,5 +1,11 @@
 {
   "product": "Booth2Lead",
+  "leadFields": {
+    "first": "First name", "last": "Last name", "company": "Company",
+    "title": "Job title", "phone": "Phone", "address": "Address",
+    "address2": "Address line 2", "city": "City", "state": "State / Province",
+    "postal": "ZIP / Postal code", "country": "Country"
+  },
   "show": [
     {
       "name": "title",

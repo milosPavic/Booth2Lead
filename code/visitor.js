@@ -287,6 +287,13 @@ function finish(thanks, exit = false) {
   }
   if (thanks) notify('Thank you for visiting!');
 }
+function extraLeadFields(name) {
+  const fields = show.checkin.fields || (typeof schema !== 'undefined' && schema?.leadFields) || {};
+  const field = key => `<label class="field">${esc(fields[key])}<input name="lead_${key}" data-touch-keys inputmode="none" autocomplete="off" maxlength="${['first','last'].includes(key) ? 44 : 120}"></label>`;
+  return `${name ? `<div class="leadFields">${field('first')}${field('last')}</div>` : ''}
+    <details class="leadMore"><summary>Business details (optional)</summary>
+    <div class="leadFields">${Object.keys(fields).filter(key => key !== 'first' && key !== 'last').map(field).join('')}</div></details>`;
+}
 function contactFields(request) {
   const useSaved = request && (session?.email || session?.phoneRef);
   const email = request || show.modules.checkin;
@@ -306,7 +313,7 @@ function contactFields(request) {
   else if (email)
     recipient = `<label class="field">Email address<input type="email" data-touch-keys inputmode="none" maxlength="180" name="email" autocomplete="off" placeholder="you@company.com" ${request || !show.modules.badge ? 'required' : ''}></label>`;
   return `${recipient}
- ${name && !session?.phoneRef && !session?.name ? '<label class="field">Name (optional)<input name="name" data-touch-keys inputmode="none" autocomplete="off" maxlength="90"></label>' : ''}
+ ${!request && show.modules.checkin && show.checkin?.askProfile ? extraLeadFields(name) : name && !session?.phoneRef && !session?.name ? '<label class="field">Name (optional)<input name="name" data-touch-keys inputmode="none" autocomplete="off" maxlength="90"></label>' : ''}
  ${askConsent ? `<label class="tick"><input name="consent" type="checkbox" required>${agreement}</label>`
     : request ? '' : `<p class="contactNotice">By checking in, you share your details with ${company} for follow-up about this visit.</p>`}
  ${askTracking ? '<label class="tick"><input name="tracking" type="checkbox">Link the items I view during this visit to my contact details.</label>' : ''}`;
@@ -341,14 +348,21 @@ function readContact(f, stage = 'checkin') {
     a.badge?.select();
     throw new Error('This code does not match the badge format. Please scan again.');
   }
+  const profile = Object.fromEntries(Array.from(a)
+    .filter(input => input.name?.startsWith('lead_') && input.value.trim())
+    .map(input => [input.name.slice(5), input.value.trim()]));
   return {
-    name: a.name?.value.trim() ?? session?.name ?? '',
+    ...(Object.keys(profile).length ? { profile } : {}),
+    name: a.name?.value.trim() ?? session?.name ?? [profile.first,profile.last].filter(Boolean).join(' '),
     email,
     badge,
     formStage: stage,
     formVersion: show.version,
     consent: a.consent?.checked ?? !!session?.consent,
     consentSource: a.consent?.checked ? stage : session?.consentSource,
+    agreement: a.consent?.checked
+      ? { text:a.consent.closest('label').textContent.trim(), at:Date.now() }
+      : session?.agreement,
     tracking: !!(a.tracking?.checked || session?.tracking),
     trackingSource: a.tracking?.checked ? stage : session?.trackingSource,
   };

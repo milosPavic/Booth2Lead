@@ -5781,3 +5781,7 @@ body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
   .boardList { gap: .5dvh; }
   .boardList li { height: 8dvh; font-size: 3.8dvh; }
 }
+.leadMore summary { cursor:pointer; padding:12px 0; font-weight:600; }
+.leadFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 14px; }
+.leadFields .field, .leadFields input { min-width:0; width:100%; }
+@media(max-width:520px) { .leadFields { grid-template-columns:1fr; } }

@@ -195,31 +195,26 @@ const badgeStates = {
   pending: 'Pending',
   held: 'On hold',
 };
+function leadProfile(v) {
+  const u = v.mmUser || {};
+  return { ...v.badgeInfo?.fields, ...u, address:u.address_1, address2:u.address_2,
+    postal:u.zipcode, title:u.job_title, email:v.badgeInfo?.fields?.email };
+}
 function badgeLabel(v) {
   const b = v.badgeInfo;
-  if (!b) return '';
-  return `<small class="badgeOutcome ${b.state === 'matched' ? 'good' : ''}">${esc(b.fields?.company ? b.fields.company + ' · ' : '')}${esc(badgeStates[b.state])}</small>`;
+  const caption = [leadProfile(v).company, b && badgeStates[b.state]].filter(Boolean).join(' · ');
+  return caption ? `<small class="badgeOutcome ${b?.state === 'matched' ? 'good' : ''}">${esc(caption)}</small>` : '';
 }
 function badgePanel(v) {
-  const b = v.badgeInfo;
-  if (!b) return '';
-  const items = {
-    first: 'First name',
-    last: 'Last name',
-    email: 'Registration email',
-    company: 'Company',
-    title: 'Job title',
-    phone: 'Phone',
-    address: 'Address',
-    city: 'City',
-    state: 'State',
-    postal: 'Postal code',
-    country: 'Country',
-  };
-  return `<section class="badgePanel"><h4>${esc(providerTitle(b.provider) || 'Badge lookup')} · ${esc(badgeStates[b.state])}</h4>
+  const b = v.badgeInfo || {};
+  const fields = leadProfile(v);
+  const items = { ...schema.leadFields, email:'Registration email' };
+  const heading = v.badgeInfo ? (providerTitle(b.provider) || 'Badge lookup') + ' · ' + badgeStates[b.state] : v.contactSource;
+  if (!v.badgeInfo && !Object.keys(items).some(k => fields[k])) return '';
+  return `<section class="badgePanel"><h4>${esc(heading)}</h4>
   ${Object.entries(items)
-    .filter(([key]) => b.fields?.[key])
-    .map(([key, label]) => `<p><strong>${label}</strong> ${esc(b.fields[key])}</p>`)
+    .filter(([key]) => fields[key])
+    .map(([key, label]) => `<p><strong>${esc(label)}</strong> ${esc(fields[key])}</p>`)
     .join('')}
   ${b.error ? `<p>${esc(b.error)}</p>` : ''}${b.state === 'failed' ? btn('retryBadge', 'Retry lookup', 'refresh-cw', 'outline') : ''}<small role="status"></small></section>`;
 }

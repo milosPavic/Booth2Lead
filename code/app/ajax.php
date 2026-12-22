@@ -126,6 +126,7 @@ if ($action === 'visit') {
     if (!empty($data['email']) && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
         fail('Check the email address.');
     }
+    unset($data['mmUser'],$data['contactSource']);
     normalizeModuleOpens($data);
     $ts = (int)$data['ts'];
     $db->beginTransaction();
@@ -143,6 +144,7 @@ if ($action === 'visit') {
             !hash_equals($old['phoneRef'], $data['phoneRef'])) {
             fail('Invalid phone receipt.', 403);
         }
+        if (isset($old['agreement'])) $data['agreement'] = $old['agreement'];
         $data['name'] = $old['name'];
         $data['email'] = $old['email'];
         $data['badge'] = '';
@@ -163,6 +165,8 @@ if ($action === 'visit') {
     $scanReceipt = archiveBadgeScan($slug,$uuid,$data);
     if (!$prior || $ts > (int)$prior['ts']) {
         prepareBadgeVisit($s, $data);
+        if (!empty($data['phoneRef'])) unset($data['profile']);
+        completeLeadProfile($data, true);
         if ($prior) {
             run('UPDATE visits SET body=?,ts=? WHERE id=? AND slug=?', [json_encode($data),$ts,$data['id'],$slug]);
         } else {

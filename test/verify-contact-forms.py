@@ -149,6 +149,11 @@ with sync_playwright() as engine:
     with open(downloaded.value.path(),encoding='utf-8-sig') as output:
         row=next(csv.DictReader(output))
         assert row['Contact consent']=='false' and row['Linked analytics']=='false' and row['Contact form']=='basket'
+    assert row['I agree']=='No' and not row['I agree text'] and not row['I agree at (UTC)']
+    columns=list(row)
+    expected_keys=set('email name first last company job_title address_1 address_2 city state zipcode country phone badge_id is_user is_redeem gift date time zone unix i_agree'.split())
+    assert set(contact['mmUser'])==expected_keys and contact['mmUser']['email']==email
+    assert contact['mmUser']['first']==row['First name']==row['Company']==''
     print('PASS Send only, preview, offline change of rules, delivery, CSV and unlinked analytics')
     refresh(page,v)
     act(page,'begin:gallery')
@@ -167,6 +172,7 @@ with sync_playwright() as engine:
     contact=uploaded(page,visit)
     assert contact['consent'] and contact['tracking'] and contact['trackingSource']=='checkin' and contact['views']
     assert contact['consentSource']=='checkin'
+    assert contact['mmUser']['i_agree'] is True and 'follow-up' in contact['agreement']['text'] and contact['agreement']['at']
     print('PASS explicit consent, optional view linking, no repeated fields for the same visitor')
     v=configure(checkin=True,checkinConsent=False,checkinTracking=False,basketName=True,basketConsent=True,basketTracking=True)
     refresh(page,v)
@@ -202,6 +208,34 @@ with sync_playwright() as engine:
     contact=uploaded(page,visit)
     assert contact['formStage']=='checkin' and not contact['consent'] and not contact['tracking']
     print('PASS entry only with a notice')
+    v=configure(checkinName=True,checkinProfile=True)
+    refresh(page,v)
+    act(page,'begin:gallery')
+    fill(entry)
+    entry.locator('summary').tap()
+    for key,value in {'first':'Kai','last':'Test','company':'Sample','title':'Rep','phone':'123','postal':'02101','address2':'Unit 2'}.items():
+        item=field(entry,'lead_'+key)
+        item.focus()
+        item.press_sequentially(value)
+        expect(item).to_have_value(value)
+        item.blur()
+    entry.locator('button.primary').tap()
+    visit=page.evaluate('session.id')
+    act(page,'finish')
+    contact=uploaded(page,visit)
+    u=contact['mmUser']
+    assert set(u)==expected_keys and u['name']=='Kai Test' and u['address_2']=='Unit 2' and u['zipcode']=='02101' and u['job_title']=='Rep',u
+    editor.goto(URL+'studio.php?show='+slug+'&page=leads')
+    with editor.expect_download() as downloaded:
+        editor.locator('[data-act=export]').click()
+    with open(downloaded.value.path(),encoding='utf-8-sig') as output:
+        rows=list(csv.DictReader(output))
+        row=next(r for r in rows if r['Visit ID']==visit)
+        agreed=next(r for r in rows if r['I agree']=='Yes' and 'follow-up' in r['I agree text'])
+        assert agreed['I agree at (UTC)'].endswith('Z') and row['I agree']=='No'
+        assert list(row)==columns and row['First name']=='Kai' and row['Company']=='Sample' and row['Phone']=='123'
+    print('PASS identical mmUser schema and CSV columns with email only or full profile')
+    configure(checkinProfile=False,checkinName=False)
     v=configure(checkin=False,basket=False)
     refresh(page,v)
     act(page,'begin:gallery')

@@ -378,3 +378,11 @@ test/verify-offline-restart.py Red čekanja i ponovno pokretanje bez mreže.
 Rezervne kopije skenova
 
 Posle odobrenja posetioca kiosk trajno stavlja sken u lokalni red pre ulaza. Server čuva zaštićenu kopiju u `live/scans/<uuid-posete>.json` pre poziva dobavljaču. Ista poseta ne može zameniti original drugim skenom. Tek po potvrdi istog UUID-a kiosk u jednoj IndexedDB transakciji čuva šifrovanu kopiju i uklanja poruku iz reda. Osoblje može izvesti kopije preko statusa sinhronizacije uz kod sajma, a vlasnik preko Leads. Izvoz sadrži privatne podatke. Brisanje sajma na uređaju briše i njegov lokalni arhiv. Čuvati `B2L_BADGE_KEY` odvojeno od podataka i uključiti ga u postupak oporavka. Pre produkcije dogovoriti rok čuvanja i brisanja. Bez ključa server ne potvrđuje sken.
+
+Kontakt uvek ima isti mmUser zapis i redosled kolona u Leads CSV. Polja
+koja posetilac ili registracija ne popune ostaju prazna. Pri čitanju starijih
+kontakata i odgovora dobavljača dopuni samo prazna polja. Ručno unet email
+ima prednost. I agree ima svoju kolonu. Yes zahteva potvrdu i poznat izvor,
+No znači da nije potvrđeno, Unknown je stari zapis bez izvora. Tekst i vreme
+potvrde iz obrasca čuvaju se odvojeno od dozvole za povezivanje pregleda.
+Vreme na kiosku potiče sa uređaja. Nemoj ga koristiti kao serverski dokaz.

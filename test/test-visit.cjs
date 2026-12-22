@@ -48,7 +48,7 @@ run(`
   basket.push('m1');basketForm();$('#basketSend').onclick();
 `);
 async function suite(){
-  await run(`$('#request').onsubmit({preventDefault(){},target:{querySelector(){return null},elements:{consent:{checked:true},tracking:{checked:false}}}})`);
+  await run(`$('#request').onsubmit({preventDefault(){},target:{querySelector(){return null},elements:{consent:{checked:true,closest:()=>({textContent:'I agree'})},tracking:{checked:false}}}})`);
   run(`
     verifyEmpty();assert.equal(visitorNav.current.name,'survey');assert(surveyRun.active);
     assert.equal(records.size,4);assert.equal(records.get(id2).email,email);assert.equal(records.get(id2).name,person.name);

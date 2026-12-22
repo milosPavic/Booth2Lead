@@ -100,6 +100,7 @@ function contactOptions(stage) {
   const scanner = !basket && show.modules.badge;
   return `<div class="contactOptions">
     ${field('Name', 'Show optional name field', (basket ? config : show.checkin)?.askName !== false)}
+    ${basket ? '' : field('Profile', 'Offer optional company, phone and address fields on the kiosk', !!show.checkin?.askProfile)}
     ${field('Consent', 'Require an “I agree” checkbox', scanner || config?.requireConsent !== false, scanner)}
     ${field('Tracking', 'Offer to link views to contact details', config?.offerTracking !== false, !show.modules.analytics)}
     ${scanner ? '<p class="hint">Badge scans require explicit consent.</p>' : ''}
@@ -199,7 +200,7 @@ function moduleSettings(id) {
       next.modules.basket = fields.basket.checked;
       next.contactForms.checkin = readContactOptions(fields, 'checkin');
       next.phoneEntry = fields.phoneEntry.checked;
-      next.checkin = { heading: fields.heading.value.trim(), askName: fields.checkinName.checked };
+      next.checkin = { heading: fields.heading.value.trim(), askName: fields.checkinName.checked, askProfile: fields.checkinProfile.checked };
     }
     if (id === 'basket' && enabled)
       next.delivery = {

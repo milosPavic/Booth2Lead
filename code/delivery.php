@@ -205,6 +205,7 @@ function editorVisits(string $slug): array
         if (!empty($v['badgeRef']) && isset($badges[$v['badgeRef']])) {
             badgeEnrich($v, $badges[$v['badgeRef']]);
         }
+        completeLeadProfile($v);
         unset($v['badgeRef'],$v['phoneRef']);
         $v['delivery'] = $links[$v['id']] ?? null;
         $visits[] = $v;

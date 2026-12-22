@@ -134,17 +134,18 @@ final class BadgeAdapter
             }
         }
         $mapping = [
-            'leadId' => ['LeadID','lead_id','Badge ID','Badge Number'],
-            'first' => ['FirstName','first_name','First Name'],
-            'last' => ['LastName','last_name','Last Name'],
+            'leadId' => ['LeadID','lead_id','Badge ID','Badge Number','badge_id'],
+            'first' => ['FirstName','first_name','First Name','first'],
+            'last' => ['LastName','last_name','Last Name','last'],
             'email' => ['Email','email','Email Address','EmailAddress'],
             'company' => ['Company','company','Company Name'],
-            'title' => ['Title','title','Job Title','Job Function: (Choose One Only)'],
+            'title' => ['Title','title','Job Title','job_title','Job Function: (Choose One Only)'],
             'phone' => ['Phone','phone','Phone Number'],
-            'address' => ['Address','address1','Address 1'],
+            'address' => ['Address','address1','Address 1','address_1'],
+            'address2' => ['Address2','Address 2','address2','address_2'],
             'city' => ['City','city'],
             'state' => ['StateCode','state','State/Province','State'],
-            'postal' => ['ZipCode','postal','Zip/Postal Code','Zip','Mail Code'],
+            'postal' => ['ZipCode','postal','Zip/Postal Code','Zip','Mail Code','zipcode'],
             'country' => ['CountryCode','country','Country','Country Code'],
         ];
         $out = [];

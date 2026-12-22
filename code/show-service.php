@@ -137,6 +137,8 @@ function publicCatalog(array $s, bool $forDisplay = true): array
     }
     if (empty($s['modules']['checkin'])) {
         unset($s['checkin']);
+    } elseif (!empty($s['checkin']['askProfile'])) {
+        $s['checkin']['fields'] = leadProfileFields();
     }
     if (empty($s['modules']['badge'])) {
         unset($s['prefix']);

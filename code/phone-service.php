@@ -176,9 +176,14 @@ function phoneClient(array $d): never
         'email' => $email,'name' => $name,'badge' => '','consent' => $consent,'tracking' => $tracking,
         'formStage' => $stage,'formVersion' => $s['version'],'views' => [],'productViews' => [],
         'requested' => $details['requested'],'phoneRef' => $ref,'mailMode' => ($s['delivery']['mode'] ?? 'staff') === 'auto' && mailEnabled() ? 'auto' : 'staff'];
-    if ($consent) $v['consentSource'] = $stage;
+    if ($consent) {
+        $v['consentSource'] = $stage;
+        $v['agreement'] = ['at'=>$now*1000,'text'=>'I agree to share my details with '.$s['company'].
+            ($basket ? ' to receive my selection.' : ' for follow-up about this visit.')];
+    }
     if ($tracking) $v['trackingSource'] = $stage;
     validateContactForm($s, $v);
+    completeLeadProfile($v, true);
     // The first device snapshot must merge even if the display clock is behind the server.
     if (!run('INSERT IGNORE INTO visits(id,slug,body,ts) VALUES(?,?,?,0)', [$v['id'],$slug,json_encode($v)])->rowCount()) {
         expiredPhone();
