@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-72';
+const shellRevision = 'display-73';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
