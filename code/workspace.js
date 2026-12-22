@@ -75,7 +75,7 @@ function showCard(s, stats) {
       <div class="tileSync">${icon('monitor',16)}${content}${connected ? ' · ' + pending : ''}</div>
       <div class="tileActions">${btn('show:' + s.slug, 'Edit show', 'pencil', 'primary')}
         ${btn('showPreview:' + s.slug, 'Preview', 'eye', 'outline')}
-        ${ib('duplicate:' + s.slug, 'copy', 'Duplicate show')}</div>
+        ${btn('duplicate:' + s.slug, 'Clone show', 'copy', 'outline')}</div>
     </div></article>`;
 }
 async function workspaceHome() {

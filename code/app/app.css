@@ -388,6 +388,11 @@
   #staffGate .gateActions { grid-column: 1; align-self: start }
 }
 
+#pair .scoresOnly { display: none }
+#pair .displayModes:has(input[value=board]:checked) + .scoresOnly {
+  display: flex; gap: 9px; align-items: center; justify-content: center; min-height: 42px; cursor: pointer; font-size: 14px;
+}
+#pair .scoresOnly input { width: 19px; height: 19px; margin: 0; accent-color: #ef5527 }
 #pair .displayModes {
   display: grid;
   grid-template-columns: 1fr 1fr;

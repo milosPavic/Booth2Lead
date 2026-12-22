@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-73';
+const shellRevision = 'display-74';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -435,7 +435,7 @@ function applyStaged(inPlace = false) {
   content = 'ready';
   if (connected) {
     document.title = show.company + ' · Booth2Lead';
-    if (!live && device.boardMode && hasLeaderboard(show)) visitorNav.navigate('leaderboard');
+    if (!live && device.boardMode && device.scoresOnly && hasLeaderboard(show)) visitorNav.navigate('leaderboard');
     else if (live || (inPlace && visitorNav.current?.name === 'welcome')) visitorNav.refresh();
     else returnToIdle();
   }
@@ -582,7 +582,7 @@ function display(page) {
   connected = true;
   visitorNav.trackUrl = localRefreshKeys;
   document.title = show.company + ' · Booth2Lead';
-  if (device.boardMode && hasLeaderboard(show)) visitorNav.navigate('leaderboard');
+  if (device.boardMode && device.scoresOnly && hasLeaderboard(show)) visitorNav.navigate('leaderboard');
   else if (!restorePage(page)) returnToIdle();
   scheduleReport();
 }
@@ -753,12 +753,13 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
     const active = () => saved[Number(menu.querySelector('input[name=saved]:checked').value)];
     const paintModes = () => {
       modes.hidden = !active().leaderboard;
-      modes.innerHTML = modes.hidden ? '' : displayModes(active().boardMode);
+      modes.innerHTML = modes.hidden ? '' : displayModes(active().boardMode, active().scoresOnly);
     };
     $('.savedShows').addEventListener('change', paintModes);
     modes.addEventListener('change', () => {
       cancel();
-      active().boardMode = modes.querySelector('input:checked').value === 'board';
+      active().boardMode = modes.querySelector('[name=displayMode]:checked').value === 'board';
+      active().scoresOnly = modes.querySelector('[name=scoresOnly]').checked;
     });
     paintModes();
   }
@@ -811,7 +812,7 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
     cancel();
     const choice = saved[Number(menu.querySelector('input[name=saved]:checked').value)];
     root.innerHTML = '<div class="loading" role="status">Starting…</div>';
-    startSaved(choice.slug, null, choice.leaderboard && choice.boardMode).catch(startupError);
+    startSaved(choice.slug, null, choice.leaderboard && choice.boardMode, choice.scoresOnly).catch(startupError);
   };
   $('#enterCode').onclick = () => { cancel(); pairScreen(true); };
   if (!manual && auto && selected !== -1 && saved[selected].slug === last) {
@@ -869,9 +870,10 @@ function desktopSetup(pad) {
       start.onclick = () => display();
       if (hasLeaderboard(show)) {
         card.querySelector('.setupHint').textContent = 'Live scores need an internet connection.';
-        card.insertAdjacentHTML('beforeend', displayModes(device.boardMode));
+        card.insertAdjacentHTML('beforeend', displayModes(device.boardMode, device.scoresOnly));
         start.textContent = 'Next';
         start.onclick = async () => {
+          device.scoresOnly = card.querySelector('[name=scoresOnly]').checked;
           device.boardMode = card.querySelector('input[name=displayMode]:checked').value === 'board';
           await BoothSync.mark(key, device);
           display();
@@ -1085,12 +1087,13 @@ function scheduleReconnect() {
   }, 18000 + Math.random() * 4000);
 }
 scheduleReconnect();
-async function startSaved(slug, refreshed, boardMode) {
+async function startSaved(slug, refreshed, boardMode, scoresOnly) {
   const catalog = await BoothSync.catalog(slug);
   const owner = await BoothSync.device(slug);
   if (catalog?.slug !== slug || !owner.approved || owner.blocked || !owner.secret)
     return chooseShow(true);
-  if (boardMode !== undefined && !!owner.boardMode !== !!boardMode) {
+  if (boardMode !== undefined && (!!owner.boardMode !== !!boardMode || !!owner.scoresOnly !== !!scoresOnly)) {
+    owner.scoresOnly = !!scoresOnly;
     owner.boardMode = !!boardMode;
     await BoothSync.mark(slug, owner);
   }

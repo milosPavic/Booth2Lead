@@ -44,10 +44,11 @@
 .tileMetrics strong { font-size: 19px; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
 .tileMetrics small { margin-top: 4px }
 .tileSync { margin: 15px 0 20px; color: #525864; font-size: 13px; gap: 7px }
-.tileActions { gap: 8px }
-.tileActions .btn:not(.ib) { flex: 1; padding-inline: 8px }
-.tileActions .btn { min-height: 41px }
-.tileActions .btn.ib { border: 1px solid; min-width: 41px }
+.tileActions { gap: 8px; flex-wrap: wrap; container-type: inline-size }
+.tileActions .btn { flex: 1 0 auto; min-height: 42px; padding-inline: 8px; font-size: 14px }
+@container (max-width: 355px) {
+  .tileActions .btn:first-child { flex-basis: 100% }
+}
 .workspace .btn:is(.outline,.ib) { color: #b63706; border-color: #f58b57; background: #fff }
 .workspace .btn:is(.outline,.ib):hover { background: #fff3eb }
 .firstShow { grid-column: 1/-1; border: 1px solid var(--border); border-radius: 20px; background: #fff; padding: 28px 22px 48px; text-align: center }

@@ -170,6 +170,27 @@ assert link.startswith('./share/?id=')
 assert request(guest,prefix=link[2:],data=b'item=0',headers={'Content-Type':'application/x-www-form-urlencoded'})==f
 request(guest,prefix='shows/'+s['showId']+'/media/'+filename,code=404)
 request(guest,prefix='shows/'+s['showId']+'/content/app.json',code=404)
+# Create a new event from an active show. Only the four event fields can be overridden.
+event=dict(slug=slug,version=s['version'],title='Next event',company=s['company'],booth='B1',headline='Explore',
+           showCode=s['showCode'],showId=s['showId'],modules={},delivery={'staffEmail':first['email']},media=[])
+request(b,'clone',event,404)
+request(a,'clone',dict(event,version=0),409)
+clone=request(a,'clone',event)
+new=clone['slug']
+assert new!=slug and clone['version']==1 and clone['title']==event['title']
+assert clone['showId']!=s['showId'] and clone['showCode']!=s['showCode']
+assert clone['media']==s['media'] and clone['modules']['badge'] is False and not clone['savedBadges']
+assert clone['delivery']['mode']=='staff' and not clone['delivery']['staffEmail']
+assert not request(a,'visits&show='+new) and not request(a,'devices&show='+new)
+assert request(a,'dashboard')[new]['leads']==0
+newdir=storage/'shows'/clone['showId']
+assert not (newdir/'live/analytics.log').exists()
+assert not (newdir/'live/leaderboard.json').exists()
+assert (newdir/'media'/filename).read_bytes()==f and not (newdir/'media'/filename).samefile(media/filename)
+assert not (newdir/'media'/direct['src'].split('=')[1]).exists()
+request(a,'save',dict(clone,title='Renamed copy'))
+assert request(a,'visits&show='+slug)==saved and snapshot(directory/'content')==published
+print('PASS fresh event, independent files, isolated visits, devices, codes and analytics')
 print('PASS private show storage and token-authorized download of an uploaded image')
 request(a,'logout',{})
 request(a,code=401)
@@ -179,7 +200,7 @@ for attempt in range(3):
 request(a,'login',first,422)
 request(a,'login',dict(first,**fixture_code('register-account')),422)
 request(a,'login',dict(first,**fixture_code('login')))
-assert {row['slug'] for row in request(a)}=={slug,copy['slug']}
+assert {row['slug'] for row in request(a)}=={slug,copy['slug'],new}
 request(a,'logout',{})
 request(a,'login',first)
 request(a,'logout',{})

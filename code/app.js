@@ -165,17 +165,23 @@ function showForm(create, copy = null) {
         collections: [],
         home: 'media',
         products: [],
-        ...(copy && { ...copy, title: copy.title + ' copy', version: 0, booth: '',
-          modules: { ...copy.modules, badge: false }, contactForms: copy.contactForms, prefix: '', importQueue: [],
-          delivery: { mode: 'staff', days: 7, limit: 10, staffEmail: '' } }),
+        ...(copy && {title: copy.title.slice(0, 88) + ' copy', company: copy.company, headline: copy.headline, booth: ''}),
       }
     : show;
   dialog(
-    copy ? 'Duplicate show' : create ? 'New trade show' : 'Show settings',
-    `<form class="pad" id="showForm">${copy ? '<p class="copyInfo">Copy the catalog and branding with a new show code. Contacts, analytics, devices, badge connections and email settings stay with the original show.</p>' : ''}${fields('show', s)}${footer(copy ? 'Duplicate show' : create ? 'Create show' : 'Save changes')}</form>`,
+    copy ? 'Clone show' : create ? 'New trade show' : 'Show settings',
+    `<form class="pad" id="showForm">${copy ? '<p class="copyInfo">Clone <strong>${esc(copy.title)}</strong> with its saved content, branding and modules. Get a new show code and start with no visitors, analytics, survey responses, scores or devices. Set up badge scanning, phone entry and email delivery separately.</p>' : ''}${fields('show', s)}${footer(copy ? 'Clone show' : create ? 'Create show' : 'Save changes')}</form>`,
   );
   $('#showForm').onsubmit = submit(async (f) => {
-    let next = { ...s, ...readFields('show', f) };
+    const details = readFields('show', f);
+    if (copy) {
+      const created = await post('clone', {slug: copy.slug, version: copy.version, ...details});
+      page = 'settings';
+      selectShow(created);
+      applySavedShow(created, 'Show cloned');
+      return;
+    }
+    const next = { ...s, ...details };
     if (create) {
       next.slug =
         (next.title
@@ -188,7 +194,7 @@ function showForm(create, copy = null) {
       const created = await post('save', next);
       page = 'library';
       selectShow(created);
-      applySavedShow(created, copy ? 'Show duplicated' : 'Show created');
+      applySavedShow(created, 'Show created');
       return;
     }
     await save(next, 'Show updated');
@@ -403,7 +409,7 @@ function mediaForm(m) {
 }
 function settings() {
   $('#panel').innerHTML =
-    `<form class="panel" id="settings">${fields('show', show)}<div class="deviceCode"><div><strong>Show code</strong><small>Use this code to connect a display and open staff controls. Keep it with your team.</small></div><b data-show-code>${esc(show.showCode)}</b>${btn('newCode', 'New code', 'refresh-cw', 'outline')}</div><div class="foot"><button class="btn primary">Save changes</button></div></form>`;
+    `<form class="panel" id="settings">${fields('show', show)}<div class="deviceCode"><div><strong>Show code</strong><small>Use this code to connect a display and open staff controls. Keep it with your team.</small></div><b data-show-code>${esc(show.showCode)}</b>${btn('newCode', 'New code', 'refresh-cw', 'outline')}</div><div class="foot">${btn('duplicate:' + show.slug, 'Clone show', 'copy', 'outline')}<button class="btn primary">Save changes</button></div></form>`;
   $('#settings').onsubmit = submit((f) => save({ ...show, ...readFields('show', f) }));
 }
 

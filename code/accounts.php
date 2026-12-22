@@ -9,6 +9,31 @@ function requireOwnedShow(mixed $slug, int $companyId): void
         fail('Show unavailable.', 404);
     }
 }
+// The editor sends event details only. Never copy a show folder, live data,
+// access credentials, delivery recipients, import jobs or historical revisions.
+function newEventDraft(array $source, array $input): array
+{
+    if (($input['version'] ?? null) !== $source['version']) {
+        fail('The source show changed. Reload it before cloning.',409);
+    }
+    $draft = array_intersect_key($source,array_flip([
+        'accent','branding','headline','home','firstTab','attract','collections','media','products',
+        'modules','moduleContent','checkin','contactForms','businessCard','games','survey',
+    ]));
+    foreach (['title','company','booth','headline'] as $key) {
+        $value = $input[$key] ?? '';
+        if (!is_string($value) || strlen($value)>380) fail('Check the new event details.');
+        $draft[$key] = trim($value);
+    }
+    $draft['slug'] = 'event-'.bin2hex(random_bytes(12));
+    $draft['version'] = 0;
+    $draft['modules']['badge'] = false;
+    $draft['prefix'] = '';
+    $draft['phoneEntry'] = false;
+    $draft['delivery'] = ['mode'=>'staff','days'=>7,'limit'=>10,'staffEmail'=>''];
+    return $draft;
+}
+
 function editorUploadFolder(mixed $slug, int $companyId): string
 {
     requirePublisher();

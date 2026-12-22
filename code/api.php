@@ -367,7 +367,12 @@ if ($action === 'new-code') {
 if ($action === 'access') {
     setDisplayAccess($data, $slug);
 }
-if ($action === 'save') {
+if ($action === 'clone') {
+    // requireOwnedShow above authorizes the source. The destination is always new.
+    $data = newEventDraft(loadShow($slug),$data);
+    $slug = $data['slug'];
+}
+if ($action === 'save' || $action === 'clone') {
     unset($data['phoneReady'], $data['companyId'], $data['company_id'], $data['gameImages'], $data['games']['uploads']);
     $uploads = validateUploadOwnership($data, $companyId);
     if (isset($data['phoneEntry']) && !is_bool($data['phoneEntry'])) {

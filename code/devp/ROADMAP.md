@@ -1,5 +1,11 @@
 # Booth2Lead — plan razvoja
 
+[Radna lista, prodaja i istraživanja](todo/README.md) · [Mobilni upitnici i jednokratni QR](todo/FORME-I-QR.md)
+
+- [x] Clone show u radnom prostoru i podešavanjima. Nova verzija 1, poseban kod, sopstveni fajlovi i prazni rezultati.
+- [x] Interaktivna rang-lista koristi isti ulaz kao video. Zaseban ekran bira Display scores only.
+- [ ] Proširiti Surveys na popunjavanje telefonom. Jednokratna predaja, provera isteka na serveru, zajednički izvoz i lokalni unos bez interneta.
+
 ## Sledeće po redu
 
 1. [x] Pojednostaviti folder sajma na `shows/<uuid>/{content,media,live}`. Proveriti stari raspored, nastavak prenosa i zaštitu pristupa.
@@ -12,6 +18,13 @@
 
 8. [x] Mapa po uzoru na Veolia. Klijent bira sliku mape i postavlja tačke na dodir. Tačka otvara proizvod ili opis grada sa medijima. Kolekcija može biti dostupna samo preko mape, bez prikaza u opštim filterima. Sačuvati rad bez mreže i položaj tačaka u portretu i pejzažu.
 9. [x] Pregledani raniji projekti Blue Pony. Veolia (2022) ima 22 primera po gradovima, sa opisom, PDF-om i videom. Vanderlande (2025) ima 24 rešenja sa koordinatama, koristima, detaljima i videom. Modul Map već pokriva izbor proizvoda na slici. Sledeće proširenje može biti prelazak sa plana hale na uvećani plan sektora. Patterson (2021) vodi do tri studije slučaja. Za kiosk koristiti lokalne stranice sa medijima bez ugrađivanja sajtova. U Ovid Quiz i John Middleton Quiz (2019) pronađeni su snimci demonstracija. Za kviz predvideti bodovanje na osnovu odgovora i isti završni ekran kao u Games.
+
+### Mape i skeniranje bedževa
+
+- [ ] Dodati nivoe mape za državu, oblast i lokaciju. Povezati ih sa kolekcijama. Uvećati deo mape ili otvoriti posebnu sliku. Razdvojiti privremenu grupu obližnjih tačaka od oblasti koju zadaje urednik.
+- [ ] Uvesti `beforeScan` i `afterScan` za svaki profil, uz podrazumevane funkcije koje prosleđuju vrednost bez izmene. Čuvati original pre obrade. Razdvojiti lokalno čitanje sadržaja od plaćene pretrage. Pregledati Kenvue i starije aplikacije.
+- [ ] U [pregledu dobavljača](USA-BADGE-APIS.md) za deset kandidata označiti javni protokol, komercijalni paket i uslove za test. Evidentirati koji su stvarno implementirani i potvrđeni, uz tačan sajam i godinu.
+- [ ] Za svaki pribavljen paket proveriti obradu probnog bedža, obavezna polja, jednokratnu naplatu, prekid mreže, ponovljeni sken i izvoz. Ne aktivirati novi izvor podataka bez provere ugovora za konkretan sajam.
 
 ### Kasnije · Create show with AI
 

@@ -13,7 +13,17 @@ const loopFor = (s) => ({
   mediaId: '',
   ...s.attract,
 });
-const currentLoop = () => previewData.loop || loopFor(show);
+function currentLoop() {
+  const cfg = previewData.loop || loopFor(show);
+  if (!preview && typeof device !== 'undefined' && device?.boardMode && !device.scoresOnly && hasLeaderboard(show))
+    return { ...cfg, mode: 'leaderboard' };
+  return cfg;
+}
+function enterFromLoop() {
+  const start = currentLoop().tap === 'start';
+  visitorNav.navigate('welcome');
+  if (start && hasContent(availableItems())) checkIn();
+}
 function loopSource(cfg, items) {
   return cfg.mediaId ? items.find((m) => m.id === cfg.mediaId && m.type === 'video')?.src || '' : cfg.src;
 }
@@ -41,10 +51,7 @@ visitorNav.register('attract', {
   },
   onShow({ node, params, signal, onClick, on }) {
     const video = node.querySelector('video');
-    onClick('.tapVideo', () => {
-      visitorNav.navigate('welcome');
-      if (currentLoop().tap === 'start' && hasContent(availableItems())) checkIn();
-    });
+    onClick('.tapVideo', enterFromLoop);
     const fallback = () => {
       if (signal.aborted) return;
       brokenClip = params.src;

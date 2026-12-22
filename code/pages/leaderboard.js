@@ -1,14 +1,14 @@
 'use strict';
 
-// This is a staff-selected display role, never a visitor tab or a visit.
+// The interactive board is an entrance. Only a dedicated scoreboard stays on the rankings.
 function hasLeaderboard(s) {
   return !!s.modules?.leaderboard && activeSurvey(s)?.placement !== 'only' && showCatalog(s).games.cards.length > 0;
 }
-function displayModes(board) {
+function displayModes(board, scoresOnly) {
   return `<div class="displayModes" role="group" aria-label="Display mode">
     <label><input type="radio" name="displayMode" value="show" ${board ? '' : 'checked'}>${icon('monitor',18)}Show</label>
     <label><input type="radio" name="displayMode" value="board" ${board ? 'checked' : ''}>${icon('chart-no-axes-column',18)}Leaderboard</label>
-  </div>`;
+  </div><label class="scoresOnly"><input type="checkbox" name="scoresOnly" ${scoresOnly ? 'checked' : ''}>Display scores only</label>`;
 }
 
 // Keep a private key per game, never attached to a lead, survey or analytics row.
@@ -126,7 +126,7 @@ visitorNav.register('leaderboard', {
     }
     ctx.onAction('backGames', () => visitorNav.navigate('games'));
     if (idleBoard) ctx.on(node, 'click', (event) => {
-      if (!modal.open && !event.target.closest('[data-act="exitpreview"]')) visitorNav.navigate('welcome');
+      if (!modal.open && !event.defaultPrevented && !event.target.closest('[data-act="exitpreview"]')) enterFromLoop();
     });
     function render() {
       const enabled = games.filter((g) => !fresh || boards[g.id]);

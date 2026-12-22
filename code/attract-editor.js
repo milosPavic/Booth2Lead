@@ -26,7 +26,8 @@ function attractEditor() {
     <p id="clipNote">If the video is hidden or unavailable, the welcome screen appears instead.</p>
     <label class="tick"><input type="checkbox" name="sound" ${cfg.sound ? 'checked' : ''}>Play sound on the attract loop</label>
     <p class="fontNote">Uses the display’s volume. The small preview stays muted.</p>
-    <label class="field">When tapped<select name="tap" class="stationSelect"><option value="welcome">Show welcome screen</option><option value="start">Start visit</option></select></label>
+    </fieldset>
+    <fieldset id="tapOptions"><label class="field">When tapped<select name="tap" class="stationSelect"><option value="welcome">Show welcome screen</option><option value="start">Start visit</option></select></label>
     <label class="field">Tap prompt (optional)<input type="text" name="hint" value="${esc(cfg.hint)}" placeholder="Tap to explore" maxlength="75"></label></fieldset>
     <p role="alert" class="error"></p></div>
     <div class="brandPreview"><div class="sampleHeading"><strong>Idle screen</strong>${icon('monitor')}</div><div class="idleMock" id="idleMock"></div>
@@ -65,6 +66,8 @@ function attractEditor() {
       el.setAttribute('aria-pressed', chosen);
     });
     $('#videoOptions').hidden = !video;
+    $('#tapOptions').hidden = !video && cfg.mode !== 'leaderboard';
+    a.hint.closest('label').hidden = !video;
     $('#clipUpload').hidden = !!cfg.mediaId;
     $('#clipNote').hidden = !cfg.mediaId;
     $('#clipName').textContent = cfg.filename || 'MP4 or WebM · up to 100 MB';
@@ -106,7 +109,7 @@ function attractEditor() {
     }
     error.textContent = '';
     $('#loopSummary').textContent = cfg.mode === 'leaderboard'
-      ? board ? 'Show live scores after inactivity. Tap anywhere to open the welcome screen.'
+      ? board ? 'Show live scores after inactivity. Tap anywhere to ' + (cfg.tap === 'start' ? 'start a visit.' : 'open the welcome screen.')
         : 'Enable Leaderboard and Games to show live scores. Until then, the welcome screen appears.'
       : video
       ? (cfg.sound ? 'The video repeats with sound when allowed. ' : 'The video repeats without sound. ') + 'A tap ' +
