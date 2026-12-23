@@ -4,6 +4,7 @@
 
 - [Arhitektura aplikacije](app_architecture.txt) objašnjava modularni razvoj i privatne JSON fajlove na serveru.
 
+- [Show + Board · jedna aplikacija sa dva prozora](SHOW-PLUS-BOARD.md) opisuje postavljanje drugog monitora, rad bez mreže i proveru na štandu.
 - [Plan razvoja](ROADMAP.md) sadrži funkcije, radne predloge paketa i plan javnog sajta.
 - [Prodaja i naplata iz Srbije](PRODAJA-I-NAPLATA.md) obuhvata američko tržište, predložene cene, partnersku prodaju, izbor procesora i aktivaciju licenci.
 - [Podešavanja](settings.php) određuju lokacije radnih i testnih podataka u odnosu na koren projekta i ograničenje dubine kolekcija.

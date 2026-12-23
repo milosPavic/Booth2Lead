@@ -270,8 +270,9 @@ Izbor Leaderboard na startu otvara isključivo rezultate. Taj prikaz preskače
 Attract loop, ostaje na rang-listi posle dodira i sinhronizacije
 i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
 
-Show + Board je lokalni prikaz na dva monitora istog računara. Kiosk
-otvara drugi prozor i koristi isti modul leaderboard sa zasebnim
+Show + Board je jedna aplikacija sa dva prozora na istom računaru.
+Oba prozora dele jedan profil, jedan identitet uređaja i jedan slot.
+Glavni prozor otvara drugi i koristi isti modul leaderboard sa zasebnim
 PageNavigator-om. Uparivanje, sesija, slanje i slot pripadaju glavnom
 prozoru. Drugi prozor nema pristupne parametre u adresi. Ne pravi posete.
 Zatvara se pri izlasku sa sajma ili opozivu uređaja.
