@@ -17,6 +17,7 @@ function prepareSurvey(array &$data): void
     }
     $form = $data['survey'];
     if (!is_array($form) || !is_bool($form['enabled'] ?? null) ||
+        !in_array($form['channel'] ?? 'kiosk', ['kiosk','phone','both'], true) ||
         !in_array($form['placement'] ?? '', ['only','start','tab','end'], true) ||
         !is_array($form['questions'] ?? null) || !array_is_list($form['questions']) ||
         count($form['questions']) > 20 || count($form['questions']) < 1) {
@@ -42,7 +43,7 @@ function prepareSurvey(array &$data): void
         }
         $fields['questions'][] = ['prompt' => surveyText($q['prompt'] ?? '', 240), 'type' => $q['type'], 'required' => $q['required'], 'options' => $choices];
     }
-    $data['survey'] = $fields + ['enabled' => $form['enabled'],'placement' => $form['placement'],'revision' => substr(hash('sha256', json_encode($fields)), 0, 32)];
+    $data['survey'] = $fields + ['channel'=>$form['channel'] ?? 'kiosk','enabled' => $form['enabled'],'placement' => $form['placement'],'revision' => substr(hash('sha256', json_encode($fields)), 0, 32)];
 }
 
 function rememberSurvey(array $s): void
@@ -83,8 +84,15 @@ function receiveSurvey(string $slug, int $station, array $data): never
     if (!$row) {
         fail('Unknown survey version.');
     }
-    $questions = $row['form']['questions'];
-    if (count($answers) !== count($questions)) {
+    $clean = surveyAnswers($row['form']['questions'], $answers);
+    storeSurveyResponse($slug,$id,$rev,$station,$ts,$clean);
+    surveyReceipt($slug,$data['device'],time());
+    reply(['ok'=>true]);
+}
+
+function surveyAnswers(array $questions, mixed $answers): array
+{
+    if (!is_array($answers) || !array_is_list($answers) || count($answers) !== count($questions)) {
         fail('Invalid survey response.');
     }
     $clean = [];
@@ -112,23 +120,29 @@ function receiveSurvey(string $slug, int $station, array $data): never
     if (!array_filter($clean, fn ($a) => $a !== null)) {
         fail('Answer at least one question.');
     }
-    // Only store the answers and display number. Never join a response with a contact or visit.
-    storeSurveyResponse($slug,$id,$rev,$station,$ts,$clean);
-    surveyReceipt($slug,$data['device'],time());
-    reply(['ok'=>true]);
+    return $clean;
 }
 
-function storeSurveyResponse(string $slug,string $id,string $revision,int $station,int $ts,array $answers): void
+function storeSurveyResponse(string $slug,string $id,string $revision,int $station,int $ts,array $answers,string $channel='kiosk'): void
 {
     if (!preg_match('/^[a-f0-9-]{36}$/D',$id) || !preg_match('/^[a-f0-9]{32}$/D',$revision))
         throw new RuntimeException('Invalid survey identifiers.');
     $base = showLiveFolder($slug).'/responses/'.substr($id,0,2);
     $path = $base.'/'.$id.'.json';
-    $response = compact('revision','station','ts','answers');
-    withFileLock($base.'/.write.lock',LOCK_EX,static function () use ($path,$response) {
+    $response = compact('revision','station','ts','answers','channel') + ['received'=>time()];
+    withFileLock($base.'/.write.lock',LOCK_EX,static function () use ($path,$response,$id) {
         $old = readShowJson($path);
-        if (!$old) writeShowJson($path,$response);
-        elseif ($old['station'] !== $response['station'] || $old['revision'] !== $response['revision'] ||
+        if (!$old) {
+            writeShowJson($path,$response);
+            return;
+        }
+        // The phone can claim and submit just as the kiosk loses the link.
+        // Only retire its local fallback for this same screen, revision and ID.
+        if (($old['channel'] ?? '') === 'phone' && $response['channel'] === 'kiosk' &&
+            $old['station'] === $response['station'] && $old['revision'] === $response['revision']) {
+            reply(['error'=>'Already submitted on phone.','phoneReceipt'=>$id],409);
+        }
+        if (($old['channel'] ?? 'kiosk') !== $response['channel'] || $old['station'] !== $response['station'] || $old['revision'] !== $response['revision'] ||
                 $old['answers'] !== $response['answers']) {
             if (PHP_SAPI === 'cli') throw new RuntimeException('Conflicting survey response.');
             fail('Survey response already received.',409);
@@ -163,7 +177,8 @@ function surveyReport(string $slug): array
     foreach (glob($live.'/responses/??/*.json',GLOB_NOSORT) as $path) {
         $row = readShowJson($path);
         if (!$row || !isset($forms[$row['revision']])) throw new RuntimeException('Missing survey form.');
-        $forms[$row['revision']]['responses'][] = ['station'=>$row['station'],'ts'=>$row['ts'],'answers'=>$row['answers']];
+        $forms[$row['revision']]['responses'][] = ['station'=>$row['station'],'ts'=>$row['ts'],
+            'channel'=>$row['channel'] ?? 'kiosk','answers'=>$row['answers']];
     }
     foreach ($forms as &$group) {
         usort($group['responses'],static fn($a,$b) => $b['ts'] <=> $a['ts']);

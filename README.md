@@ -148,16 +148,18 @@ U **Survey → Questions** unesi naslov, uključi **Enable survey** i izaberi ka
 
 | Prikaz | Šta vidi posetilac |
 | --- | --- |
-| **Survey only** | Prvo pitanje odmah pri otvaranju. Posle slanja, isteka vremena ili dodira na **Start over** obrazac se vraća na početak. Sadržaj kataloga ostaje u editoru. |
+| **Survey only** | Anketa odmah pri otvaranju. Posle slanja, isteka vremena ili dodira na **Start over** obrazac se vraća na početak. Sadržaj kataloga ostaje u editoru. |
 | **With kiosk → At entry** | Posle dodira ulazne strane, pre eventualne prijave, sledi anketa. Posle popunjavanja ili **Skip survey** posetilac nastavlja na izabrani tab. |
 | **With kiosk → Survey tab** | Anketa ima svoj tab. Posetilac može da se vrati na započeta pitanja tokom iste posete. |
 | **With kiosk → End of visit** | Posle **End visit** ili potvrđenog zahteva iz korpe sledi anketa koju je moguće preskočiti. Istek vremena zbog neaktivnosti samo završava posetu. |
+
+U **Answer on** izaberi **On kiosk**, **On phone** ili **Both**. Za **Both** se uz prvo pitanje nudi **Scan to answer**. Posetilac ima 90 sekundi da skenira QR i dodirne **Start survey**, pa 10 minuta za popunjavanje na telefonu. Bez mreže na kiosku ili javne HTTPS adrese aplikacija nudi lokalni unos. [Podešavanje i provera na telefonu](code/devp/todo/FORME-I-QR.md).
 
 Ako nema drugih vidljivih sadržaja, uključena anketa se otvara samostalno. **Add question** dodaje pitanje. Izaberi ocenu 1–5, jedan odgovor, više odgovora ili tekst do 500 znakova. Za izbor unesi 2–12 opcija, svaku u poseban red. Dozvoljeno je do 20 pitanja. **Required** se odnosi na odgovor ako posetilac popunjava anketu.
 
 Svaki sajam ima svoj privatni folder `shows/<uuid>/`. Slike, video, PDF i fontovi koje klijent otpremi su u `media/`. U `content/` su katalog, konfiguracija i pravila koja kiosk čita. Kiosk koristi `app/ajax.php` za upis u `live/` aktivnog sajma. Editor objavljuje sadržaj preko `api.php`. UUID iz adrese aplikacije je ujedno ime foldera na serveru. Osoblje za povezivanje unosi samo šest znakova. Promena PIN-a čuva postojeću adresu. Pitanja ankete su u `content/forms/`, a svako popunjavanje dobija svoj JSON fajl u `live/responses/`. Pri prenosu starije instalacije sačuvaj sve fajlove i [uvezi stare ankete](code/devp/README.md#prenos-postojećih-anketa).
 
-**Survey → Results** prikazuje broj odgovora po pitanju, prosečnu ocenu, procente i komentare. Kod višestrukog izbora zbir procenata može preći 100%. **Export CSV** daje red po predatoj anketi za izabranu verziju, uz vreme i broj ekrana. Različite verzije pitanja se prikazuju odvojeno. Odgovori se čuvaju odvojeno od kontakata bez automatskog dodavanja imena ili mejla. Posetilac može sam uneti lične podatke u slobodan tekst. Po povratku veze potvrđene ankete se šalju na server. Broj neposlatih anketa vidi se u **Sync status**.
+**Survey → Results** prikazuje broj odgovora po pitanju, prosečnu ocenu, procente i komentare. Kod višestrukog izbora zbir procenata može preći 100%. **Export CSV** daje red po predatoj anketi za izabranu verziju, uz vreme, broj ekrana i kanal **Kiosk** ili **Phone**. Različite verzije pitanja se prikazuju odvojeno. Odgovori se čuvaju odvojeno od kontakata bez automatskog dodavanja imena ili mejla. Posetilac može sam uneti lične podatke u slobodan tekst. Po povratku veze kiosk šalje sačuvane ankete na server. Na telefonu ponovi slanje na istoj stranici ako veza pukne. Broj neposlatih anketa vidi se u **Sync status**.
 
 ## Uvoz iz CSV-a i povezivanje fajlova
 

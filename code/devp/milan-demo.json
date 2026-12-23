@@ -107,6 +107,30 @@
         }
     ],
     "version": 1,
+    "survey": {
+        "enabled": true,
+        "placement": "tab",
+        "channel": "both",
+        "title": "Your feedback",
+        "questions": [
+            {
+                "type": "rating",
+                "prompt": "How would you rate the collection?",
+                "required": true,
+                "options": []
+            },
+            {
+                "type": "single",
+                "prompt": "Which piece caught your eye?",
+                "required": false,
+                "options": [
+                    "Linea Armchair",
+                    "Halo Pendant",
+                    "Shell Chair"
+                ]
+            }
+        ]
+    },
     "collections": [
         {
             "id": "group-ca5a7994fff9e365",

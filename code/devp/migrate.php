@@ -115,6 +115,8 @@ if ($dir && is_file($dir.'/studio.sqlite')) {
 if (!$db->query('SELECT COUNT(*) FROM shows')->fetchColumn() && $local && !$test) {
     // Only seed a new, local editor. No devices, visitor data or access codes travel with the demo.
     $demo = json_decode(file_get_contents(__DIR__.'/milan-demo.json'),true,512,JSON_THROW_ON_ERROR);
+    require_once dirname(__DIR__).'/survey.php';
+    prepareSurvey($demo);
     foreach ($demo['media'] as &$item) $item['bytes'] = filesize(dirname(__DIR__).'/'.$item['src']);
     unset($item);
     $db->prepare('INSERT INTO shows(slug,body,company_id) VALUES(?,?,1)')->execute([$demo['slug'],json_encode($demo)]);

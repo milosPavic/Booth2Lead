@@ -28,6 +28,8 @@ Pokreni `node test/test-display-url.cjs` za proveru URL-a i kolačića pri pokre
 
 `python test/test-show-layout.py` proverava prenos na `content/` i `live/`, istovremeni prvi pristup, oporavak nakon prekida i zaštitu postojećih fajlova.
 
+`python test/verify-survey-phone.py` pokreće dva privremena PHP servera i Chrome sa odvojenim prozorima za kiosk, editor i telefon. Proverava jednokratni QR, paralelne zahteve, rokove, opoziv uređaja, prekid veze i izvoz. Test koristi lokalne adrese. Za [proveru kamerom telefona](../code/devp/todo/FORME-I-QR.md) potreban je javni HTTPS host.
+
 `python test/test-show-json.py` proverava i da kiosk ne menja `content/` i da objava nove verzije čuva `live/`. Test pokreće tri privremena PHP procesa bez baze. Proverava objavu i preuzimanje kataloga, čitanje dela medija, dozvole, prenos u `content/` i `live/`, status, anonimne posete, konkurentno slanje anketa, ponavljanje zahteva, oporavak oštećenog indeksa, bodovanje sve tri igre i sadržaj javnog odgovora.
 
 Za dodatnu lokalnu proveru postavi promenljivu okruženja `B2L_SIMULATE_DISPLAYS` na `1500` samo za taj test. Osam klijenata prvo šalje statuse za 1.500 različitih uređaja, zatim čita rang-listu za iste uređaje. Izlaz sadrži trajanje, broj zahteva po sekundi i p95 za svaku grupu. Kapacitet hostinga treba proveriti zasebno.

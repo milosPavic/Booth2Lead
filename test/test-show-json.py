@@ -175,7 +175,9 @@ with tempfile.TemporaryDirectory() as temp, contextlib.ExitStack() as stack:
     responses=list((data/'responses').glob('*/*.json'))
     assert len(responses)==2
     for path in responses:
-        assert json.loads(path.read_text('utf8'))==dict(station=1,ts=12,revision=revision,answers=response['answers'])
+        stored=json.loads(path.read_text('utf8'))
+        assert stored.pop('received') > 0
+        assert stored==dict(station=1,ts=12,revision=revision,answers=response['answers'],channel='kiosk')
     print('PASS no SQL, two anonymous submissions, concurrent resends and conflicting device protection')
     def write(i):
         row = dict(kind='score',id=str(uuid.uuid4()),name='Jay'+str(i),version=1,game='match',value=i+12)

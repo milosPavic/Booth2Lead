@@ -17,6 +17,7 @@ function surveyEditor() {
     },
   );
   const draft = surveyDraft;
+  draft.channel ??= 'kiosk';
   const panel = $('#panel');
   panel.innerHTML = `<div class="surveyTools"><div class="seg">
    ${btn('buildSurvey', 'Questions', 'square-pen', 'chosen', 'aria-pressed="true"')}
@@ -33,6 +34,10 @@ function surveyEditor() {
     ${btn('placement:tab', 'Survey tab', '', '', 'aria-pressed="' + (draft.placement === 'tab') + '"')}
     ${btn('placement:end', 'End of visit', '', '', 'aria-pressed="' + (draft.placement === 'end') + '"')}</div></div>
     <p class="hint" id="surveyHint"></p>
+    <div class="field">Answer on<div class="seg" role="group" aria-label="Answer on">
+      ${btn('channel:kiosk','On kiosk')}${btn('channel:phone','On phone')}${btn('channel:both','Both')}
+    </div></div>
+    <p class="hint" id="surveyChannelHint"></p>
     <p class="hint">Answers are saved separately from visitor contacts. Use Preview to try the survey without collecting responses.</p>
    </div>
    <div class="questionStack"><div id="questionList"></div>${btn('addQuestion', 'Add question', 'plus', 'outline')}<p role="alert" class="error"></p></div>
@@ -46,9 +51,16 @@ function surveyEditor() {
       b.setAttribute('aria-pressed', b.dataset.act === 'placement:' + draft.placement),
     );
     f.querySelector('[data-act="placement:kiosk"]').setAttribute('aria-pressed', draft.placement !== 'only');
+    for (const b of f.querySelectorAll('[data-act^="channel:"]'))
+      b.setAttribute('aria-pressed', b.dataset.act === 'channel:' + draft.channel);
+    const hint = $('#surveyChannelHint');
+    hint.hidden = draft.channel === 'kiosk';
+    hint.textContent = show.phoneReady ?
+      'Scan to answer opens the same questions on a phone. If offline, visitors can answer here.' :
+      'Phone surveys need a public HTTPS address. Until it is configured, visitors can answer on the kiosk.';
     $('#surveyPlacement').hidden = draft.placement === 'only';
     $('#surveyHint').textContent = {
-      only: 'All displays open directly on the first question. Products, media, games and the basket stay hidden.',
+      only: 'All displays open directly on the survey. Products, media, games and the basket stay hidden.',
       start: 'Offer a survey before check-in. Visitors can skip it and continue to their chosen tab.',
       tab: 'Visitors can open the Survey tab whenever they like.',
       end: 'Offer the survey after End visit or a basket request. Visitors can skip it.',
@@ -91,6 +103,7 @@ function surveyEditor() {
   const view = (review) => {
     f.hidden = review;
     results.hidden = !review;
+    if (!review) request++;
     $('#saveSurvey').hidden = review;
     $('#resultActions').hidden = !review;
     for (const b of panel.querySelectorAll('.surveyTools .seg button')) {
@@ -106,6 +119,11 @@ function surveyEditor() {
     const [action, id] = button.dataset.act.split(':');
     const i = Number(button.closest('[data-index]')?.dataset.index);
     const questions = draft.questions;
+    if (action === 'channel') {
+      draft.channel = id;
+      paintSettings();
+      return;
+    }
     if (action === 'placement') {
       draft.placement = id === 'kiosk' ? lastKiosk : id;
       if (draft.placement !== 'only') lastKiosk = draft.placement;
@@ -220,7 +238,16 @@ function previewSurvey() {
 function renderResults({ form, responses }) {
   if (!responses.length)
     return empty('chart', 'No responses yet', 'Answers appear here after a display syncs with the server.');
-  return form.questions
+  const sources = new Map();
+  for (const r of responses) {
+    const label = station(r.station);
+    const counts = sources.get(label) || { kiosk:0, phone:0 };
+    counts[r.channel === 'phone' ? 'phone' : 'kiosk']++;
+    sources.set(label, counts);
+  }
+  const summary = [...sources].map(([label, counts]) =>
+    `<p class="hint">Display ${esc(label)} · ${counts.kiosk} on kiosk · ${counts.phone} on phone</p>`).join('');
+  return summary + form.questions
     .map((q, i) => {
       const answers = responses.map((r) => r.answers[i]).filter((v) => v !== null);
       const mean =
@@ -247,11 +274,12 @@ function renderResults({ form, responses }) {
     .join('');
 }
 function exportSurvey({ form, version, responses }) {
-  const rows = [['Submitted UTC', 'Display', ...form.questions.map((q) => q.prompt)]];
+  const rows = [['Submitted UTC', 'Display', 'Channel', ...form.questions.map((q) => q.prompt)]];
   for (const r of responses)
     rows.push([
       new Date(r.ts).toISOString(),
       station(r.station),
+      r.channel === 'phone' ? 'Phone' : 'Kiosk',
       ...r.answers.map((a, i) => {
         const q = form.questions[i];
         if (a === null) return '';

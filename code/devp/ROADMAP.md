@@ -4,7 +4,7 @@
 
 - [x] Clone show u radnom prostoru i podešavanjima. Nova verzija 1, poseban kod, sopstveni fajlovi i prazni rezultati.
 - [x] Na ulazu su dva izbora bez dodatne potvrde. Show koristi podešeni uvodni ekran, a Leaderboard prikazuje samo rezultate.
-- [ ] Proširiti Surveys na popunjavanje telefonom. Jednokratna predaja, provera isteka na serveru, zajednički izvoz i lokalni unos bez interneta.
+- [x] Popunjavanje ankete telefonom ili na kiosku. Jednokratna predaja, provera isteka na serveru, zajednički izvoz i lokalni unos bez interneta.
 
 ## Sledeće po redu
 
@@ -35,6 +35,8 @@ Klijent odabere folder, doda kratak opis željenog sajma i dobije nacrt sa kolek
 Za početak proceniti direktnu prodaju iz Srbije uz proviziju za preporuke. Ako kupac traži lokalnog dobavljača, razmotriti ugovorenog američkog preprodavca licenci. Razjasniti pravo distribucije, cenu, fakturisanje, odgovornost za povraćaje, poreske obaveze i podršku. Pristup podacima posetilaca ne dolazi automatski uz prodajni ugovor. Pre aktivacije proveriti [ograničenja Stripe-a za naplatu u ime drugih](https://stripe.com/legal/restricted-businesses), [podržane zemlje kod Paddle-a](https://www.paddle.com/help/start/intro-to-paddle/which-countries-are-supported-by-paddle) i [uslove za igre i nagrade](https://www.paddle.com/help/start/intro-to-paddle/what-am-i-not-allowed-to-sell-on-paddle/).
 
 ## Urađeno lokalno
+
+- **Survey v78** ima On kiosk, On phone i Both. [Scan to answer](todo/FORME-I-QR.md) koristi 90 sekundi za preuzimanje i 10 minuta za popunjavanje. Na štandu proveriti kamerom na fizičkom telefonu posle podešavanja javne HTTPS adrese.
 
 - Odvojena javna prezentacija, paketi bez cena, kontakt forma i upiti vlasniku sajta. Prijava u editor je na `/studio.php`.
 - Windows pokretač za Google Chrome, kiosk i opcioni prozor za prodaju. Prva priprema preuzima sve potrebne fajlove. Provera keša i automatski zvuk videa po sajmu.

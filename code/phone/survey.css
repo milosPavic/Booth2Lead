@@ -1,0 +1,34 @@
+@font-face { font-family:Inter; src:url('../assets/inter.woff2') format('woff2'); font-weight:100 900; font-display:swap }
+* { box-sizing:border-box }
+:root { --brand:#f35322; --ink:#191d26; --border:#d8dce2 }
+body { margin:0; padding:clamp(12px,4vw,48px); color:var(--ink); background:#f6f6f7; font:16px/1.48 Inter,system-ui,sans-serif }
+main { max-width:536px; margin:auto; padding:clamp(18px,5vw,34px); background:white; border:1px solid #e3e5eb; border-radius:22px; box-shadow:0 12px 32px #15213508; overflow-wrap:anywhere }
+header,.progress,.actions,.surveyScale { display:flex; align-items:center; gap:12px }
+header { padding-bottom:20px; border-bottom:1px solid #eceef2; font-size:17px }
+.mark { display:grid; place-items:center; border-radius:12px; width:42px; height:42px; background:color-mix(in srgb,var(--brand) 19%,white); flex:none }
+.progress { margin-top:20px; font-size:14px; font-weight:600 }
+progress { appearance:none; flex:1; width:0; height:7px; border:0; border-radius:10px; overflow:hidden; background:#e9eaf1 }
+progress::-webkit-progress-bar { background:#e9eaf1 }
+progress::-webkit-progress-value { background:var(--brand) }
+progress::-moz-progress-bar { background:var(--brand) }
+h1 { font-size:clamp(23px,5vw,30px); line-height:1.2; letter-spacing:-.035em; margin:24px 0 10px; outline:none }
+p,.surveyScale { color:#596171; margin:0 0 22px; font-size:15px }
+p:last-child { margin-bottom:0 }
+.surveyAnswers { display:grid; gap:9px }
+.surveyAnswers label { display:flex; min-height:52px; align-items:center; padding:12px; border:1px solid var(--border); border-radius:12px; gap:12px; cursor:pointer }
+input { width:20px; height:20px; margin:0; flex:none; accent-color:var(--ink) }
+label:has(:checked) { border-color:var(--ink); background:color-mix(in srgb,var(--brand) 14%,white); font-weight:650 }
+.surveyRating { grid-template-columns:repeat(5,1fr); gap:6px }
+.surveyRating label { position:relative; justify-content:center; padding:4px; font-size:20px }
+.surveyRating input { position:absolute; opacity:0; inset:0; width:100%; height:100%; cursor:pointer }
+label,button { -webkit-tap-highlight-color:transparent }
+.surveyRating label:has(:checked) { background:var(--ink); color:white }
+.surveyRating label:has(:focus-visible) { outline:2px solid var(--ink); outline-offset:2px }
+.surveyScale { justify-content:space-between; margin:6px 0 0; font-size:13px }
+textarea { font:inherit; width:100%; border-radius:12px; border:1px solid var(--border); padding:12px; resize:vertical }
+.actions { margin-top:26px }
+button { min-height:52px; padding:10px 16px; border:1px solid var(--ink); font:600 16px Inter,system-ui,sans-serif; width:100%; background:var(--ink); color:white; border-radius:12px; cursor:pointer }
+button:disabled { opacity:.6 }
+.actions button[type=button] { color:var(--ink); background:white; border-color:var(--border); width:auto }
+#error { color:#a82f0d; margin-top:14px }
+#error:empty { display:none }

@@ -12,7 +12,7 @@ function tryDisplayRequest(string $action, string $pinned): void
         if ($file ? $action !== '' : $action !== 'kiosk') return;
     } else {
         if ($file || ($_SERVER['HTTP_X_BOOTH'] ?? '') !== '1' ||
-            !in_array($action, ['status','leaderboard','visit'],true)) return;
+            !in_array($action, ['status','leaderboard','visit','survey-open','survey-status','survey-cancel'],true)) return;
         $data = json_decode(file_get_contents('php://input'),true);
         if (!is_array($data) || ($action === 'visit' &&
             !in_array($data['kind'] ?? '', ['score','analytics','survey'],true))) return;
@@ -47,6 +47,7 @@ function tryDisplayRequest(string $action, string $pinned): void
         fail('Display unavailable.',403);
     showUuid($slug,$route);
     authorizeLiveWrites($slug);
+    if (str_starts_with($action,'survey-')) surveyDisplayRequest($action,$show,$grant,$data);
     if ($action === 'leaderboard') readLeaderboard($show);
     if ($action === 'visit') {
         if ($data['kind'] === 'survey') receiveSurvey($slug,(int)$grant['number'],$data);
@@ -102,6 +103,8 @@ function servePublishedContent(array $show): never
     $catalog = readShowJson($base.'/catalog.json');
     if (!$catalog || $catalog['slug'] !== $slug || $catalog['version'] !== $version) fail('Catalog not published.',503);
     if (($_SERVER['HTTP_X_SHOW'] ?? '') === showUuid($slug)) $catalog['slug'] = showUuid($slug);
+    if (isset($catalog['survey']) && ($catalog['survey']['channel'] ?? 'kiosk') !== 'kiosk')
+        $catalog['surveyPhoneReady'] = phoneBase() !== '';
     if (isset($catalog['phoneEntry'])) $catalog['phoneEntry'] = phoneAvailable($catalog);
     if (($catalog['delivery']['mode'] ?? '') === 'auto' && !mailEnabled()) $catalog['delivery']['mode'] = 'staff';
     reply($catalog);

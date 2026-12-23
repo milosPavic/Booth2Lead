@@ -5050,7 +5050,7 @@ dialog.basketDialog {
   border-color: var(--detail);
   background: var(--peach);
 }
-.surveyAnswers label:focus-within {
+.surveyAnswers label:has(:focus-visible) {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }

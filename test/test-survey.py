@@ -44,7 +44,7 @@ for retry in range(3):api('visit',old,dev)
 assert len(list((directory/'live'/'responses').glob('*/*.json')))==2
 assert len(list((directory/'content'/'forms').glob('*.json')))==2
 stored=json.loads((directory/'live'/'responses'/old['id'][:2]/(old['id']+'.json')).read_text('utf8'))
-assert set(stored)=={'station','ts','revision','answers'} and stored['answers']==old['answers']
+assert set(stored)=={'station','ts','revision','answers','channel','received'} and stored['channel']=='kiosk' and stored['received']>0 and stored['answers']==old['answers']
 versions=report()
 assert len(versions)==2 and len(versions[1]['responses'])==1 and len(versions[0]['responses'])==1
 assert versions[1]['responses'][0]['answers']==old['answers'] and versions[0]['responses'][0]['answers']==r['answers']

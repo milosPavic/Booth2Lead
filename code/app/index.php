@@ -23,6 +23,7 @@ require_once __DIR__.'/paths.php';
 <script defer src="./app/qrcode.js"></script>
 <script defer src="./business-card.js"></script>
 <script defer src="./app/phone-entry.js"></script>
+<script defer src="./app/survey-phone.js"></script>
 <script defer src="./navigation.js"></script>
 <script defer src="./pages/attract.js"></script>
 <script defer src="./pages/welcome.js"></script>
@@ -36,6 +37,7 @@ require_once __DIR__.'/paths.php';
 <script defer src="./pages/games.js"></script>
 <script defer src="./pages/activities.js"></script>
 <script defer src="./pages/leaderboard.js"></script>
+<script defer src="./survey-fields.js"></script>
 <script defer src="./pages/survey.js"></script>
 <script defer src="./idle-prompt.js"></script>
 <script defer src="./visitor.js"></script>

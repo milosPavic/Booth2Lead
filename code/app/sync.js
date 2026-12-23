@@ -290,8 +290,10 @@ const BoothSync = (() => {
         networkFailures = 0;
         // One rejected record must not hold up the rest of a show's uploads.
         if (res.status === 403) denied.add(item.slug);
-        const receipt = res.ok && await res.json();
-        if (!receipt.ok) throw Error('Sync pending');
+        const phoneConflict = item.kind === 'survey' && res.status === 409;
+        const receipt = (res.ok || phoneConflict) && await res.json();
+        if (phoneConflict ? !item.id || receipt.phoneReceipt !== item.id : !receipt.ok)
+          throw Error('Sync pending');
         if (item.kind === 'contact' && item.badge && item.consent) {
           if (receipt.scanReceipt !== item.id) throw Error('Waiting for scan backup');
           archive = await protectScan(item, owner);

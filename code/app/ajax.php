@@ -11,7 +11,8 @@ if ($get) {
     if (isset($_GET['file']) ? $action !== '' : $action !== 'kiosk') fail('Visitor access only.',403);
 } else {
     $allowed = ['pair','register','visit','status','leaderboard','staff-code','release-display',
-        'phone-open','phone-poll','phone-cancel','phone-claim','phone-submit'];
+        'phone-open','phone-poll','phone-cancel','phone-claim','phone-submit',
+        'survey-open','survey-status','survey-cancel','survey-claim','survey-resume','survey-submit'];
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['HTTP_X_BOOTH'] ?? '') !== '1' ||
         isset($_GET['file']) || !in_array($action,$allowed,true)) fail('Visitor access only.',403);
     if (str_starts_with($action,'phone-') &&
@@ -19,8 +20,22 @@ if ($get) {
         fail('Request too large.',413);
 }
 
+if (str_starts_with($action,'survey-')) {
+    require dirname(__DIR__).'/survey-link.php';
+    $limit = $action === 'survey-submit' ? 131072 : 2048;
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $limit) fail('Request too large.',413);
+    if (in_array($action,['survey-claim','survey-resume','survey-submit'],true)) {
+        $raw = file_get_contents('php://input',false,null,0,$limit+1);
+        if (strlen($raw)>$limit) fail('Request too large.',413);
+        $data = json_decode($raw,true,10);
+        if (!is_array($data)) fail('Invalid request.');
+        surveyPhoneRequest($action,$data,$pinned);
+    }
+}
+
 // For paired devices this handles the common operations before connecting to SQL.
 tryDisplayRequest($action,$pinned);
+if (str_starts_with($action,'survey-')) fail('Please sync this display.',403);
 $db = boothDatabase();
 require dirname(__DIR__).'/show-service.php';
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '';

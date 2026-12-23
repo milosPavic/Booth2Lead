@@ -11,7 +11,7 @@ Ova stranica je ulaz za planiranje razvoja, razgovore sa izlagačima i pregled p
 | 2a | Provera na štandu | [Show + Board](../SHOW-PLUS-BOARD.md) je jedna aplikacija sa dva prozora. Proći kontrolnu listu na dva fizička monitora u režimu Extend. |
 | 3 | Provereno u Chrome-u | **Map** sa oblastima, grupama bliskih tačaka i pretragom koja ističe pogodak. Proveriti desktop, telefon, povratak i rad bez mreže. |
 | 4 | Simulirano | **Bedževi**. Uporediti [protokole](SAJMOVI-I-API.md), odvojiti lokalno čitanje od pretrage po licenci. Za svaki aktivan događaj tražiti testni bedž. |
-| 5 | Sledeće | [Form creator i jednokratni QR](FORME-I-QR.md). Zadržati isti upitnik i izvoz na telefonu i kiosku. |
+| 5 | Provereno u Chrome-u | [Survey i jednokratni QR](FORME-I-QR.md). Na javnom HTTPS hostu proveriti skeniranje kamerom telefona i zajednički izvoz. |
 | 6 | Pre prve prodaje | [Ponuda i istraživanje tržišta](TRZISTE.md). Potvrditi cenu, broj ekrana i obim podrške pilotom kod izlagača. |
 | 7 | Pre širenja | Test izolacije dva klijenta, vraćanje jednog događaja iz rezervne kopije, odvojeni status sinhronizacije sadržaja i podataka, prava vlasnika i osoblja, rokovi brisanja podataka i evidencija izmena. Izmeriti paralelne zahteve za 1.000 i 1.500 licenci. |
 | 8 | Kasnije | AI priprema nacrt sajma iz foldera uz pregled pre objave. Više igara birati na osnovu pilot projekata. |

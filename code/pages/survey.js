@@ -40,30 +40,31 @@ function surveyBody(form) {
     q = form.questions[i],
     value = state.answers[i],
     total = form.questions.length;
-  const labels = q.type === 'rating' ? ['1', '2', '3', '4', '5'] : q.options;
-  const options =
-    q.type === 'text'
-      ? `<textarea data-touch-keys inputmode="none" autocomplete="off" aria-label="Your answer" maxlength="500" placeholder="Type your answer" rows="4">${esc(value)}</textarea>`
-      : `<div class="surveyAnswers ${q.type === 'rating' ? 'surveyRating' : ''}">${labels
-          .map((label, j) => {
-            const num = q.type === 'rating' ? j + 1 : j;
-            const selected = q.type === 'multi' ? value?.includes(num) : value === num;
-            return `<label><input type="${q.type === 'multi' ? 'checkbox' : 'radio'}" name="answer" value="${num}" ${selected ? 'checked' : ''}><span>${esc(label)}</span></label>`;
-          })
-          .join(
-            '',
-          )}</div>${q.type === 'rating' ? '<div class="surveyScale"><span>Low</span><span>High</span></div>' : ''}`;
+  const phone = !preview && show.surveyPhoneReady && form.channel !== 'kiosk' &&
+    (navigator.onLine || state.link?.claimed) && !state.manual && i === 0;
+  if (phone && (form.channel === 'phone' || state.link)) return surveyPhonePanel(form);
+  const options = surveyField(q, value, esc, true);
   return `<section class="content surveyView"><form id="visitorSurvey" autocomplete="off">
    <div class="surveyLine"><strong>${esc(form.title)}</strong><span>${i + 1} / ${total}</span></div>
    <progress aria-label="Survey progress" value="${i + 1}" max="${total}"></progress>
    <booth-scroll label="answers"><h1 id="surveyPrompt">${esc(q.prompt)}</h1>
-   <p>${{ rating: 'Choose a rating', single: 'Choose one', multi: 'Choose all that apply', text: 'Write a short answer' }[q.type]} · ${q.required ? 'Required' : 'Optional'}</p>
+   <p>${surveyInstructions[q.type]} · ${q.required ? 'Required' : 'Optional'}</p>
    <div role="group" aria-labelledby="surveyPrompt">${options}</div></booth-scroll>
    <div class="surveyError" role="alert"></div>
-   <div class="surveyNav">${i ? '<button class="btn outline" type="button" data-step-back>Back</button>' : ''}<button type="submit" class="btn dark">${i === total - 1 ? 'Submit survey' : 'Next'}${icon('arrow-right', 18)}</button></div>
+   <div class="surveyNav">${phone ? surveyPhoneButton() : ''}${i ? '<button class="btn outline" type="button" data-step-back>Back</button>' : ''}<button type="submit" class="btn dark">${i === total - 1 ? 'Submit survey' : 'Next'}${icon('arrow-right', 18)}</button></div>
    </form></section>`;
 }
-function bindSurvey({ node, params }) {
+function completeSurvey(ctx, state) {
+  state.done = true;
+  state.answers = [];
+  if (surveyRun !== state || !ctx.node.isConnected) return;
+  if (ctx.params.entering) continueAfterSurvey();
+  else if (ctx.params.ending || ctx.params.only) finish(true);
+  else visitorNav.refresh();
+}
+function bindSurvey(ctx) {
+  const { node } = ctx;
+  if (!preview && show.surveyPhoneReady && !surveyRun.done) bindSurveyPhone(ctx, surveyRun);
   const form = node.querySelector('#visitorSurvey');
   if (!form) return;
   const survey = activeSurvey(show),
@@ -74,13 +75,8 @@ function bindSurvey({ node, params }) {
   const capture = () => {
     state.active = true;
     error.textContent = '';
-    const selected = [...form.querySelectorAll('input:checked')].map((el) => Number(el.value));
-    state.answers[i] =
-      q.type === 'text'
-        ? form.querySelector('textarea').value
-        : q.type === 'multi'
-          ? selected
-          : (selected[0] ?? null);
+    state.answers[i] = surveyValue(form, q);
+    if (survey.channel === 'phone') state.manual = true;
   };
   form.oninput = capture;
   form.addEventListener(
@@ -102,9 +98,7 @@ function bindSurvey({ node, params }) {
     e.preventDefault();
     if (state.saving || state.done || state !== surveyRun) return;
     capture();
-    const answers = state.answers.map((v) =>
-      typeof v === 'string' ? v.trim() || null : Array.isArray(v) && !v.length ? null : v,
-    );
+    const answers = cleanSurveyAnswers(state.answers);
     if (q.required && answers[i] === null) {
       error.textContent = 'Please answer this question to continue.';
       return;
@@ -122,12 +116,7 @@ function bindSurvey({ node, params }) {
     form.inert = true;
     try {
       if (!preview) await queueSurvey(state.id, survey.revision, answers);
-      state.done = true;
-      state.answers = [];
-      if (surveyRun !== state || !node.isConnected) return;
-      if (params.entering) continueAfterSurvey();
-      else if (params.ending || params.only) finish(true);
-      else visitorNav.refresh();
+      completeSurvey(ctx, state);
     } catch {
       error.textContent = 'Unable to save your answers on this device. Please try again.';
     } finally {
@@ -152,6 +141,9 @@ visitorNav.register('survey', {
   },
   beforeShow: renderSurvey,
   update: renderSurvey,
+  onHide(ctx) {
+    ctx.stopSurveyPhone?.();
+  },
   onReset() {
     surveyRun = null;
   },

@@ -75,6 +75,7 @@ pri radu sa sadržajem nalaze se u live/.
   live/status/<uuid>.json                  Poslednji izveštaj o sinhronizaciji
   live/analytics.log                        Jedan JSON red po završenoj poseti
   live/responses/<xx>/<id>.json            Jedno popunjavanje ankete
+  live/survey-links/<oznaka>.json          Kratkotrajne dozvole po ekranu
   live/scores/<uuid>.json                  Najbolji rezultat igre po poseti
   live/leaderboard.json                    Vrh rang-liste po igrama
 
@@ -312,10 +313,20 @@ Javni katalog nikada ne uključuje privatnu konfiguraciju editora.
 Obrazac iz Kenvue i Vanderlande ovde primenjujemo kroz zajedničke PHP
 funkcije za čitanje, zaključavanje i upis JSON-a. Svako popunjavanje
 ankete dobija sopstveni UUID, nezavisan od kontakta i posete. Čuvamo
-reviziju pitanja, broj uređaja, vreme i odgovore. Odgovor primljen posle
+reviziju pitanja, ekran, kanal, vreme predaje i prijema i odgovore.
+Odgovor sa kioska primljen posle
 promene pitanja proverava se prema reviziji sa uređaja. Ponovno slanje
 iste ankete vraća potvrdu. Drugi odgovori sa istim ID-jem se odbijaju.
 Izveštaj se gradi po reviziji tek kad ga otvori ovlašćeni korisnik.
+
+Za anketu telefonom važi ista šema pitanja, revizija i provera odgovora.
+Kiosk izdaje QR samo preko app/ajax.php i dozvole uparenog uređaja.
+survey-link.php prima jednokratnu predaju, proverava dozvolu ekrana,
+aktuelnu reviziju i rok na serveru. Samo prvi telefon može da preuzme
+kod za 90 sekundi. Njegova sesija traje do 10 minuta. Izlaz sa kioska
+otkazuje nepreuzeti QR. Preuzeta anketa može da se završi nezavisno.
+Telefon ne dobija katalog, kontakt ili ključ uređaja. Stari odgovori
+bez kanala pripadaju kiosku. Detalji su u todo/FORME-I-QR.md.
 
 Za upareni ekran na adresi /app/<uuid>/ PHP proverava privatnu dozvolu u
 live/devices/<uuid>.json, ključ, adresu i sajam pre otvaranja baze. Aplikacija
@@ -331,7 +342,7 @@ Za uredno objavljen sajam i važeću dozvolu sledeće operacije rade bez SQL-a
 - Prijem ankete, provera odgovora i čuvanje potvrde po uređaju.
 - Upis i čitanje rezultata rang-liste za tri igre.
 
-PHP kod je u show-files.php, display-runtime.php, survey.php i leaderboard.php.
+PHP kod je u show-files.php, display-runtime.php, survey.php, survey-link.php i leaderboard.php.
 Editor spaja live/analytics.log sa istorijom iz live/analytics/<prefiks>/<uuid>.json
 i baze. Klijenti do v62 šalju međustanja bez polja finished i za njih
 važi dosadašnji upis u zaseban JSON po poseti do nadogradnje aplikacije.
@@ -340,7 +351,7 @@ svakog reda sa UUID-om, bez učitavanja cele istorije u memoriju. Provera
 raste sa brojem poseta na tom sajmu. Izmeri je na ciljnom hostingu.
 
 Prvo uparivanje, obnova dozvole, stariji klijenti bez potrebnih zaglavlja,
-promena koda, provera koda osoblja na serveru, kontakti, QR unos, isporuke,
+promena koda, provera koda osoblja na serveru, kontakti, QR unos kontakata, isporuke,
 nagrade i prijava u editor još koriste MariaDB. Podaci za izveštaj ankete
 dolaze iz JSON-a nakon provere naloga i prava na sajam. Aplikacija ima
 lokalni red za neposlate podatke. Dok je baza nedostupna, ti zahtevi mogu
@@ -385,6 +396,7 @@ test/test-accounts.py          Provera oba kontrolera i ranijih adresa.
 test/test-show-layout.py       Prelazak na content/ i live/ i nastavak posle prekida.
 test/test-show-json.py         Katalog, mediji, status, posete, ankete i lista bez SQL-a.
 test/test-survey.py            Revizije anketa, izveštaji i zakašnjeli odgovori.
+test/verify-survey-phone.py    Jednokratni QR, oporavak veze i izvoz po kanalima.
 test/verify-two-screens.py     Jedan uređaj, dva prozora i lokalna rang-lista.
 test/verify-leaderboard.py     Dva igrača i poseban ekran u Chrome-u.
 test/verify-module-registry.py Novi moduli, Preview i dva offline uređaja.

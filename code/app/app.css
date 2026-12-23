@@ -428,3 +428,14 @@
   #pair .displayModes label { font-size: 13px; gap: 4px }
   #pair .displayModes svg { width: 15px }
 }
+
+.surveyPhone .phoneCode { width: min(70vw, 43dvh, 340px); margin: 0 auto 12px; }
+.surveyPhone .phoneState { max-width: 100% }
+.surveyPhone .surveyNav { flex-wrap: wrap; justify-content: center }
+.surveyPhone .surveyNav:empty { display: none }
+@media (max-width: 560px), (max-height: 520px) {
+  .surveyView .surveyNav { gap: 6px; flex-wrap: wrap }
+  .surveyView .surveyNav .btn { padding-inline: 10px; min-height: 44px; font-size: 14px }
+  .surveyView .surveyPhone { overflow: auto; gap: 10px }
+  .surveyView .surveyPhone h1 { font-size: 24px }
+}

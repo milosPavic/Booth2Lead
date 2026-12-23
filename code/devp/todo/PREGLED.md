@@ -1,6 +1,6 @@
 # Milan · pregled na telefonu
 
-Snimci su iz Chrome-a na testnom sajmu sa istim primerom sadržaja. Oznaka v1 je verzija testnog sajma. Na računaru je Milan v16 u aplikaciji v75.
+Snimci su iz Chrome-a na testnom sajmu sa istim primerom sadržaja. Oznaka v1 je verzija testnog sajma. Prikazana mapa je iz Milana v16. [Pregled ankete na telefonu i kiosku](FORME-I-QR.md#pregled) je dodat u v78.
 
 ## 1. USA Map
 
