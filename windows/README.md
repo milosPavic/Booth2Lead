@@ -10,6 +10,15 @@ Windows paket sadrži pokretač za postojeći Google Chrome. Google Chrome i .NE
 4. Instaliraj paket na izložbenom nalogu. Otvori **Booth2Lead Kiosk** na desktopu. Prvo povezivanje zahteva mrežu. Unesi kod sajma iz editora. Ako ima slobodnog mesta, server odmah povezuje uređaj. Sačekaj da se preuzmu svi fajlovi. Ako veza pukne tokom pripreme, pokušaj ponovo. Fajlovi koji su već sačuvani se koriste ponovo.
 5. Pri sledećem pokretanju odaberi sajam i pritisni **Next**. Opcija **Start last show in 10s** uključuje automatski nastavak. Bez mreže radi poslednja preuzeta verzija. Novi katalog se prikazuje između poseta tek kad su stigli svi potrebni fajlovi. Ostaviti aplikaciju otvorenu dok se kontakti, ankete i analitika ne pošalju. Pre brisanja profila proveriti oba statusa sinhronizacije.
 
+## Dva monitora na jednom računaru
+
+1. Poveži drugi monitor ili TV i u Windowsu odaberi **Extend**. U editoru uključi **Modules → Leaderboard** i bar jednu igru.
+2. Pokreni jednu aplikaciju. Prvi put poveži sajam dok imaš internet i sačekaj **Ready offline**. Na izboru sajma pritisni **Show + Board → Next**. Ako Chrome spreči otvaranje drugog prozora, dozvoli iskačuće prozore samo za adresu kioska i ponovo pritisni **Next**.
+3. Premesti prozor rang-liste na drugi monitor, pa pritisni ikonicu za ceo ekran gore desno. Glavni prozor ostaje za posetioce. Za ponovni izbor režima pritisni **F4** na uvodnom ekranu i unesi kod sajma. Time se zatvara i drugi prozor. Ako je neko zatvorio samo rang-listu, na glavnom uvodnom ekranu otvori **Ctrl + Alt + S**, unesi kod sajma i izaberi **Reopen leaderboard**.
+4. U režimu **Show + Board** oznaka **This PC** označava lokalne rezultate za taj sajam. Oba prozora koriste isti profil i jedan slot. Posle **Share score** lista odmah prikazuje izabranu igru, čak i bez veze. Povratak interneta šalje rezultate na server. Lokalna lista i dalje prikazuje samo rezultate tog računara.
+
+Za rang-listu koja objedinjuje više računara koristi **Leaderboard** na zasebno uparenom ekranu sa vezom do servera. Opcija `--profile=2` pravi nezavisan uređaj sa sopstvenim podacima.
+
 ## Dva načina prikaza
 
 - **Booth2Lead Kiosk** pokreće `--kiosk`. Ovo je podrazumevani način.

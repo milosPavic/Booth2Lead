@@ -124,7 +124,9 @@ Do tri nivoa, na primer **Furniture → Seating → Armchairs**. Na štandu Prod
 - **Show → Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir prati opciju **When tapped**.
 - **Leaderboard** na početnom izboru otvara samo rezultate, bez dodatnog checkboxa, Attract loop-a i ulaza u posetu. Dodir po igri bira njenu listu, a dodir po rezultatima ostavlja rang-listu na ekranu. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
 
-Svi ekrani dobijaju isti katalog. Prikaz proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
+- **Show + Board** otvara dva prozora na jednom računaru. Pokretač koristi jedan profil i jedan slot. Drugi prozor prikazuje osam najboljih lokalnih rezultata po igri i odmah prelazi na igru sa novim rezultatom. Oba prozora rade bez mreže posle prvog preuzimanja. Za proveru koristiti `test/verify-two-screens.py` i fizički TV u režimu Extend.
+
+Svi ekrani dobijaju isti katalog. Zajednička rang-lista proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
 
 Naredni koraci su opisani u [smernicama za JSON module](app_architecture.txt). Pre izlaska na sajam proveri dva stvarna uređaja na odvojenim mrežama i vidljivost TV ekrana sa udaljenosti.
 

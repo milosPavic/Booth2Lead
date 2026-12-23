@@ -8,6 +8,7 @@ Ova stranica je ulaz za planiranje razvoja, razgovore sa izlagačima i pregled p
 | --- | --- | --- |
 | 1 | Provereno na test serveru | **Clone show** iz All shows ili Show settings. Proveriti nov kod, v1, odvojene fajlove i prazan događaj. |
 | 2 | Provereno u Chrome-u | **Leaderboard** na ulazu otvara samo rezultate. U režimu **Show** uvodna rang-lista koristi When tapped. |
+| 2a | Provera na štandu | **Show + Board** radi lokalno na jednom računaru. Proveriti raspored i ceo ekran na dva fizička monitora u režimu Extend. |
 | 3 | Provereno u Chrome-u | **Map** sa oblastima, grupama bliskih tačaka i pretragom koja ističe pogodak. Proveriti desktop, telefon, povratak i rad bez mreže. |
 | 4 | Simulirano | **Bedževi**. Uporediti [protokole](SAJMOVI-I-API.md), odvojiti lokalno čitanje od pretrage po licenci. Za svaki aktivan događaj tražiti testni bedž. |
 | 5 | Sledeće | [Form creator i jednokratni QR](FORME-I-QR.md). Zadržati isti upitnik i izvoz na telefonu i kiosku. |

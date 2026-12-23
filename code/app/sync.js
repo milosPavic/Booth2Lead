@@ -115,7 +115,7 @@ const BoothSync = (() => {
       if (!d?.approved || d.blocked || !d.secret) continue;
       const catalog = await get('catalog', slug);
       if (catalog?.slug === slug)
-        saved.push({ slug, leaderboard: !!canRank?.(catalog), boardMode: d.boardMode === true, version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title, company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined });
+        saved.push({ slug, leaderboard: !!canRank?.(catalog), boardMode: d.boardMode === true, dualMode: d.dualMode === true, version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title, company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined });
     }
     return saved;
   }
@@ -181,6 +181,7 @@ const BoothSync = (() => {
         devices.put({ ...owner.result, approved: false, pendingRelease: true }, slug);
         catalogs.delete(slug);
         catalogs.delete(scanRange(slug, uuid));
+        catalogs.delete(boardKey(slug, uuid));
         catalogs.delete('@sync:' + slug);
         catalogs.delete('@staff:' + slug);
         catalogs.delete('@attempts:' + slug);
@@ -316,6 +317,28 @@ const BoothSync = (() => {
     const failed = await working;
     if (slug ? failed.has(slug) : failed.size) throw Error('Sync pending');
   }
+  // Only shared names and results appear on the local display. The same
+  // transaction queues the original round for independent server scoring.
+  const boardKey = (slug, uuid) => ['board', slug, uuid];
+  async function saveScore(row, points) {
+    const { slug, device, game, id, name, ts } = row;
+    const key = boardKey(slug, device);
+    await transaction(['outbox','catalog'], (outbox, tx) => {
+      const catalog = tx.objectStore('catalog');
+      const read = catalog.get(key);
+      read.onsuccess = () => {
+        const boards = read.result || {};
+        const rows = boards[game] || [];
+        const previous = rows.find(entry => entry.id === id);
+        if (previous && previous.score >= points) return;
+        boards[game] = [...rows.filter(entry => entry.id !== id), {id, name, score:points, ts}]
+          .sort((a,b) => b.score - a.score || a.ts - b.ts || a.id.localeCompare(b.id)).slice(0, 8);
+        catalog.put(boards, key);
+        outbox.put(row, [slug, id]);
+      };
+    });
+    scheduleSync();
+  }
   async function save(rows) {
     const batch = structuredClone(rows);
     await transaction('outbox', (s) => {
@@ -354,6 +377,8 @@ const BoothSync = (() => {
     active: () => get('catalog', '@active'),
     activate: (slug) => put('catalog', '@active', slug),
     save,
+    saveScore,
+    localScores: (slug, uuid) => get('catalog', boardKey(slug, uuid)),
     flush,
     catalog: (slug) => get('catalog', slug),
     storeCatalog: (s) => put('catalog', s.slug, s),

@@ -146,8 +146,9 @@ function moduleSettings(id) {
   let content = definition.visitor ? fields(definition.fields || [], show.moduleContent?.[id] || {}) : '';
   if (id === 'leaderboard') content = `<section class="captureStep"><h3>Live scores</h3>
     <p>After a win, players can share their first name or nickname and an optional last initial. Only the best shared round per game and visit counts.</p>
-    <p>On a second display, select this show and choose <b>Leaderboard</b>. It rotates through the top 8 for each game. Each connected display uses one slot.</p>
-    <p class="hint">Live standings need internet. Kiosks save scores offline and send them when reconnected.</p>
+    <p><b>One PC, two monitors</b> · Choose <b>Show + Board</b> to display this PC’s top 8 per game in a second window. Both windows work offline and share one slot.</p>
+    <p><b>Multiple devices</b> · Choose <b>Leaderboard</b> on a separate connected screen to combine scores across kiosks. Each paired device uses one slot.</p>
+    <p class="hint">Kiosks upload saved scores when they reconnect.</p>
     ${showCatalog(show).games.cards.length ? '' : '<p class="hint">Enable a playable game in Games to use the leaderboard.</p>'}</section>`;
   if (id === 'checkin') content = checkinSettings();
   if (id === 'basket') content = deliverySettings() +

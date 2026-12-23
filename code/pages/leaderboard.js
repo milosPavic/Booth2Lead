@@ -4,12 +4,66 @@
 function hasLeaderboard(s) {
   return !!s.modules?.leaderboard && activeSurvey(s)?.placement !== 'only' && showCatalog(s).games.cards.length > 0;
 }
-function displayModes(board) {
+function displayModes(owner) {
+  const desktop = isDesktopDevice();
+  const board = owner.boardMode, dual = desktop && owner.dualMode && !board;
   return `<div class="displayModes" role="group" aria-label="Display mode">
-    <label><input type="radio" name="displayMode" value="show" ${board ? '' : 'checked'}>${icon('monitor',18)}Show</label>
+    <label><input type="radio" name="displayMode" value="show" ${board || dual ? '' : 'checked'}>${icon('monitor',18)}Show</label>
     <label><input type="radio" name="displayMode" value="board" ${board ? 'checked' : ''}>${icon('chart-no-axes-column',18)}Leaderboard</label>
-  </div>`;
+    ${desktop ? `<label><input type="radio" name="displayMode" value="dual" ${dual ? 'checked' : ''}>${icon('copy',16)}Show + Board</label>` : ''}
+  </div>${desktop ? '<p class="dualHint">Two windows on this PC · Local scores work offline</p>' : ''}`;
 }
+
+// Only the launcher opens a companion. Reuse the actual leaderboard page
+// and its lifecycle in a second host, with no visitor routes or URL state.
+const secondScreen = (() => {
+  let popup, boardNav, ready = false, running = false;
+  function clear() {
+    boardNav?.clear();
+    boardNav = null;
+    ready = false;
+  }
+  function close() {
+    running = false;
+    clear();
+    popup?.close();
+    popup = null;
+    window.removeEventListener('message', loaded);
+    window.removeEventListener('pagehide', close);
+  }
+  function loaded(event) {
+    if (event.source !== popup || event.origin !== location.origin || event.data !== 'b2l-board-ready') return;
+    if (popup.closed || popup.location.href !== new URL('./app/board.html', document.baseURI).href) return;
+    clear();
+    ready = true;
+    popup.addEventListener('pagehide', clear, {once:true});
+    if (running) render();
+  }
+  function open() {
+    if (popup && !popup.closed) return true;
+    close();
+    // Called directly from Next so Chrome can associate this window with the tap.
+    popup = window.open('./app/board.html', '_blank', 'popup,width=1100,height=720');
+    if (!popup || popup.closed) {
+      notify('Allow pop-ups for Booth2Lead, then tap Next to open the second window.');
+      return false;
+    }
+    window.addEventListener('message', loaded);
+    window.addEventListener('pagehide', close);
+    return true;
+  }
+  function render() {
+    if (!hasLeaderboard(show) || !popup || popup.closed) return close();
+    running = true;
+    if (!ready) return;
+    if (!boardNav) {
+      boardNav = new PageNavigator(popup.document.getElementById('root'));
+      boardNav.register('leaderboard', visitorNav.pages.get('leaderboard'));
+    }
+    boardNav.navigate('leaderboard', { companion:true });
+  }
+  return {open, render, close, isOpen: () => !!popup && !popup.closed};
+})();
 
 // Keep a private key per game, never attached to a lead, survey or analytics row.
 const sharedRounds = new WeakMap();
@@ -54,8 +108,9 @@ function shareWinningScore(ctx, log, button) {
     const id = previous?.id || crypto.randomUUID();
     try {
       if (!preview) {
-        await BoothSync.save([{ kind:'score', slug:key, device:device.uuid, version:show.version, id, name,
-          game:log.game, value:log.moves ?? log.seconds ?? log.wins ?? log.segment ?? log.value, ties:log.ties, ts:Date.now() }]);
+        await BoothSync.saveScore({ kind:'score', slug:key, device:device.uuid, version:show.version, id, name,
+          game:log.game, value:log.moves ?? log.seconds ?? log.wins ?? log.segment ?? log.value, ties:log.ties, ts:Date.now() }, log.points);
+        window.dispatchEvent(new CustomEvent('local-score', { detail: log.game }));
         flush();
       }
       entries.set(log.game, { id, points:log.points });
@@ -65,6 +120,7 @@ function shareWinningScore(ctx, log, button) {
       saved.className = 'scoreSaved';
       saved.setAttribute('role', 'status');
       saved.textContent = preview ? 'Preview only · No score shared' :
+        device.dualMode ? 'Shared on this PC' :
         navigator.onLine ? 'Score saved for leaderboard' : 'Saved · Will share when online';
       button.replaceWith(saved);
     } catch {
@@ -83,7 +139,7 @@ function boardRows(rows) {
     return `<li data-rank="${rank}"><b>${rank}</b><strong>${esc(name)}</strong><span>${score} <small>pts</small></span></li>`;
   }).join('')}</ol>`;
 }
-// Reuse only a confirmed snapshot of this show. Never invent a standing offline.
+// Only the online view reuses a confirmed server snapshot.
 let lastBoard;
 function boardMarkup(s, b, mode, sample = false) {
   const prompt = mode === 'idle' ? `<button class="boardPrompt">Tap to explore ${icon('arrow-right',22)}</button>` : '';
@@ -110,16 +166,20 @@ visitorNav.register('leaderboard', {
     const b = activeBrand();
     ctx.node.innerHTML = boardMarkup(show, b, ctx.params.mode || 'screen', preview);
     paintBrand(ctx.node.firstElementChild, b);
+    if (ctx.params.companion) {
+      ctx.node.querySelector('header').insertAdjacentHTML('beforeend', ib('expandBoard','maximize','Full screen','outline'));
+    }
   },
   onShow(ctx) {
     const { node, signal } = ctx;
     const screen = !ctx.params.mode;
+    const local = !preview && device.dualMode;
     const games = screen && !hasLeaderboard(show) ? [] : availableItems().games.cards;
     const tabs = node.querySelector('.boardTabs');
     const status = node.querySelector('.boardSignal');
     const area = node.querySelector('.boardStandings');
     const idleBoard = ctx.params.mode === 'idle';
-    const cached = !preview && lastBoard?.slug === show.slug && lastBoard?.version === show.version ? lastBoard : null;
+    const cached = !preview && !local && lastBoard?.slug === show.slug && lastBoard?.version === show.version ? lastBoard : null;
     let boards = cached?.boards || {}, current = games[0]?.id, fresh = cached?.time || 0, waiting = false;
     if (preview) {
       boards = Object.fromEntries(games.map((g) => [g.id, []]));
@@ -178,6 +238,28 @@ visitorNav.register('leaderboard', {
     }
     if (!idleBoard) ctx.onClick('[data-board-game]', (target) => { current = target.dataset.boardGame; render(); rotate(); });
     if (preview) { render(); rotate(); return; }
+    if (local) {
+      const refresh = async (event) => {
+        try {
+          const entries = await BoothSync.localScores(key, device.uuid);
+          if (signal.aborted) return;
+          boards = Object.fromEntries(games.map(g => [g.id, entries?.[g.id] || []]));
+          // Start on a game with results and immediately show a newly shared round.
+          current = event?.detail || games.find(g => boards[g.id].length)?.id || games[0]?.id;
+          fresh = Date.now();
+          status.textContent = 'This PC';
+          status.dataset.live = 'true';
+          render();
+          rotate();
+        } catch {
+          status.dataset.live = 'false';
+          status.textContent = 'Local scores unavailable';
+        }
+      };
+      ctx.on(window, 'local-score', refresh);
+      refresh();
+      return;
+    }
     ctx.on(window, 'online', poll);
     ctx.on(window, 'offline', offline);
     render();

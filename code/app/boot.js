@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-76';
+const shellRevision = 'display-77';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -25,7 +25,7 @@ let connecting = false,
 let locked = false, refreshing = false, removing = false;
 let repairCache = false;
 let updateOnStart = true;
-function defaultStartupUpdates() {
+function isDesktopDevice() {
   // Keep Windows touch displays on the desktop default. iPadOS can report MacIntel.
   return !(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -74,6 +74,7 @@ function rememberDisplay(uuid = '', url = '', query = '') {
 async function lockDisplay(err) {
   if ((!err.blocked && !err.disconnected) || locked || removing) return;
   locked = true;
+  if (device.dualMode) secondScreen.close();
   $('#staffGate')?.close();
   $('#removeDialog')?.close();
   connected = false;
@@ -438,6 +439,7 @@ function applyStaged(inPlace = false) {
   content = 'ready';
   if (connected) {
     document.title = show.company + ' · Booth2Lead';
+    if (device.dualMode) secondScreen.render();
     if (!live && device.boardMode) visitorNav.navigate('leaderboard');
     else if (live || (inPlace && visitorNav.current?.name === 'welcome')) visitorNav.refresh();
     else returnToIdle();
@@ -585,6 +587,7 @@ function display(page) {
   connected = true;
   visitorNav.trackUrl = localRefreshKeys;
   document.title = show.company + ' · Booth2Lead';
+  if (device.dualMode) secondScreen.render();
   if (device.boardMode) visitorNav.navigate('leaderboard');
   else if (!restorePage(page)) returnToIdle();
   scheduleReport();
@@ -663,6 +666,8 @@ async function showStaff() {
  <button id="localScans" class="btn outline" type="button" hidden></button>
  <div class="syncActions"><button class="btn dark" id="manualSync" type="button">Sync with server</button>
  <button class="btn outline" id="refreshApp" type="button">${icon('refresh-cw', 17)}Refresh app</button></div>
+ ${device.dualMode && hasLeaderboard(show) && !secondScreen.isOpen() ?
+   '<button id="reopenBoard" type="button" class="btn outline">Reopen leaderboard</button>' : ''}
  <p class="refreshStatus" role="status"></p>
  <div class="foot"><button class="btn outline" id="changeShow" type="button">Change show</button>${btn('fullscreen', 'Full screen', 'maximize', 'outline')}</div>${removeControl()}</div>`,
   );
@@ -682,6 +687,11 @@ async function showStaff() {
       setTimeout(()=>URL.revokeObjectURL(link.href),1000);
     } catch { notify('Could not open the scan backup.'); }
   };
+  $('#reopenBoard')?.addEventListener('click', () => {
+    if (!secondScreen.open()) return;
+    secondScreen.render();
+    closeDialog();
+  });
   $('#manualSync').onclick = async () => {
     const button = $('#manualSync');
     button.disabled = true;
@@ -718,7 +728,8 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
     rememberDisplay();
     return pairScreen(true);
   }
-  if (refreshed?.resume && selected !== -1 && saved[selected].slug === refreshed.slug)
+  if (refreshed?.resume && selected !== -1 && saved[selected].slug === refreshed.slug &&
+      (!saved[selected].dualMode || secondScreen.open()))
     return startSaved(refreshed.slug, refreshed);
   const auto = await BoothSync.autoStart();
   root.innerHTML = `<section id="pair" class="chooser"><div class="pairCard">
@@ -756,12 +767,14 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
     const active = () => saved[Number(menu.querySelector('input[name=saved]:checked').value)];
     const paintModes = () => {
       modes.hidden = !active().leaderboard;
-      modes.innerHTML = modes.hidden ? '' : displayModes(active().boardMode);
+      modes.innerHTML = modes.hidden ? '' : displayModes(active());
     };
     $('.savedShows').addEventListener('change', paintModes);
     modes.addEventListener('change', () => {
       cancel();
-      active().boardMode = modes.querySelector('[name=displayMode]:checked').value === 'board';
+      const mode = modes.querySelector('[name=displayMode]:checked').value;
+      active().boardMode = mode === 'board';
+      active().dualMode = mode === 'dual';
     });
     paintModes();
   }
@@ -813,8 +826,13 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
   next.onclick = () => {
     cancel();
     const choice = saved[Number(menu.querySelector('input[name=saved]:checked').value)];
+    const mode = choice.leaderboard ? menu.querySelector('[name=displayMode]:checked').value : 'show';
+    if (mode === 'dual' && !secondScreen.open()) return;
     root.innerHTML = '<div class="loading" role="status">Starting…</div>';
-    startSaved(choice.slug, null, choice.leaderboard && choice.boardMode).catch(startupError);
+    startSaved(choice.slug, null, mode).catch(err => {
+      if (mode === 'dual') secondScreen.close();
+      startupError(err);
+    });
   };
   $('#enterCode').onclick = () => { cancel(); pairScreen(true); };
   if (!manual && auto && selected !== -1 && saved[selected].slug === last) {
@@ -871,13 +889,22 @@ function desktopSetup(pad) {
       start.textContent = 'Start show';
       start.onclick = () => display();
       if (hasLeaderboard(show)) {
-        card.querySelector('.setupHint').textContent = 'Live scores need an internet connection.';
-        card.insertAdjacentHTML('beforeend', displayModes(device.boardMode));
+        card.querySelector('.setupHint').textContent = 'Scores from other devices need a connection.';
+        card.insertAdjacentHTML('beforeend', displayModes(device));
         start.textContent = 'Next';
         start.onclick = async () => {
-          device.boardMode = card.querySelector('input[name=displayMode]:checked').value === 'board';
-          await BoothSync.mark(key, device);
-          display();
+          const mode = card.querySelector('input[name=displayMode]:checked').value;
+          if (mode === 'dual' && !secondScreen.open()) return;
+          start.disabled = true;
+          device.boardMode = mode === 'board';
+          device.dualMode = mode === 'dual';
+          try {
+            await BoothSync.mark(key, device);
+            display();
+          } catch (err) {
+            if (device.dualMode) secondScreen.close();
+            startupError(err);
+          }
         };
       }
       card.append(start);
@@ -1088,13 +1115,16 @@ function scheduleReconnect() {
   }, 18000 + Math.random() * 4000);
 }
 scheduleReconnect();
-async function startSaved(slug, refreshed, boardMode) {
+async function startSaved(slug, refreshed, mode) {
   const catalog = await BoothSync.catalog(slug);
   const owner = await BoothSync.device(slug);
-  if (catalog?.slug !== slug || !owner.approved || owner.blocked || !owner.secret)
+  if (catalog?.slug !== slug || !owner.approved || owner.blocked || !owner.secret) {
+    if (mode === 'dual' || owner.dualMode) secondScreen.close();
     return chooseShow(true);
-  if (boardMode !== undefined && !!owner.boardMode !== !!boardMode) {
-    owner.boardMode = !!boardMode;
+  }
+  if (mode !== undefined && (!!owner.boardMode !== (mode === 'board') || !!owner.dualMode !== (mode === 'dual'))) {
+    owner.boardMode = mode === 'board';
+    owner.dualMode = mode === 'dual';
     await BoothSync.mark(slug, owner);
   }
   await BoothSync.activate(slug);
@@ -1149,7 +1179,7 @@ async function startSaved(slug, refreshed, boardMode) {
     BoothSync.flush().catch(() => {});
   }
   const preference = await BoothSync.updateOnStart();
-  updateOnStart = preference ?? defaultStartupUpdates();
+  updateOnStart = preference ?? isDesktopDevice();
   if (preference == null) await BoothSync.setUpdateOnStart(updateOnStart);
   if ((updateOnStart || preferred) && !manual && !refreshed && await syncOnLaunch(preferred, previous)) return;
   await chooseShow(manual || !!refreshed || !!preferred, refreshed, null, preferred);

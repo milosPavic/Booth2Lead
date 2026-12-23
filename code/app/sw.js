@@ -2,12 +2,14 @@
 importScripts('../app/sync.js');
 // The previous worker URL imports this file too. Both scopes cache the same shell.
 const appRoot = new URL('../app/', self.location.href);
-const shell = 'b2l-display-shell-76';
+const shell = 'b2l-display-shell-77';
 const home = new URL('./', self.location.href).pathname;
 const files = [
   './',
   './manifest.webmanifest',
   './boot.js',
+  './board.html',
+  './board.js',
   './startup.js',
   './staff.js',
   './record.js',

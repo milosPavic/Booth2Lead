@@ -32,6 +32,8 @@ Pokreni `node test/test-display-url.cjs` za proveru URL-a i kolačića pri pokre
 
 Za dodatnu lokalnu proveru postavi promenljivu okruženja `B2L_SIMULATE_DISPLAYS` na `1500` samo za taj test. Osam klijenata prvo šalje statuse za 1.500 različitih uređaja, zatim čita rang-listu za iste uređaje. Izlaz sadrži trajanje, broj zahteva po sekundi i p95 za svaku grupu. Kapacitet hostinga treba proveriti zasebno.
 
+`python test/verify-two-screens.py` proverava dva prozora istog kioska, rad bez mreže, pamćenje rezultata posle ponovnog pokretanja, prikaz preko celog ekrana i naknadno slanje na server.
+
 `python test/verify-leaderboard.py` proverava podešavanja editora, Preview, zaseban ekran, dva igrača, poslednji prikaz bez mreže, sinhronizaciju, timeout, izlaz za osoblje i blokiranje uređaja na testnom serveru.
 
 `python test/verify-module-registry.py` dodaje tekstualni i interaktivni tab samo u privremenu kopiju koda. Proverava podešavanja u editoru, validaciju na serveru, Preview, rad bez mreže na dva uređaja, reset posete, slanje brojača po povratku veze i isključivanje taba. Potrebna je ista testna baza kao za ostale testove kioska.

@@ -257,18 +257,31 @@ sačuvano stanje ide u red za slanje. Web Locks štiti posetu otvorenu u
 drugom prozoru. Kontakt, anketa, nagrada i rang-lista imaju odvojene
 zapise i njihovo slanje ne čeka da se poseta završi.
 
-Na ulazu ponudi Show i Leaderboard samo kada je funkcija uključena i
+Izbor između Show i Leaderboard ponudi samo kada je funkcija uključena i
 postoji igra. Zapamti lokalni izbor. Posetilac dobrovoljno deli ime ili
 nadimak i opcioni inicijal posle pobede. Rangiranje koristi najbolju
 podeljenu rundu po igri u jednoj poseti. Nagrade imaju odvojena pravila.
 
 Leaderboard se otvara iz Games, kao Attract loop ili kao poseban ekran.
-Dok je vidljiv proverava server na pet sekundi. Posle prekida označava
+Zajednička lista proverava server na pet sekundi dok je vidljiva. Posle prekida označava
 poslednje rezultate kao zastarele. Oporavak veze pokreće novu proveru.
 U režimu Show dodir na uvodnu rang-listu vodi na podešeni ulaz.
 Izbor Leaderboard na startu otvara isključivo rezultate. Taj prikaz preskače
 Attract loop, ostaje na rang-listi posle dodira i sinhronizacije
 i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
+
+Show + Board je lokalni prikaz na dva monitora istog računara. Kiosk
+otvara drugi prozor i koristi isti modul leaderboard sa zasebnim
+PageNavigator-om. Uparivanje, sesija, slanje i slot pripadaju glavnom
+prozoru. Drugi prozor nema pristupne parametre u adresi. Ne pravi posete.
+Zatvara se pri izlasku sa sajma ili opozivu uređaja.
+
+Pri deljenju rezultata jedna IndexedDB transakcija upisuje red za slanje
+i lokalnih osam najboljih po igri, odvojeno po UUID-u sajma i uređaja.
+Prikazuju se samo dobrovoljno podeljena imena i bodovi. Posle upisa
+osveži lokalne prikaze bez provere servera. Uklanjanje sajma briše i
+lokalnu listu. Po povratku veze server sam računa bodove iz izvorne
+runde prema pravilima njene verzije. Lokalna lista ostaje lokalna.
 
 
 7. Provera pre objave
@@ -371,6 +384,7 @@ test/test-accounts.py          Provera oba kontrolera i ranijih adresa.
 test/test-show-layout.py       Prelazak na content/ i live/ i nastavak posle prekida.
 test/test-show-json.py         Katalog, mediji, status, posete, ankete i lista bez SQL-a.
 test/test-survey.py            Revizije anketa, izveštaji i zakašnjeli odgovori.
+test/verify-two-screens.py     Jedan uređaj, dva prozora i lokalna rang-lista.
 test/verify-leaderboard.py     Dva igrača i poseban ekran u Chrome-u.
 test/verify-module-registry.py Novi moduli, Preview i dva offline uređaja.
 test/verify-analytics.py       Odvajanje poseta, pregleda i kontakata.

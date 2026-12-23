@@ -388,14 +388,26 @@
   #staffGate .gateActions { grid-column: 1; align-self: start }
 }
 
+:fullscreen .liveBoard [data-act=expandBoard] { display: none }
+#pair .dualHint { display: none; text-align: center; margin: 6px 0 0; font-size: 13px }
+#pair .displayModes:has([value=dual]:checked) + .dualHint { display: block }
 #pair .displayModes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: 4px;
   margin: 12px 0 4px;
   padding: 4px;
   border-radius: 13px;
   background: #f0f1f3;
+}
+#pair .displayModes:has([value=dual]) {
+  grid-template-columns: .8fr 1.15fr 1.05fr;
+}
+#pair .displayModes:has([value=dual]) label { font-size: 14px; gap: 4px }
+@media (max-width: 470px), (max-height: 540px) {
+  #pair .displayModes:has([value=dual]) svg { display: none }
+  #pair .displayModes:has([value=dual]) label { font-size: 13px; text-align: center }
 }
 #pair .displayModes label {
   position: relative;

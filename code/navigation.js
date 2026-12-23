@@ -126,7 +126,7 @@ class PageNavigator {
   }
   // Listeners survive a redraw of this page, never a transition away from it.
   createContext(name, page, params) {
-    const node = document.createElement('div');
+    const node = (this.host.ownerDocument || document).createElement('div');
     node.dataset.page = name;
     const controller = new AbortController();
     const { signal } = controller;
@@ -168,7 +168,7 @@ class PageNavigator {
     this.syncUrl();
     this.fire(ctx, 'onShow');
     this.hide(old);
-    window.scrollTo(0, 0);
+    (this.host.ownerDocument?.defaultView || window).scrollTo(0, 0);
     this.onNavigate?.(ctx);
   }
   refresh() {
