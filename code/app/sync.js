@@ -115,7 +115,7 @@ const BoothSync = (() => {
       if (!d?.approved || d.blocked || !d.secret) continue;
       const catalog = await get('catalog', slug);
       if (catalog?.slug === slug)
-        saved.push({ slug, leaderboard: !!canRank?.(catalog), boardMode: d.boardMode === true, scoresOnly: d.scoresOnly === true, version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title, company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined });
+        saved.push({ slug, leaderboard: !!canRank?.(catalog), boardMode: d.boardMode === true, version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title, company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined });
     }
     return saved;
   }

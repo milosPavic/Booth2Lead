@@ -23,7 +23,7 @@ function productEditor() {
     empty(
       'package-open',
       'Create your first product page',
-      'Add a photo, product details and related materials from your library.',
+      'Add a photo, product details and related content from your library.',
       '',
     )
   }</div>`;
@@ -47,7 +47,7 @@ function productForm(existing) {
   <div class="mediaPick"><strong>Product image</strong><p class="hint">Use the first available linked image or upload a cover.</p>
   <div id="coverFile">${p.cover ? `<img src="${esc(p.cover)}" alt="Current cover">` : ''}<input type="file" name="photo" aria-label="Product image" accept="image/jpeg,image/png,image/webp"></div>
   ${p.cover ? '<label class="tick"><input name="clear" type="checkbox">Remove cover</label>' : ''}
-  <div class="pickhead"><strong>Related media</strong><small id="productCount"></small></div>
+  <div class="pickhead"><strong>Related content</strong><small id="productCount"></small></div>
   ${
     show.media.length
       ? `<label class="search">${icon('search', 17)}<input type="search" name="find" placeholder="Search library" aria-label="Search library"></label>
@@ -123,7 +123,7 @@ async function changeProduct(action, id) {
   if (action === 'productRemove')
     return dialog(
       'Delete product?',
-      `<div class="pad"><p>Remove “${esc(p.title)}”? Related media will stay in your library.</p><div class="foot">${btn('close', 'Cancel', '', 'outline') + btn('productDelete:' + p.id, 'Delete product', 'trash-2', 'dark')}</div></div>`,
+      `<div class="pad"><p>Remove “${esc(p.title)}”? Related content will stay in your library.</p><div class="foot">${btn('close', 'Cancel', '', 'outline') + btn('productDelete:' + p.id, 'Delete product', 'trash-2', 'dark')}</div></div>`,
     );
   if (action === 'productDelete') products.splice(i, 1);
   if (action === 'productToggle') products[i] = { ...p, visible: !p.visible };

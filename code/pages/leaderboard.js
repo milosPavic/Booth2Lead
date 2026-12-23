@@ -4,11 +4,11 @@
 function hasLeaderboard(s) {
   return !!s.modules?.leaderboard && activeSurvey(s)?.placement !== 'only' && showCatalog(s).games.cards.length > 0;
 }
-function displayModes(board, scoresOnly) {
+function displayModes(board) {
   return `<div class="displayModes" role="group" aria-label="Display mode">
     <label><input type="radio" name="displayMode" value="show" ${board ? '' : 'checked'}>${icon('monitor',18)}Show</label>
     <label><input type="radio" name="displayMode" value="board" ${board ? 'checked' : ''}>${icon('chart-no-axes-column',18)}Leaderboard</label>
-  </div><label class="scoresOnly"><input type="checkbox" name="scoresOnly" ${scoresOnly ? 'checked' : ''}>Display scores only</label>`;
+  </div>`;
 }
 
 // Keep a private key per game, never attached to a lead, survey or analytics row.
@@ -113,18 +113,19 @@ visitorNav.register('leaderboard', {
   },
   onShow(ctx) {
     const { node, signal } = ctx;
-    const games = availableItems().games.cards;
+    const screen = !ctx.params.mode;
+    const games = screen && !hasLeaderboard(show) ? [] : availableItems().games.cards;
     const tabs = node.querySelector('.boardTabs');
     const status = node.querySelector('.boardSignal');
     const area = node.querySelector('.boardStandings');
     const idleBoard = ctx.params.mode === 'idle';
     const cached = !preview && lastBoard?.slug === show.slug && lastBoard?.version === show.version ? lastBoard : null;
-    let boards = cached?.boards || {}, current = games[0].id, fresh = cached?.time || 0, waiting = false;
+    let boards = cached?.boards || {}, current = games[0]?.id, fresh = cached?.time || 0, waiting = false;
     if (preview) {
       boards = Object.fromEntries(games.map((g) => [g.id, []]));
       fresh = Date.now();
     }
-    ctx.onAction('backGames', () => visitorNav.navigate('games'));
+    if (ctx.params.mode === 'visit') ctx.onAction('backGames', () => visitorNav.navigate('games'));
     if (idleBoard) ctx.on(node, 'click', (event) => {
       if (!modal.open && !event.defaultPrevented && !event.target.closest('[data-act="exitpreview"]')) enterFromLoop();
     });
@@ -135,7 +136,8 @@ visitorNav.register('leaderboard', {
         `<button type="button" ${idleBoard ? 'tabindex="-1"' : ''} data-board-game="${g.id}" aria-pressed="${g.id === current}">${icon(g.icon,21)}${esc(g.title)}</button>`
       ).join('');
       area.innerHTML = !fresh ? '<p class="boardNotice">Waiting for live scores…</p>' :
-        current ? boardRows(boards[current]) : '<p class="boardNotice">Leaderboard unavailable</p>';
+        !current ? '<p class="boardNotice">Leaderboard unavailable</p>' :
+        screen && !boards[current].length ? '<p class="boardNotice">No scores yet</p>' : boardRows(boards[current]);
     }
     function offline() {
       status.dataset.live = 'false';

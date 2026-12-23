@@ -111,6 +111,7 @@ with sync_playwright() as pw:
         p.evaluate("window.hitCount=0; document.addEventListener('animationstart',e=>{if(e.animationName==='mapHit')window.hitCount++})")
         p.locator('.locationPin').tap()
         expect(p.locator('.productDetail')).to_be_visible()
+        expect(p.locator('.productDetail .related')).to_have_text('Related content')
         assert p.evaluate('hitCount')==1
         assert 'page=map' in p.url and 'id=linea' in p.url,p.url
         assert p.evaluate('session.productViews.at(-1).productId')=='linea'
@@ -145,6 +146,15 @@ with sync_playwright() as pw:
         assert not errors,errors
         c.close()
         print('PASS offline map, private branch, product, media, analytics and basket',w,h)
+    # Empty product fields leave no headers, placeholders or reserved image column.
+    assert editor.evaluate("""() => {
+        const product = {id:'sample', title:'Location', items:[], subtitle:' ', description:' ', specs:'  ', cover:''};
+        const detail = document.createElement('div');
+        detail.innerHTML = productPage(show,{products:[product],items:[]},{name:'product',params:{id:product.id}});
+        return detail.querySelector('.productIntro h1').textContent==='Location'
+          && !detail.querySelector('.thumb,h2,h3,p,ul,.related,.mediaCards');
+    }""")
+    print('PASS product fields, images and related content render only when present')
     # In the editor, group the current pins via a collection and add a third level.
     editor.goto(URL+'studio.php?show='+slug+'&page=map')
     for title in ('Illinois','Chicago area'):

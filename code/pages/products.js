@@ -32,26 +32,21 @@ function productPage(s, avail, ctx) {
     const p = products.find((x) => x.id === ctx.params.id);
     if (p) {
       const media = relatedMedia(p, items);
+      const image = productImageSource(p, items);
+      const subtitle = p.subtitle?.trim(), description = p.description?.trim();
+      const specs = (p.specs || '').split('\n').map(line=>line.trim()).filter(Boolean);
       return `<section class="content productDetail" data-page-scroll><div class="productNav">${btn(ctx.params.fromMap ? 'backToMap' : 'browse:products', 'Back', 'chevron-left', 'outline')}<div class="productPager"></div></div>
-      <div class="productIntro"><div class="thumb">${productImage(p, items)}</div><div><h1>${esc(p.title)}</h1>${productCart(p)}
-      ${p.subtitle ? `<h2>${esc(p.subtitle)}</h2>` : ''}${p.description ? `<p>${esc(p.description)}</p>` : ''}
-      ${
-        p.specs
-          ? `<h3>Specifications</h3><ul>${p.specs
-              .split('\n')
-              .filter((x) => x.trim())
-              .map((x) => `<li>${esc(x)}</li>`)
-              .join('')}</ul>`
-          : ''
-      }</div></div>
-      ${media.length ? `<h2 class="related">Related materials</h2>${mediaTiles(s, media)}` : ''}</section>`;
+      <div class="productIntro">${image ? `<div class="thumb"><img src="${esc(image)}" alt=""></div>` : ''}<div><h1>${esc(p.title)}</h1>${productCart(p)}
+      ${subtitle ? `<h2>${esc(subtitle)}</h2>` : ''}${description ? `<p>${esc(description)}</p>` : ''}
+      ${specs.length ? `<h3>Specifications</h3><ul>${specs.map(line=>`<li>${esc(line)}</li>`).join('')}</ul>` : ''}</div></div>
+      ${media.length ? `<h2 class="related">Related content</h2>${mediaTiles(s, media)}` : ''}</section>`;
     }
   }
   const filters = collectionFilters(avail, 'products'),
     chosen = filters.find((g) => g.id === category);
   const list = collectionEntries(avail, 'products', category);
   const cards = list.map(p => catalogCard({
-    title: p.title, subtitle: p.subtitle || 'View product', image: productImage(p, items),
+    title: p.title, subtitle: p.subtitle?.trim(), image: productImage(p, items),
     action: 'openProduct:' + p.id, arrow: !s.modules.basket, control: productCart(p, true),
   }));
   return `<section class="content catalogPane">${catalogBar(filters, 'Products', 'All products', avail, category)}${chosen?.description ? `<p class="intro">${esc(chosen.description)}</p>` : ''}<booth-scroll label="products"><div class="grid browse">${cards.join('')}</div></booth-scroll></section>`;

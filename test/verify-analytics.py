@@ -78,6 +78,9 @@ with sync_playwright() as engine:
     a,b=connect(1),connect(2)
     assert a.evaluate('device.uuid')!=b.evaluate('device.uuid')
     assert a.evaluate('show.slug')==b.evaluate('show.slug')==s['showId']
+    catalog = '() => { const {products, items, groups} = showCatalog(show); return {products, items, groups} }'
+    assert a.evaluate(catalog)==b.evaluate(catalog)
+    print('PASS identical products, media and collections on both devices')
     assert not rows()
     act(a,'begin:products')
     act(a,'guest')

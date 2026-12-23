@@ -119,7 +119,7 @@ function catalogCard({ title, subtitle, image, action, game, arrow = false, cont
     <button type="button" class="openGroup" ${target}>
       <span class="thumb">${image}</span>
       <span class="groupInfo"><strong class="groupName">${esc(title)}</strong>
-        <small>${esc(subtitle)}${arrow ? icon('arrow-right', 20) : ''}</small>
+        ${subtitle || arrow ? `<small>${esc(subtitle || '')}${arrow ? icon('arrow-right', 20) : ''}</small>` : ''}
       </span>
     </button>${control}${footer}
   </article>`;

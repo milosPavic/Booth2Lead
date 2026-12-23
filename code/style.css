@@ -2678,6 +2678,9 @@ body:has(dialog[open]) {
   gap: 4vw;
   align-items: start;
 }
+.productIntro > :only-child {
+  grid-column: 1 / -1;
+}
 .productIntro .thumb {
   border-radius: 14px;
   aspect-ratio: 1.25;

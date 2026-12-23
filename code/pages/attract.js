@@ -13,12 +13,7 @@ const loopFor = (s) => ({
   mediaId: '',
   ...s.attract,
 });
-function currentLoop() {
-  const cfg = previewData.loop || loopFor(show);
-  if (!preview && typeof device !== 'undefined' && device?.boardMode && !device.scoresOnly && hasLeaderboard(show))
-    return { ...cfg, mode: 'leaderboard' };
-  return cfg;
-}
+const currentLoop = () => previewData.loop || loopFor(show);
 function enterFromLoop() {
   const start = currentLoop().tap === 'start';
   visitorNav.navigate('welcome');

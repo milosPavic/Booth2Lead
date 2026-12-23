@@ -8,7 +8,7 @@ const Imports = (() => {
       description: ['Description', 'body', 'opis'],
       specs: ['Specifications', 'specs', 'specification', 'specifikacije'],
       image: ['Image', 'photo', 'product image', 'cover', 'image filename', 'image url', 'slika', 'filename'],
-      related: ['Related media', 'media', 'attachments', 'files', 'dokumenti'],
+      related: ['Related content', 'Related media', 'media', 'attachments', 'files', 'dokumenti'],
       url: ['Product URL', 'website', 'link', 'url'],
       sku: ['SKU', 'product id', 'id', 'code', 'sifra'],
       groups: ['Collection', 'collections', 'category', 'group', 'grupa', 'kolekcija'],

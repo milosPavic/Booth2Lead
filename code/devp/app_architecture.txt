@@ -265,8 +265,9 @@ podeljenu rundu po igri u jednoj poseti. Nagrade imaju odvojena pravila.
 Leaderboard se otvara iz Games, kao Attract loop ili kao poseban ekran.
 Dok je vidljiv proverava server na pet sekundi. Posle prekida označava
 poslednje rezultate kao zastarele. Oporavak veze pokreće novu proveru.
-Dodir na uvodnu rang-listu vodi na podešeni ulaz kao u Attract loop.
-Poseban ekran sa uključenim Display scores only ostaje na rang-listi
+U režimu Show dodir na uvodnu rang-listu vodi na podešeni ulaz.
+Izbor Leaderboard na startu otvara isključivo rezultate. Taj prikaz preskače
+Attract loop, ostaje na rang-listi posle dodira i sinhronizacije
 i ne pravi posete. Za zajedničke rezultate uživo neophodna je veza.
 
 

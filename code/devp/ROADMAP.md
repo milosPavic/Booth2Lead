@@ -3,7 +3,7 @@
 [Radna lista, prodaja i istraživanja](todo/README.md) · [Mobilni upitnici i jednokratni QR](todo/FORME-I-QR.md)
 
 - [x] Clone show u radnom prostoru i podešavanjima. Nova verzija 1, poseban kod, sopstveni fajlovi i prazni rezultati.
-- [x] Interaktivna rang-lista koristi isti ulaz kao video. Zaseban ekran bira Display scores only.
+- [x] Na ulazu su dva izbora bez dodatne potvrde. Show koristi podešeni uvodni ekran, a Leaderboard prikazuje samo rezultate.
 - [ ] Proširiti Surveys na popunjavanje telefonom. Jednokratna predaja, provera isteka na serveru, zajednički izvoz i lokalni unos bez interneta.
 
 ## Sledeće po redu
@@ -121,8 +121,8 @@ Do tri nivoa, na primer **Furniture → Seating → Armchairs**. Na štandu Prod
 **Dostupno u lokalnoj verziji v61.** Uključi **Modules → Leaderboard** za sajam koji ima bar jednu aktivnu igru. Posle pobede igrač može da podeli ime ili nadimak, opcioni inicijal i bodove. Za svaku igru uzima se najbolja podeljena runda te posete. Na vrhu liste je osam rezultata.
 
 - **Show** otvara interaktivni prikaz. Rang-lista je dostupna iz Games.
-- **Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir otvara ulaz.
-- **Leaderboard** na početnom izboru aplikacije otvara rang-listu. Dodir prati When tapped. Uključi **Display scores only** za zaseban ekran koji ostaje na rezultatima. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
+- **Show → Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir prati opciju **When tapped**.
+- **Leaderboard** na početnom izboru otvara samo rezultate, bez dodatnog checkboxa, Attract loop-a i ulaza u posetu. Dodir po igri bira njenu listu, a dodir po rezultatima ostavlja rang-listu na ekranu. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
 
 Svi ekrani dobijaju isti katalog. Prikaz proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
 

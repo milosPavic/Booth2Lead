@@ -164,7 +164,7 @@ Svaki sajam ima svoj privatni folder `shows/<uuid>/`. Slike, video, PDF i fontov
 U **Product pages** ili **Media library** otvori **Import CSV → Download template**. Možeš koristiti i UTF-8 izvoz iz postojeće baze. Poveži kolone i pregledaj redove pre potvrde. Podržani su zarez, tačka-zarez i tabulator. Primera radi, proizvod i njegove fajlove možeš povezati ovako.
 
 ```csv
-Product name,Subtitle,Description,Specifications,Image,Related media,Product URL,SKU,Collection
+Product name,Subtitle,Description,Specifications,Image,Related content,Product URL,SKU,Collection
 Linea sofa,Two seats,Linen upholstery,Width 180 cm | Depth 90 cm,sofa.jpg,sofa.pdf | sofa.mp4,https://example.org/linea,SOFA-01,Seating
 ```
 
@@ -175,7 +175,7 @@ sofa.pdf,Specification sheet,,Seating
 sofa.mp4,Studio film,,Films
 ```
 
-U `Image` upiši ime naslovne fotografije, a u `Related media` imena fajlova odvojena znakom `|`. Znak `|` može razdvojiti i više kolekcija ili specifikacija. Koristi jedinstvena imena fajlova i SKU oznake. Ako fajl već postoji u biblioteci, editor ga povezuje po imenu bez obzira na velika i mala slova. Za nedostajuće fajlove sačuvaj uvoz i kasnije ih prevuci u **Match files**. CSV sadrži nazive, a sami fajlovi ostaju u biblioteci. Polje **Product URL** prihvata HTTPS adresu koju posetilac može otvoriti na svojoj stranici sa izabranim proizvodima.
+U `Image` upiši ime naslovne fotografije, a u `Related content` imena fajlova odvojena znakom `|`. Znak `|` može razdvojiti i više kolekcija ili specifikacija. Koristi jedinstvena imena fajlova i SKU oznake. Ako fajl već postoji u biblioteci, editor ga povezuje po imenu bez obzira na velika i mala slova. Za nedostajuće fajlove sačuvaj uvoz i kasnije ih prevuci u **Match files**. CSV sadrži nazive, a sami fajlovi ostaju u biblioteci. Polje **Product URL** prihvata HTTPS adresu koju posetilac može otvoriti na svojoj stranici sa izabranim proizvodima.
 
 ## Korpa i kontakt sa posetiocem
 
@@ -228,7 +228,7 @@ U **Modules → Games** klikni **Add prize level**, unesi **Winning score** i **
 
 Uključi **Modules → Leaderboard**. Igrač posle pobede može da izabere **Add to leaderboard**. Opcija je dobrovoljna. Za javni prikaz se koriste izabrano ime ili nadimak, opcioni inicijal i rezultat.
 
-Na početku aplikacije izaberi **Show** ili **Leaderboard**. Dodir bilo gde na uvodnoj rang-listi vodi na ekran izabran kroz **Attract loop → When tapped**. Za zaseban ekran koji stalno prikazuje rezultate uključi **Display scores only**. U režimu Show lista se otvara iz Games. U **Attract loop** se može izabrati kao prikaz posle neaktivnosti. Za zajedničku listu uživo treba veza sa serverom. [Detalji rada i provera](code/devp/ROADMAP.md#leaderboard).
+Na početku aplikacije izaberi **Show** ili **Leaderboard**. **Leaderboard** prikazuje samo rezultate i preskače Attract loop. U režimu **Show** lista se otvara iz Games ili kao uvodni ekran posle neaktivnosti. Na uvodnoj rang-listi dodir bilo gde otvara ekran izabran kroz **Attract loop → When tapped**. Za zajedničku listu uživo treba veza sa serverom. [Detalji rada i provera](code/devp/ROADMAP.md#leaderboard).
 
 Pri prenosu sačuvaj i privatni direktorijum `shows/` sa medijima i JSON fajlovima uz bazu. [Arhitektura aplikacije](code/devp/app_architecture.txt) opisuje razdvajanje modula i podataka.
 
