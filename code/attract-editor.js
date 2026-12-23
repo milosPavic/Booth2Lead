@@ -85,7 +85,8 @@ function attractEditor() {
           const b = brandFor(show);
           frame.title = board ? 'Leaderboard preview' : 'Welcome preview';
           frame.contentDocument.body.innerHTML = board ? boardMarkup(show,b,'idle',true) : visitorScreen(show, b, true);
-          paintBrand(frame.contentDocument.body.firstElementChild, b);
+          const paint = board ? paintBoard : paintBrand;
+          paint(frame.contentDocument.body.firstElementChild, b);
         };
         frame.srcdoc =
           '<!DOCTYPE html><html lang="en"><head><link rel="stylesheet" href="./style.css"><style>body{overflow:hidden}</style></head><body></body></html>';

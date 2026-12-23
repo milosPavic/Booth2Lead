@@ -1,7 +1,7 @@
 [Setup]
 AppId={{BCB85E72-75F9-462F-BCC9-3636FE6EF176}
 AppName=Booth2Lead Kiosk
-AppVersion=1.0
+AppVersion=1.1
 AppPublisher=Booth2Lead
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\Booth2Lead Kiosk

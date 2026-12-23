@@ -24,6 +24,7 @@ require_once __DIR__.'/paths.php';
 <script defer src="./business-card.js"></script>
 <script defer src="./app/phone-entry.js"></script>
 <script defer src="./app/survey-phone.js"></script>
+<script defer src="./display-ui.js"></script>
 <script defer src="./navigation.js"></script>
 <script defer src="./pages/attract.js"></script>
 <script defer src="./pages/welcome.js"></script>
@@ -47,6 +48,7 @@ require_once __DIR__.'/paths.php';
 <script defer src="./app/record.js"></script>
 <script defer src="./app/staff.js"></script>
 <script defer src="./app/startup.js"></script>
+<script defer src="./app/screens.js"></script>
 <script defer src="./app/boot.js"></script></head>
 <body><div id="root"><div class="loading">Loading&hellip;</div></div>
 <span id="displayInfo" aria-hidden="true" popover="manual" hidden>#<span id="deviceNumber"></span><span id="displayVersions"></span></span>

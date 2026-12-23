@@ -1,6 +1,7 @@
 # Booth2Lead
 
 - Pre izmene arhitekture, modula, čuvanja podataka ili sinhronizacije pročitaj [smernice aplikacije](code/devp/app_architecture.txt). Razlikuj ciljni dizajn od trenutnog stanja opisanog na kraju dokumenta.
+- Pre svake izmene korisničkog interfejsa pročitaj i primeni [UX pravila](code/devp/UX.md). Utvrdi ko koristi ekran i šta treba da postigne. Koristi poznate obrasce. Proveri glavni zadatak, povratak, čitljivost i dodir u relevantnim veličinama. Pregledaj stvarni prikaz. Razdvoji tehničke provere od proba sa korisnicima.
 
 - Sve što pripada sajmu čuva se isključivo u privatnim JSON fajlovima u `shows/<uuid>/`. Ovo pravilo važi i za online editor, sve module, kontakte, ankete, analitiku, uređaje, pristup i izveštaje. Svako popunjavanje ankete dobija svoj UUID. Otpremljeni mediji i fontovi su u `shows/<uuid>/media/`. Čuvaj ceo `shows/` pri zameni koda. Konfiguracija baze i ključevi su van projekta. SQL je za sajt, naloge i prodaju. Preostale SQL zavisnosti u starom kodu treba ukloniti tokom prenosa. Ne uvodi nove.
 - Stalni UUID sajma iz `show_routes` određuje putanju `/app/<uuid>/`, naziv foldera i ključ za lokalne podatke PWA. Kratki kod od šest heksadecimalnih znakova služi za povezivanje i pristup osoblja. Proveri tajni ključ uređaja pri svakom pristupu podacima. Promena koda i naziva čuva UUID, dozvole, broj uređaja i red za slanje. Stari `slug` ostaje interna oznaka u editoru i za kompatibilnost.

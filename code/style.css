@@ -5692,64 +5692,95 @@ body:has(.prizeDialog[open]) .resultPanel { visibility: hidden; }
 
 /* Shared standings in Games, at idle and on a dedicated display. */
 .liveBoard {
-  margin: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0,1fr);
-  height: 100dvh;
-  background: radial-gradient(ellipse at 0 100%, var(--peach), transparent 60%), var(--background);
+  --board-edge: clamp(10px,3vmin,72px);
+  --board-control: clamp(48px,6.4vmin,100px);
+  isolation: isolate; position: relative; overflow: hidden; margin: 0; height: 100dvh;
+  background: var(--background);
 }
-.liveBoard header {
-  display: flex;
-  align-items: center;
-  gap: clamp(8px, 1.5vw, 30px);
-  padding: 0 4vw;
-  height: clamp(60px, 10dvh, 136px);
-  border-bottom: 1px solid var(--border);
+.boardPhoto {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: brightness(var(--photoBrightness,100%)); opacity: .14; pointer-events: none; z-index: -1;
 }
-.liveBoard .kbrand { min-width: 0; flex: 1; font-size: clamp(16px,2.4vmin,44px); }
-.liveBoard .kbrand strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.liveBoard .kbadge { flex-shrink: 0 }
-.boardSignal { display: flex; align-items: center; gap: .6em; max-width: 43%; font-size: clamp(12px, 1.8vmin, 32px); font-weight: 600 }
-.boardSignal:before { content: ''; flex: none; width: .65em; height: .65em; background: #ee9d29; border-radius: 50%; }
-.boardSignal[data-live=true]:before { background: #1bb474; box-shadow: 0 0 0 .23em #19b2701c }
+.liveBoard[data-look] header {
+  position: absolute; z-index: 1; inset: var(--board-edge) var(--board-edge) auto;
+  height: auto; padding: 0; border: 0; background: transparent; display: flex; pointer-events: none;
+}
+.liveBoard header .ib {
+  pointer-events: auto; width: var(--board-control); height: var(--board-control);
+  min-height: var(--board-control); border-radius: 50%; padding: 0;
+}
+.liveBoard header .ib svg { width: 48%; height: 48% }
+.liveBoard header .ib:not([data-act=backGames]) { margin-left: auto }
+.boardLogo {
+  position: absolute; inset: auto var(--board-edge) 4dvh auto;
+  max-width: 13vw; max-height: 7vmin; object-fit: contain; pointer-events: none;
+}
+.boardSignal {
+  position: absolute; inset: auto auto 1dvh 2vw; font-size: clamp(11px,1.6vmin,30px);
+  font-weight: 600; color: var(--ink); pointer-events: none;
+}
+.boardSignal:not([data-live=false]) { display: none }
 .boardMain {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
-  align-items: center;
-  gap: 4vw;
-  padding: 4dvh 6vw 8dvh;
-  min-height: 0;
+  height: 100%; display: flex; flex-direction: column; min-width: 0;
+  padding: 5dvh 4vw 6dvh; gap: 4dvh; text-align: center;
 }
 .boardHeading { min-width: 0 }
-.boardHeading p { font: 650 clamp(13px,1.7vmin,34px) var(--subtitleFont); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.boardHeading h1 { margin: 1.5vmin 0 3.8vmin; font-size: 5.45vw; line-height: 1.1; letter-spacing: -.06em; }
-.boardTabs { display: flex; align-items: center; flex-wrap: wrap; gap: .5em; font-size: clamp(14px, 1.2vw, 34px); }
+.boardHeading h1 { margin: 0; font-size: min(10.8dvh,10.6vw); line-height: 1.08; letter-spacing: -.055em }
+.boardTabs {
+  position: relative; display: flex; justify-content: safe center; align-items: center;
+  gap: .5em; overflow-x: auto; scrollbar-width: none; margin-top: 2dvh;
+  font-size: clamp(14px,2.1vmin,38px);
+}
+.boardTabs:empty { display: none }
 .boardTabs button, .boardPrompt {
-  display: flex; justify-content: center; align-items: center; gap: .55em;
-  border-radius: 100px; border: 1px solid var(--border); padding: .8em 1.1em;
+  flex: none; display: flex; justify-content: center; align-items: center; gap: .5em;
+  border-radius: 100px; border: 1px solid var(--border); padding: .57em 1em;
   background: var(--background); color: var(--ink); font: inherit; font-weight: 600; min-height: 44px;
 }
 .boardTabs button[aria-pressed=true] { background: var(--button); color: var(--buttonInk); border-color: transparent }
 .boardTabs svg, .boardPrompt svg { width: 1.1em; height: 1.1em }
 .liveBoard[data-mode=idle] { cursor: pointer }
 .liveBoard[data-mode=idle] .boardTabs button { pointer-events: none }
-.boardPrompt { font-size: clamp(17px,2.8vmin,52px); margin-top: 5vmin; background: var(--ink); color: var(--background); }
-.boardStandings { min-height: 0; min-width: 0; max-height: 100%; }
-.boardNotice, .boardEmpty { text-align: center; font-size: clamp(16px, 2.3vmin, 42px); }
-.boardEmpty { display: grid; justify-items: center; gap: .55em; }
-.boardEmpty strong { font: bold clamp(24px,4.7vmin,90px) var(--headingFont); letter-spacing: -.04em; }
-.boardEmpty .resultCup { width: min(48%, 31vmin); }
-.boardList { list-style: none; padding: 0; margin: 0; display: grid; gap: 1dvh; font-variant-numeric: tabular-nums }
-.boardList li {
-  height: 8.5dvh; padding: 0 .9em 0 .6em; border: 1px solid var(--border);
-  background: var(--background); border-radius: 1.7vmin;
-  display: flex; align-items: center; gap: .7em; font-size: min(3.6dvh,2.35vw);
+.liveBoard[data-mode=idle] .boardTabs button[aria-pressed=false] { display: none }
+.liveBoard[data-mode=idle] .boardTabs button[aria-pressed=true] {
+  background: none; color: var(--ink); border: 0; padding: 0; min-height: 0; font-size: 1.22em;
 }
-.boardList li[data-rank="1"] { background: var(--button); color: var(--buttonInk); border-color: transparent }
-.boardList li b { display: grid; place-items: center; border-radius: 50%; width: 1.85em; height: 1.85em; font-size: .78em; background: var(--surface); color: var(--ink); }
-.boardList strong { font-family: var(--subtitleFont); flex: 1; min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.boardList li span { font-weight: 700 }
+.boardPrompt { align-self: center; font-size: clamp(16px,2.6vmin,48px); background: var(--ink); color: var(--background) }
+.boardStandings { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; }
+.boardNotice, .boardEmpty { text-align: center; font-size: clamp(18px,3vmin,60px); }
+.boardEmpty { display: grid; justify-items: center; gap: .55em }
+.boardEmpty strong { font: bold clamp(22px,4.7vmin,90px) var(--headingFont); letter-spacing: -.04em }
+.boardEmpty .resultCup { width: min(48%, 23vmin); max-height: 25dvh }
+.boardList { list-style: none; padding: 0; margin: 0; text-align: left; font-variant-numeric: tabular-nums }
+.boardList li { display: flex; align-items: center }
+.boardList li b { text-align: right }
+.boardList strong { font-family: var(--subtitleFont); flex: 1; min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.boardList li span { font-weight: 700; text-align: right; white-space: nowrap }
 .boardList small { display: inline; color: inherit; font-size: .58em; font-weight: 600 }
+/* Reserve space for all eight ranks. Entries stay on their lines as scores arrive. */
+.liveBoard:not([data-view=all]) .boardStandings { container-type: size }
+.boardStandings > .boardList {
+  align-self: start; width: min(100%,142cqh); font-size: min(6.65cqh,5.45cqw);
+  line-height: 1.1; letter-spacing: -.035em;
+}
+.boardStandings > .boardList li { height: 12cqh; gap: .85em; padding: 0 .3em }
+.boardStandings > .boardList li + li { border-top: 1px solid var(--border) }
+.boardStandings > .boardList li b { width: 1.45em; font-weight: 600 }
+.boardStandings > .boardList li b::after { content: '.' }
+.boardStandings > .boardList li[data-rank="1"] b { color: var(--detail); font-weight: 850 }
+.boardStandings > .boardList small { font-size: .46em; letter-spacing: 0 }
+@media (max-aspect-ratio: 4/3) {
+  .liveBoard:has(.boardLogo) .boardMain { padding-bottom: 11dvh }
+  .boardLogo { max-width: 23vw; max-height: 5dvh }
+}
+@media (max-width: 620px), (max-height: 500px) {
+  .boardMain { padding-top: var(--board-edge); gap: 2dvh }
+  .boardHeading h1 { line-height: var(--board-control) }
+  .liveBoard:has(header button) h1 { font-size: min(8.3dvh,calc((92vw - 2 * var(--board-control)) / 6.4)) }
+  .boardTabs svg { display: none }
+  .boardTabs button { padding: .35em .8em }
+  .boardPrompt { font-size: 15px }
+}
 .kiosk .catalogBar .openBoard, .kiosk .resultPanel .shareScore { font-size: clamp(14px,1.8vmin,20px); padding: 0 16px; min-height: 46px; }
 .kiosk .resultPanel .shareScore, .scoreSaved { margin: 16px auto 0; }
 .scoreSaved { font-weight: 600; font-size: clamp(14px,2vmin,18px) }
@@ -5761,33 +5792,10 @@ body:has(.prizeDialog[open]) .resultPanel { visibility: hidden; }
 body:has(.scoreDialog[open]) .resultPanel { visibility: hidden; }
 #loopForm #modeChoice:has(> :nth-child(3)) { flex-wrap: wrap; }
 #loopForm #modeChoice:has(> :nth-child(3)) .btn { flex: 1 1 106px; }
-@media (max-aspect-ratio: 1/1) {
-  .boardMain { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 3dvh; padding: 1dvh 5vw 5dvh }
-  .boardHeading { text-align: center }
-  .boardHeading h1 { font-size: min(10.5vw,6dvh); margin: .7dvh auto 1.6dvh }
-  .boardHeading p { font-size: clamp(11px,2.2vw,22px) }
-  .boardTabs { justify-content: center; font-size: clamp(12px, 2.7vw, 30px) }
-  .boardTabs button { padding: .65em .8em; min-height: 42px; }
-  .boardPrompt { margin: 1.2dvh auto 0; padding: .6em 1.1em; font-size: clamp(14px,3vw,34px) }
-  .boardList { gap: .7dvh; }
-  .boardList li { height: 6dvh; font-size: min(4.7vw, 3dvh); border-radius: 2.5vmin; }
-  .boardStandings:has(.boardEmpty) { padding: 5dvh 0; }
-}
 @media (max-width: 580px), (max-height: 460px) {
-  .liveBoard header { padding: 0 12px; height: 52px; }
-  .liveBoard .kbadge { width: 30px; height: 30px; font-size: 12px; }
-  .liveBoard .kbrand { gap: 6px; }
-  .boardTabs svg, .kiosk .catalogBar .openBoard svg { display:none }
+  .kiosk .catalogBar .openBoard svg { display:none }
   .kiosk .catalogBar .openBoard { padding-inline: 10px; }
   .resultPanel:has(.shareScore,.scoreSaved) .resultCup { width: min(16dvh, 130px); }
-}
-@media (max-height: 460px) and (orientation:landscape) {
-  .boardMain { padding: 2dvh 4vw 4dvh; gap: 2vw; }
-  .boardTabs { font-size: 12px; }
-  .boardTabs button { padding: .5em; min-height: 34px; }
-  .boardPrompt { font-size: 14px; margin-top: 2dvh; }
-  .boardList { gap: .5dvh; }
-  .boardList li { height: 8dvh; font-size: 3.8dvh; }
 }
 .leadMore summary { cursor:pointer; padding:12px 0; font-weight:600; }
 .leadFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 14px; }

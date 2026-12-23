@@ -29,7 +29,8 @@ function displayModes(owner, games) {
     <label><input type="radio" name="displayMode" value="show" ${board || dual ? '' : 'checked'}>${icon('monitor',18)}Show</label>
     <label><input type="radio" name="displayMode" value="board" ${board ? 'checked' : ''}>${icon('chart-no-axes-column',18)}Leaderboard</label>
     ${desktop ? `<label><input type="radio" name="displayMode" value="dual" ${dual ? 'checked' : ''}>${icon('copy',16)}Show + Board</label>` : ''}
-  </div>${boardViewPicker(owner, games)}${desktop ? '<p class="dualHint">Two windows on this PC · Local scores work offline</p>' : ''}`;
+  </div>${boardViewPicker(owner, games)}${desktop && kioskScreens?.available() ? kioskScreens.picker() : ''}
+  ${desktop ? '<p class="dualHint">Two windows on this PC · Local scores work offline</p>' : ''}`;
 }
 
 // Only the launcher opens a companion. Reuse the actual leaderboard page
@@ -42,6 +43,7 @@ const secondScreen = (() => {
     ready = false;
   }
   function close() {
+    kioskScreens?.close();
     running = false;
     clear();
     popup?.close();
@@ -58,6 +60,7 @@ const secondScreen = (() => {
     if (running) render();
   }
   function open() {
+    if (kioskScreens?.available()) return true;
     if (popup && !popup.closed) return true;
     close();
     // Called directly from Next so Chrome can associate this window with the tap.
@@ -71,7 +74,9 @@ const secondScreen = (() => {
     return true;
   }
   function render() {
-    if (!hasLeaderboard(show) || !popup || popup.closed) return close();
+    if (!hasLeaderboard(show)) return close();
+    if (!popup && kioskScreens?.available()) return kioskScreens.start();
+    if (!popup || popup.closed) return close();
     running = true;
     if (!ready) return;
     if (!boardNav) {
@@ -80,7 +85,7 @@ const secondScreen = (() => {
     }
     boardNav.navigate('leaderboard', { companion:true });
   }
-  return {open, render, close, isOpen: () => !!popup && !popup.closed};
+  return {open, render, close, isOpen: () => kioskScreens?.active() || (!!popup && !popup.closed)};
 })();
 
 // Keep a private key per game, never attached to a lead, survey or analytics row.
@@ -170,18 +175,30 @@ function boardPodiums(games, boards) {
 }
 // Only the online view reuses a confirmed server snapshot.
 let lastBoard;
+function paintBoard(el, brand) {
+  const ink = contrast(brand.ink, brand.background) >= 4.5 ? brand.ink : onColor(brand.background);
+  paintBrand(el, {...brand, ink});
+  // A dim photo can reduce contrast. Keep text legible even with a pale accent.
+  const photo = el.querySelector('.boardPhoto');
+  if (photo && contrast(ink,brand.background) < 9) photo.remove();
+  const min = el.querySelector('.boardPhoto') ? 9 : 4.5;
+  if (contrast(brand.accent,brand.background) < min) el.style.setProperty('--detail',ink);
+}
 function boardMarkup(s, b, mode, sample = false) {
   const prompt = mode === 'idle' ? `<button class="boardPrompt">Tap to explore ${icon('arrow-right',22)}</button>` : '';
+  const photo = s.boardPhoto ?? backgroundFor(b, showCatalog(s).items);
   return `<main class="liveBoard" data-mode="${mode}">
+    ${photo ? `<img class="boardPhoto" alt="" draggable="false" src="${esc(photo)}">` : ''}
     <header>${mode === 'visit' ? ib('backGames','arrow-left','Back to games','outline') : ''}
-      <div class="kbrand">${signature(s,b)}</div>
-      <span class="boardSignal" role="status">${sample ? 'Preview' : 'Connecting…'}</span>
       ${sample ? ib('exitpreview', 'x', 'Exit preview', 'outline') : ''}</header>
+    ${b.logo ? `<img class="boardLogo" src="${esc(b.logo)}" alt="" draggable="false">` : ''}
+    <span class="boardSignal" role="status">${sample ? 'Preview' : 'Connecting…'}</span>
     <div class="boardMain">
-      <div class="boardHeading"><p>${esc(s.title)}</p><h1>Leaderboard</h1>
-        <div class="boardTabs"></div>${prompt}
+      <div class="boardHeading"><h1>Leaderboard</h1>
+        <div class="boardTabs"></div>
       </div>
       <div class="boardStandings">${sample ? boardRows([]) : ''}</div>
+      ${prompt}
     </div>
   </main>`;
 }
@@ -192,9 +209,10 @@ visitorNav.register('leaderboard', {
     read: (_, a) => a.extensions?.leaderboard && a.games.cards.length ? {params:{mode:'visit'}} : null,
   },
   beforeShow(ctx) {
-    const b = activeBrand();
-    ctx.node.innerHTML = boardMarkup(show, b, ctx.params.mode || 'screen', preview);
-    paintBrand(ctx.node.firstElementChild, b);
+    const tv = ctx.params.tv;
+    const b = tv ? tv.brand : activeBrand();
+    ctx.node.innerHTML = boardMarkup(tv || show, b, ctx.params.mode || 'screen', tv ? false : preview);
+    paintBoard(ctx.node.firstElementChild, b);
     if (ctx.params.companion) {
       ctx.node.querySelector('header').insertAdjacentHTML('beforeend', ib('expandBoard','maximize','Full screen','outline'));
     }
@@ -202,17 +220,19 @@ visitorNav.register('leaderboard', {
   onShow(ctx) {
     const { node, signal } = ctx;
     const screen = !ctx.params.mode;
-    const local = !preview && device.dualMode;
-    const games = rankedGames(show);
+    const tv = ctx.params.tv;
+    const sample = !tv && preview;
+    const local = !!tv || (!sample && device.dualMode);
+    const games = tv ? tv.games : rankedGames(show);
     const board = node.querySelector('.liveBoard');
-    const view = screen && !preview ? boardViewChoice(device.boardView, games) : 'rotate';
+    const view = screen && !sample ? boardViewChoice((tv || device).boardView, games) : 'rotate';
     const tabs = node.querySelector('.boardTabs');
     const status = node.querySelector('.boardSignal');
     const area = node.querySelector('.boardStandings');
     const idleBoard = ctx.params.mode === 'idle';
-    const cached = !preview && !local && lastBoard?.slug === show.slug && lastBoard?.version === show.version ? lastBoard : null;
+    const cached = !sample && !local && lastBoard?.slug === show.slug && lastBoard?.version === show.version ? lastBoard : null;
     let boards = cached?.boards || {}, current = games[0]?.id, fresh = cached?.time || 0, waiting = false;
-    if (preview) {
+    if (sample) {
       boards = Object.fromEntries(games.map((g) => [g.id, []]));
       fresh = Date.now();
     }
@@ -228,22 +248,24 @@ visitorNav.register('leaderboard', {
         area.innerHTML = '<p class="boardNotice">Leaderboard unavailable</p>';
         return;
       }
-      const single = screen && (enabled.length === 1 ? enabled[0] : enabled.find(g => g.id === view));
+      const single = enabled.length === 1 ? enabled[0] : screen && enabled.find(g => g.id === view);
       const all = screen && !single && view !== 'rotate';
       board.dataset.view = all ? 'all' : single ? 'single' : 'rotate';
       area.dataset.count = enabled.length;
       if (all || single) {
-        tabs.innerHTML = single ?
-          `<strong class="boardPinned">${icon(single.icon,24)}${esc(single.title)}</strong>` : '';
+        tabs.replaceChildren();
         if (!fresh) area.innerHTML = '<p class="boardNotice">Waiting for live scores…</p>';
         else if (all) area.innerHTML = boardPodiums(enabled, boards);
-        else area.innerHTML = boards[single.id].length ? boardRows(boards[single.id]) : '<p class="boardNotice">No scores yet</p>';
+        else area.innerHTML = !screen || boards[single.id].length ? boardRows(boards[single.id]) : '<p class="boardNotice">No scores yet</p>';
         return;
       }
       if (!enabled.some((g) => g.id === current)) current = enabled[0]?.id;
       tabs.innerHTML = enabled.map((g) =>
         `<button type="button" ${idleBoard ? 'tabindex="-1"' : ''} data-board-game="${g.id}" aria-pressed="${g.id === current}">${icon(g.icon,21)}${esc(g.title)}</button>`
       ).join('');
+      const active = tabs.querySelector('[aria-pressed=true]');
+      if (active && tabs.scrollWidth > tabs.clientWidth)
+        tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
       area.innerHTML = !fresh ? '<p class="boardNotice">Waiting for live scores…</p>' :
         screen && !boards[current].length ? '<p class="boardNotice">No scores yet</p>' : boardRows(boards[current]);
     }
@@ -287,11 +309,12 @@ visitorNav.register('leaderboard', {
       }, 12000);
     }
     if (!idleBoard) ctx.onClick('[data-board-game]', (target) => { current = target.dataset.boardGame; render(); rotate(); });
-    if (preview) { render(); rotate(); return; }
+    if (sample) { render(); rotate(); return; }
     if (local) {
       const refresh = async (event) => {
         try {
-          const entries = await BoothSync.localScores(key, device.uuid);
+          const entries = tv ? tv.scores : await BoothSync.localScores(key, device.uuid);
+          if (tv && !entries) throw Error('Local scores unavailable');
           if (signal.aborted) return;
           boards = Object.fromEntries(games.map(g => [g.id, entries?.[g.id] || []]));
           // Only the rotating view follows a player who shares a score.

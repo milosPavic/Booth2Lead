@@ -8,7 +8,7 @@ using System.Globalization;
 using System.Collections.Generic;
 [assembly: AssemblyTitle("Booth2Lead Kiosk")]
 [assembly: AssemblyProduct("Booth2Lead Kiosk")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 internal static class Kiosk {
     static string FindChrome() {
@@ -33,9 +33,9 @@ internal static class Kiosk {
 
     internal static ProcessStartInfo LaunchInfo(string[] args) {
         int unused;
-        return LaunchInfo(args, out unused);
+        return LaunchInfo(args, out unused, null);
     }
-    static ProcessStartInfo LaunchInfo(string[] args, out int profileId) {
+    internal static ProcessStartInfo LaunchInfo(string[] args, out int profileId, DisplayLayout layout) {
         bool windowed = false, kiosk = false;
         int width=1280, height=800, x=0, y=0;
         profileId=1;
@@ -85,6 +85,7 @@ internal static class Kiosk {
                 flags += String.Format(CultureInfo.InvariantCulture,"--window-position={0},{1} ",x,y);
             flags += "--app=\"" + launchUrl + "\"";
         } else {
+            if (layout != null) launchUrl += layout.Hint;
             flags += "--kiosk \"" + launchUrl + "\"";
         }
         return new ProcessStartInfo(FindChrome(), flags) { UseShellExecute = false };
@@ -95,7 +96,8 @@ internal static class Kiosk {
         bool check = Array.IndexOf(args,"--check")>=0;
         try {
             int profileId;
-            var info = LaunchInfo(args, out profileId);
+            var layout = check || Array.IndexOf(args,"--windowed") >= 0 ? null : DisplayLayout.Detect();
+            var info = LaunchInfo(args, out profileId, layout);
             if (check) return 0;
             bool first;
             string suffix = profileId == 1 ? "" : "-" + profileId.ToString(CultureInfo.InvariantCulture);
@@ -103,6 +105,7 @@ internal static class Kiosk {
                 if (!first) return 0;
                 using (var chrome = Process.Start(info)) {
                     if (chrome == null) throw new InvalidOperationException("Google Chrome could not start.");
+                    if (layout != null) layout.Watch(chrome, info);
                     chrome.WaitForExit();
                 }
             }

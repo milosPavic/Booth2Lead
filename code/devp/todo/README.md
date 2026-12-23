@@ -8,7 +8,7 @@ Ova stranica je ulaz za planiranje razvoja, razgovore sa izlagačima i pregled p
 | --- | --- | --- |
 | 1 | Provereno na test serveru | **Clone show** iz All shows ili Show settings. Proveriti nov kod, v1, odvojene fajlove i prazan događaj. |
 | 2 | Provereno u Chrome-u | **Leaderboard** na ulazu otvara samo rezultate. U režimu **Show** uvodna rang-lista koristi When tapped. |
-| 2a | Provera na štandu | [Show + Board](../SHOW-PLUS-BOARD.md) je jedna aplikacija sa dva prozora. Proći kontrolnu listu na dva fizička monitora u režimu Extend. |
+| 2a | Provereno na dva monitora | [Show + Board](../SHOW-PLUS-BOARD.md) automatski raspoređuje ekrane na Windowsu. Na konkretnom štandu proveriti montažu, dodir i skener. |
 | 2b | Provereno u Chrome-u | [TV view](../SHOW-PLUS-BOARD.md#tv-view) za sve igre, jednu igru ili rotaciju. Proveriti čitljivost sa mesta publike. |
 | 3 | Provereno u Chrome-u | **Map** sa oblastima, grupama bliskih tačaka i pretragom koja ističe pogodak. Proveriti desktop, telefon, povratak i rad bez mreže. |
 | 4 | Simulirano | **Bedževi**. Uporediti [protokole](SAJMOVI-I-API.md), odvojiti lokalno čitanje od pretrage po licenci. Za svaki aktivan događaj tražiti testni bedž. |

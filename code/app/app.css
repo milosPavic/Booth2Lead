@@ -391,6 +391,11 @@
 :fullscreen .liveBoard [data-act=expandBoard] { display: none }
 #pair .dualHint { display: none; text-align: center; margin: 6px 0 0; font-size: 13px }
 #pair .displayModes:has([value=dual]:checked) ~ .dualHint { display: block }
+#pair .screenPair { display:none; gap:14px; margin-top:10px; font-size:14px; font-weight:600 }
+#pair .displayModes:has([value=dual]:checked) ~ .screenPair { display:flex }
+#pair .screenPair label { display:flex; align-items:center; gap:8px; flex:1; justify-content:space-between }
+#pair .screenPair select { width:64px; height:44px; padding:0 8px; border:1px solid #ef5527; border-radius:10px; background:white; color:#191a20; font:inherit; cursor:pointer }
+#pair.chooser .pairCard:has(.screenPair):has([value=dual]:checked) .savedShows { max-height:clamp(84px,calc(100dvh - 454px),40dvh) }
 #pair .boardPicker { display: none; align-items:center; gap:14px; margin:10px 0 4px; font-size:14px; font-weight:600 }
 #pair .displayModes:has(:is([value=board],[value=dual]):checked) + .boardPicker { display:flex }
 #pair .boardPicker select {
@@ -450,25 +455,12 @@
 }
 
 /* Passive TV views use the same rankings as Games and the attract loop. */
-.boardPinned {
-  display:flex; align-items:center; gap:.5em; color:var(--ink);
-  font:700 clamp(20px,min(3.1vw,5.4vh),100px)/1.1 var(--headingFont); letter-spacing:-.035em;
-}
-.boardPinned svg { color:var(--detail); flex:none }
-.liveBoard[data-view=all] .boardMain {
-  display:flex; flex-direction:column; align-items:stretch; justify-content:initial;
-  padding:2.5vmin 4vw 4vmin; gap:2.3vmin;
-}
-.liveBoard[data-view=all] .boardHeading {
-  display:flex; align-items:center; justify-content:space-between; gap:2vmin;
-}
-.liveBoard[data-view=all] .boardHeading h1 {
-  order:-1; margin:0; font-size:clamp(22px,4.5vmin,96px); letter-spacing:-.045em;
-}
-.liveBoard[data-view=all] .boardHeading p { margin:0; min-width:0; font-size:clamp(11px,1.8vmin,36px) }
-.liveBoard[data-view=all] .boardTabs { display:none }
+.liveBoard[data-view=all] .boardMain { padding:3vmin 4vw 4vmin; gap:2.3vmin }
+.liveBoard[data-view=all] .boardHeading h1 { font-size:clamp(22px,5vmin,96px) }
+.liveBoard[data-view=all] .boardLogo { inset:var(--board-edge) var(--board-edge) auto auto; max-height:5vmin }
+.liveBoard[data-view=all]:has([data-act=expandBoard]) .boardLogo { display:none }
 .liveBoard[data-view=all] .boardStandings {
-  flex:1; display:grid; grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));
+  place-items:stretch; grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));
   grid-auto-rows:minmax(0,1fr); gap:1.7vmin;
 }
 .liveBoard[data-view=all] .boardNotice { grid-column:1/-1; place-self:center }
@@ -490,7 +482,6 @@
   }
 }
 @media (max-width:600px), (max-height:460px) {
-  .liveBoard[data-view=all] .boardHeading p { display:none }
   .liveBoard[data-view=all] .boardMain { gap:1.6vmin; padding:2vmin 3vw 3.5vmin }
 }
 .liveBoard .boardPodium {
@@ -511,7 +502,7 @@
 }
 .boardPodium .boardList li { height:21cqh }
 .boardPodium p { color:var(--muted); justify-content:center; background:var(--surface); border-radius:1.15vmin }
-.boardPodium .boardList li[data-rank="1"] { border-radius:1.15vmin }
+.boardPodium .boardList li[data-rank="1"] { border-radius:1.15vmin; background:var(--button); color:var(--buttonInk) }
 .boardPodium .boardList li b { width:1.3em; height:auto; background:none; color:inherit; font-size:.8em; flex:none }
 .boardPodium .boardList li span { flex:none }
 .boardPodium .boardList li:not([data-rank="1"]) + li { border-top:1px solid var(--border) }

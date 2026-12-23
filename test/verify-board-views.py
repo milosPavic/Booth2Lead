@@ -49,6 +49,14 @@ def next_dual(p,button):
     expect(board.locator('.boardSignal')).to_have_text('This PC',timeout=18000)
     return board
 
+def check_single(page,game):
+    expect(page.locator('.liveBoard[data-view=single]')).to_be_visible(timeout=18000)
+    expect(page.locator('.boardTabs')).to_be_empty()
+    expect(page.locator('.boardHeading')).to_have_text('Leaderboard')
+    expect(page.locator('.boardSignal')).to_be_hidden()
+    assert game not in page.locator('.liveBoard').inner_text()
+    assert seed['title'] not in page.locator('.liveBoard').inner_text()
+
 def check_frame(page,w,h):
     page.set_viewport_size(dict(width=w,height=h))
     page.evaluate('()=>document.fonts.ready')
@@ -73,7 +81,7 @@ with sync_playwright() as engine:
     expect(select.locator('optgroup option')).to_have_count(9)
     select.select_option('match')
     local=next_dual(a,'#openReadyShow')
-    expect(local.locator('.boardPinned')).to_have_text('Match cards')
+    check_single(local,'Match cards')
     expect(a.locator('[data-mode=idle] .boardTabs button')).to_have_count(9)
     b=pair(False)
     b.locator('label:has(input[value=board])').tap()
@@ -105,14 +113,14 @@ with sync_playwright() as engine:
     send(a,'match',14,'Milan',True)
     expect(local.locator('.boardList')).to_contain_text('Milan')
     send(a,'puzzle',140,'Other',True)
-    expect(local.locator('.boardPinned')).to_have_text('Match cards')
+    check_single(local,'Match cards')
     expect(local.locator('.boardList')).to_contain_text('Milan')
     with local.expect_event('close'): a.reload()
     expect(select).to_have_value('match',timeout=18000)
     expect(a.locator('input[value=dual]')).to_be_checked()
     local=next_dual(a,'#startShow')
     expect(local.locator('.boardList')).to_contain_text('Milan')
-    expect(local.locator('.boardPinned')).to_have_text('Match cards')
+    check_single(local,'Match cards')
     with local.expect_event('close'): a.reload()
     select.select_option('all')
     local=next_dual(a,'#startShow')
@@ -132,7 +140,7 @@ with sync_playwright() as engine:
     expect(b.locator('[name=boardView]')).to_have_value('all',timeout=18000)
     b.locator('[name=boardView]').select_option('match')
     b.locator('#startShow').tap()
-    expect(b.locator('.boardPinned')).to_have_text('Match cards',timeout=18000)
+    check_single(b,'Match cards')
     expect(b.locator('.boardList')).to_contain_text('Sam')
     assert not b.evaluate('visitorNav.current.rotate')
     b.context.set_offline(True)
@@ -140,7 +148,7 @@ with sync_playwright() as engine:
     expect(b.locator('.boardList')).to_contain_text('Sam')
     b.context.set_offline(False)
     expect(b.locator('.boardSignal')).to_have_text('Live')
-    expect(b.locator('.boardPinned')).to_have_text('Match cards')
+    check_single(b,'Match cards')
     for w,h in [(1280,720),(720,1280),(390,844)]:
         check_frame(b,w,h)
         if w==1280: shot(b,'pinned')
@@ -158,7 +166,7 @@ with sync_playwright() as engine:
     expect(b.locator('input[value=board]')).to_be_checked(timeout=18000)
     expect(b.locator('[name=boardView]')).to_have_count(0)
     b.locator('#startShow').tap()
-    expect(b.locator('.boardPinned')).to_have_text('Puzzle',timeout=18000)
+    check_single(b,'Puzzle')
     print('PASS safe fallback after removal, one game bypasses picker')
     s['modules']['leaderboard']=False
     s=admin('save',s)

@@ -2,6 +2,7 @@
 
 [Plan, istraživanja, prodaja i snimci](todo/README.md)
 
+- [UX pravila i provera interfejsa](UX.md) važe za svaki novi modul i promenu postojećih ekrana.
 - [Arhitektura aplikacije](app_architecture.txt) objašnjava modularni razvoj i privatne JSON fajlove na serveru.
 
 - [Show + Board · jedna aplikacija sa dva prozora](SHOW-PLUS-BOARD.md) opisuje postavljanje drugog monitora, rad bez mreže i proveru na štandu.

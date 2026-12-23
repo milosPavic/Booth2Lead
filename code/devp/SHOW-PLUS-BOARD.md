@@ -11,12 +11,18 @@ Pokreni Booth2Lead **jednom**. Za oba monitora koristiš isti sajam, jedan Chrom
 
 1. U editoru uključi **Modules → Leaderboard** i najmanje jednu igru. Poveži TV sa računarom i u Windowsu izaberi **Extend**.
 2. Pokreni **Booth2Lead Kiosk**. Za prvo povezivanje i preuzimanje sadržaja potrebna je mreža. Sačekaj **Ready offline**.
-3. Izaberi **Show + Board**, podesi **TV view** i pritisni **Next**. Aplikacija sama otvara drugi prozor. Ako Chrome blokira otvaranje, dozvoli iskačuće prozore za adresu kioska i ponovo pritisni **Next**.
-4. Premesti prozor rang-liste na TV. Pritisni ikonicu **Full screen** gore desno. Oznaka **This PC** potvrđuje da prikazuješ lokalne rezultate.
+3. Izaberi **Show + Board**. Za rang-listu jedne igre izaberi njeno ime u **TV view**. Za zbirni prikaz izaberi **All games**.
+4. Pokretač za Windows 1.1 i aplikacija v80 prepoznaju proširene ekrane. U **Show screen** izaberi broj dodirnog ekrana, u **TV screen** broj TV-a. Pri izboru zauzetog broja ekrani zamene mesta. Pritisni **Next**. Oba prozora zauzimaju ceo ekran.
+
+Ako Windows prepozna jedan dodirni monitor, on je prvi izbor za Show. Inače se koristi glavni monitor. Računar pamti par ekrana u lokalnom profilu. Posle ponovnog pokretanja na istom rasporedu već je i meni na izabranom ekranu. Posle promene kablova ili brojeva monitora ponovo pokreni kiosk i proveri izbor.
+
+Ako koristiš običan browser, **Windowed**, stariji pokretač ili Windows vidi samo jedan ekran, ostaje ručno otvaranje. Dozvoli iskačući prozor samo za adresu kioska ako Chrome to zatraži. Premesti ga na TV i pritisni ikonicu za ceo ekran.
+
+![Izbor monitora na probnom računaru](todo/screen-pair.png)
 
 ## TV view
 
-Za televizor iznad štanda izaberi **All games**. Ako je takmičenje samo u jednoj igri, izaberi njen naziv. Posetioci ne moraju da dodiruju televizor.
+Za jednu igru ceo ekran prikazuje mesto, ime i bodove. Ako je u sajmu uključena samo jedna igra, lista se bira automatski. Naziv sajma i igre se ne ponavljaju. Iz Games postoji samo strelica za povratak. Namenski TV radi bez komandi posetioca.
 
 | Izbor | Šta publika vidi |
 | --- | --- |
@@ -30,13 +36,13 @@ Primeri iz Chrome-a koriste probna imena i kopiju Milana. Oznaka v1 pripada prob
 
 ![Sve igre na TV-u](todo/tv-all-1280.png)
 
-[Uspravan ekran](todo/tv-all-720.png) · [Stalni prikaz jedne igre](todo/tv-pinned.png) · [Izbor pri pokretanju](todo/tv-chooser.png)
+[Uspravan ekran](todo/tv-all-720.png) · [Jedna igra na TV-u](todo/top-1280.png) · [Jedna igra uspravno](todo/top-720.png) · [Povratak u Games](todo/top-visitor.png) · [Izbor pri pokretanju](todo/tv-chooser.png)
 
 ## Rad bez interneta
 
 Posle pobede igrač može da izabere **Add to leaderboard**, upiše ime ili nadimak i potvrdi **Share score**. Poredak se osvežava odmah. Samo režim rotacije prelazi na igru u kojoj je podeljen rezultat. U jednoj poseti za svaku igru računa se najbolji podeljeni rezultat.
 
-Lokalna lista ostaje sačuvana posle ponovnog pokretanja. Kada se veza vrati, aplikacija šalje rezultate serveru. **This PC** i dalje prikazuje samo rezultate ovog kioska. Za objedinjene rezultate sa više računara izaberi **Leaderboard** na zasebno uparenom uređaju sa vezom do servera.
+Lokalna lista ostaje sačuvana posle ponovnog pokretanja. Kada se veza vrati, aplikacija šalje rezultate serveru. Za objedinjene rezultate sa više računara izaberi **Leaderboard** na zasebno uparenom uređaju sa vezom do servera. Ako prekine veza, pojavljuje se upozorenje uz poslednje primljene rezultate.
 
 ## Komande za osoblje
 
@@ -46,7 +52,7 @@ Lokalna lista ostaje sačuvana posle ponovnog pokretanja. Kada se veza vrati, ap
 
 ## Provera na dva fizička monitora
 
-[Automatski test u Chrome-u](../../test/verify-two-screens.py) prošao je sa dva prozora. Sledeće korake još treba potvrditi na opremi za štand. Koristi probni sajam jer se podeljeni rezultati po povratku veze šalju na server.
+[Windows provera](../../test/verify-windows-screens.py) prošla je na dva monitora u režimu Extend sa probnom kopijom Milana. Obuhvata ceo ekran, zamenu mesta, ponovno pokretanje bez mreže, ponovno otvaranje TV-a iz menija za osoblje i jedan slot. [Test dva prozora](../../test/verify-two-screens.py) proverava i naknadno slanje. Sledeće tačke proveri i na opremi konkretnog štanda. Koristi probni sajam.
 
 - [ ] Proveri da je **Show** na dodirnom ekranu, a rang-lista preko celog TV-a. Dodir na glavnom ekranu treba da upravlja igrom i dok se lista na TV-u menja.
 - [ ] Proveri vidljivost **All games** u portretu i pejzažu. Izaberi jednu igru u **TV view** i proveri da podeljeni rezultat druge igre ne menja prikaz.

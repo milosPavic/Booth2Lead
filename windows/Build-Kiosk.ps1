@@ -33,7 +33,7 @@ try {
 $target = Join-Path $build 'visitor.txt'
 [IO.File]::WriteAllText($target,$uri.AbsoluteUri)
 $exe = Join-Path $build 'Booth2Lead-Kiosk.exe'
-& $compiler /nologo /optimize+ /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$exe" "/resource:$target,VisitorUrl" "$PSScriptRoot\Kiosk.cs"
+& $compiler /nologo /optimize+ /target:winexe /platform:anycpu /reference:System.Windows.Forms.dll /reference:System.Drawing.dll "/win32icon:$icon" "/out:$exe" "/resource:$target,VisitorUrl" "$PSScriptRoot\Kiosk.cs" "$PSScriptRoot\DisplayLayout.cs"
 if ($LASTEXITCODE) {throw 'Windows launcher compilation failed.'}
 $name = if ($Local) {'Booth2Lead-Kiosk-Local-Setup'} else {'Booth2Lead-Kiosk-Setup'}
 & $inno /Q "/F$name" "$PSScriptRoot\Installer.iss"

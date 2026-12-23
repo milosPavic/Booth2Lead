@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-79';
+const shellRevision = 'display-80';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -438,7 +438,7 @@ function applyStaged(inPlace = false) {
   brokenClip = '';
   content = 'ready';
   if (connected) {
-    document.title = show.company + ' · Booth2Lead';
+    if (!kioskScreens?.active()) document.title = show.company + ' · Booth2Lead';
     if (device.dualMode) secondScreen.render();
     if (!live && device.boardMode) visitorNav.navigate('leaderboard');
     else if (live || (inPlace && visitorNav.current?.name === 'welcome')) visitorNav.refresh();
@@ -586,7 +586,7 @@ function display(page) {
   updateDisplayInfo();
   connected = true;
   visitorNav.trackUrl = localRefreshKeys;
-  document.title = show.company + ' · Booth2Lead';
+  if (!kioskScreens?.active()) document.title = show.company + ' · Booth2Lead';
   if (device.dualMode) secondScreen.render();
   if (device.boardMode) visitorNav.navigate('leaderboard');
   else if (!restorePage(page)) returnToIdle();

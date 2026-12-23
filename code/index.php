@@ -26,6 +26,7 @@ if (!defined('BOOTH_STUDIO') && !isset($_GET['show']) && !isset($_GET['page'])) 
 <script defer src="./touch-keys.js"></script>
 <script defer src="./app/qrcode.js"></script>
 <script defer src="./business-card.js"></script>
+<script defer src="./display-ui.js"></script>
 <script defer src="./navigation.js"></script>
 <script defer src="./pages/attract.js"></script>
 <script defer src="./pages/welcome.js"></script>

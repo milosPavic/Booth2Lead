@@ -36,6 +36,10 @@ Za dodatnu lokalnu proveru postavi promenljivu okruženja `B2L_SIMULATE_DISPLAYS
 
 `python test/verify-two-screens.py` proverava dva prozora istog kioska, rad bez mreže, pamćenje rezultata posle ponovnog pokretanja, prikaz preko celog ekrana i naknadno slanje na server.
 
+`python test/verify-board-layout.py` proverava jednu igru u šest veličina, poravnanje, izjednačene bodove, kontrast i povratak u Games. [UX pravila](../code/devp/UX.md) opisuju i proveru sa posetiocima.
+
+`python test/verify-windows-screens.py` otvara vidljive Chrome prozore preko dva monitora. Pokreni na Windowsu u režimu Extend dok su slobodna oba ekrana. Test koristi izolovan privremeni profil, probni Milan i C# kod instalera. Proverava automatski raspored, zamenu ekrana, ponovno pokretanje bez mreže i vraćanje zatvorenog TV-a. Ne menja Windows raspored monitora.
+
 `python test/verify-leaderboard.py` proverava podešavanja editora, Preview, zaseban ekran, dva igrača, poslednji prikaz bez mreže, sinhronizaciju, timeout, izlaz za osoblje i blokiranje uređaja na testnom serveru.
 
 `python test/verify-module-registry.py` dodaje tekstualni i interaktivni tab samo u privremenu kopiju koda. Proverava podešavanja u editoru, validaciju na serveru, Preview, rad bez mreže na dva uređaja, reset posete, slanje brojača po povratku veze i isključivanje taba. Potrebna je ista testna baza kao za ostale testove kioska.

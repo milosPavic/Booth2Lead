@@ -293,6 +293,24 @@ mesta po igri u mreži bez rotacije. Jedna igra i rotacija koriste do
 osam mesta. Uređaj ponovo proverava izbor prema aktivnim igrama.
 Izbor ne ulazi u katalog, zahtev za rezultate ili podatke posete.
 
+Od v80 za izmene prikaza primenjuj pravila u UX.md. Rang-lista jedne
+igre koristi ceo ekran. U poseti se vraća strelicom, na namenskom TV-u
+ostaje otvorena. Pri grešci prikazuje stanje poslednjih podataka.
+
+Windows pokretač 1.1 na proširenoj radnoj površini preko fragmenta
+predaje listu brojeva ekrana i privremenu oznaku pokretanja. Izbor
+ekrana pripada lokalnom profilu, TV view pojedinom sajmu. Pokretač
+prepoznaje oznaku u naslovu prozora samo svog Chrome procesa. Prihvata
+isključivo dva različita prepoznata broja, sam određuje pozicije i otvara
+uvek isti app/board.html na ugrađenoj adresi, sa istim Chrome profilom.
+Zaustavlja TV pri izlasku iz sajma. Nema lokalnog mrežnog servisa.
+
+Drugi Windows prozor koristi sopstveni PageNavigator i isti modul.
+BroadcastChannel za to pokretanje prenosi javno ime i bodove, izgled
+i izbor igara. Dozvola uređaja, kontakti, sesija i red za slanje ostaju
+u glavnom prozoru. Privremena oznaka kanala ne daje pristup serveru.
+Browser i Windowed zadržavaju ručni režim sa window.open.
+
 
 7. Provera pre objave
 

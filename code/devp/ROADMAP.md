@@ -120,13 +120,13 @@ Do tri nivoa, na primer **Furniture → Seating → Armchairs**. Na štandu Prod
 
 ## Leaderboard
 
-**Dostupno u aplikaciji v79.** Uključi **Modules → Leaderboard** za sajam koji ima bar jednu aktivnu igru. Posle pobede igrač može da podeli ime ili nadimak, opcioni inicijal i bodove. Za svaku igru uzima se najbolja podeljena runda te posete. Na vrhu liste je osam rezultata.
+**Dostupno u aplikaciji v80.** Uključi **Modules → Leaderboard** za sajam sa bar jednom aktivnom igrom. Posle pobede igrač može da podeli ime ili nadimak, opcioni inicijal i bodove. Za svaku igru uzima se najbolja podeljena runda te posete. Na vrhu liste je osam rezultata.
 
 - **Show** otvara interaktivni prikaz. Rang-lista je dostupna iz Games.
 - **Show → Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir prati opciju **When tapped**.
 - **Leaderboard** na početnom izboru otvara samo rezultate, bez dodatnog checkboxa, Attract loop-a i ulaza u posetu. Dodir po rezultatima ostavlja rang-listu na ekranu. U režimu rotacije može se dodirnuti i naziv igre. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
 
-- [**Show + Board**](SHOW-PLUS-BOARD.md) je jedna aplikacija sa dva prozora, jednim profilom i jednim slotom. Drugi prozor prikazuje lokalne rezultate prema izboru u TV view. Oba prozora rade bez mreže posle prvog preuzimanja. Za proveru koristiti `test/verify-two-screens.py` i fizički TV u režimu Extend.
+- [**Show + Board**](SHOW-PLUS-BOARD.md) koristi jedan profil i jedan slot. Windows pokretač 1.1 raspoređuje Show i TV na izabrane ekrane. Zapamćeni raspored i lokalni rezultati rade i posle ponovnog pokretanja bez mreže. Provereno na dva monitora u režimu Extend. Na štandu proveriti prepoznavanje dodirnog ekrana, skener i čitljivost iz publike.
 
 Svi ekrani dobijaju isti katalog. Zajednička rang-lista proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
 

@@ -2,7 +2,7 @@
 importScripts('../app/sync.js');
 // The previous worker URL imports this file too. Both scopes cache the same shell.
 const appRoot = new URL('../app/', self.location.href);
-const shell = 'b2l-display-shell-79';
+const shell = 'b2l-display-shell-80';
 const home = new URL('./', self.location.href).pathname;
 const files = [
   './',
@@ -10,6 +10,8 @@ const files = [
   './boot.js',
   './board.html',
   './board.js',
+  './screens.js',
+  '../display-ui.js',
   './startup.js',
   './staff.js',
   './record.js',
@@ -132,6 +134,9 @@ self.addEventListener('fetch', (e) => {
     /^(?:index\.php|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/?)?$/i.test(url.pathname.slice(home.length))
   ) {
     e.respondWith(savedAppFile(files[0]));
+  } else if (req.mode === 'navigate' && url.pathname === appRoot.pathname + 'board.html' && !url.search) {
+    // The per-window fragment identifies a local channel, never a different shell asset.
+    e.respondWith(savedAppFile(new URL('board.html', appRoot).href));
   } else if (url.searchParams.has('b2lShow')) {
     // Scoped URLs are local cache keys only. Never fall back to another show's copy.
     e.respondWith((async () => {

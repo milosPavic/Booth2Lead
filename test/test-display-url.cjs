@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { randomUUID } = require('node:crypto');
-const source = ['staff', 'startup', 'boot'].map(name => fs.readFileSync(__dirname + '/../code/app/' + name + '.js', 'utf8')).join('\n');
+const source = ['staff', 'startup', 'screens', 'boot'].map(name => fs.readFileSync(__dirname + '/../code/app/' + name + '.js', 'utf8')).join('\n');
 const home = 'https://screens.example.invalid/app/';
 const first = randomUUID(), second = randomUUID(), showId = randomUUID();
 
