@@ -54,6 +54,8 @@ Za dodatnu lokalnu proveru postavi promenljivu okruženja `B2L_SIMULATE_DISPLAYS
 
 `python test/verify-media.py` proverava raspored i nezavisno poništavanje filtera za kolekcije i tip fajla, listanje medija, sličice i pražnjenje korpe, unos mejla u istom prozoru, prečicu F4, rad bez mreže i prikaz u editoru.
 
+`python test/verify-board-views.py` proverava **TV view** na dva uređaja sa devet igara, odvojenim lokalnim i zajedničkim rezultatima, promenom orijentacije, prekidom mreže, ponovnim pokretanjem i isključivanjem igara. Za probu na opremi koristi [kontrolnu listu](../code/devp/SHOW-PLUS-BOARD.md).
+
 `python test/verify-visitor-journey.py` koristi tri nezavisna Chrome profila i dimenzije desktopa, tableta i telefona. Proverava dodavanje proizvoda i slike, unos preko ekranske tastature i rotaciju u toku unosa. Posle dva povezivanja na mrežu proverava da su stigla tačno tri kontakta i tri zasebne anonimne posete. Ne šalje prave mejlove.
 
 `python test/verify-contact-forms.py` proverava sve četiri kombinacije prijave na ulazu i slanja iz korpe, početne postavke novog sajma, prikaz u editoru i na dva uređaja, saglasnost, povezivanje pregleda, CSV, naknadno slanje posle izmene pravila i unos preko jednokratnog QR koda na lokalnom serveru. Test koristi izdvojenu bazu i ne šalje stvarne mejlove.

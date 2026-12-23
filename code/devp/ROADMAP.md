@@ -3,7 +3,7 @@
 [Radna lista, prodaja i istraživanja](todo/README.md) · [Mobilni upitnici i jednokratni QR](todo/FORME-I-QR.md)
 
 - [x] Clone show u radnom prostoru i podešavanjima. Nova verzija 1, poseban kod, sopstveni fajlovi i prazni rezultati.
-- [x] Na ulazu su dva izbora bez dodatne potvrde. Show koristi podešeni uvodni ekran, a Leaderboard prikazuje samo rezultate.
+- [x] Na ulazu Show koristi podešeni uvodni ekran, a Leaderboard prikazuje samo rezultate. U desktop aplikaciji postoji i Show + Board.
 - [x] Popunjavanje ankete telefonom ili na kiosku. Jednokratna predaja, provera isteka na serveru, zajednički izvoz i lokalni unos bez interneta.
 
 ## Sledeće po redu
@@ -120,29 +120,27 @@ Do tri nivoa, na primer **Furniture → Seating → Armchairs**. Na štandu Prod
 
 ## Leaderboard
 
-**Dostupno u lokalnoj verziji v61.** Uključi **Modules → Leaderboard** za sajam koji ima bar jednu aktivnu igru. Posle pobede igrač može da podeli ime ili nadimak, opcioni inicijal i bodove. Za svaku igru uzima se najbolja podeljena runda te posete. Na vrhu liste je osam rezultata.
+**Dostupno u aplikaciji v79.** Uključi **Modules → Leaderboard** za sajam koji ima bar jednu aktivnu igru. Posle pobede igrač može da podeli ime ili nadimak, opcioni inicijal i bodove. Za svaku igru uzima se najbolja podeljena runda te posete. Na vrhu liste je osam rezultata.
 
 - **Show** otvara interaktivni prikaz. Rang-lista je dostupna iz Games.
 - **Show → Attract loop → Leaderboard** prikazuje rang-listu nakon završetka posete ili neaktivnosti. Dodir prati opciju **When tapped**.
-- **Leaderboard** na početnom izboru otvara samo rezultate, bez dodatnog checkboxa, Attract loop-a i ulaza u posetu. Dodir po igri bira njenu listu, a dodir po rezultatima ostavlja rang-listu na ekranu. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
+- **Leaderboard** na početnom izboru otvara samo rezultate, bez dodatnog checkboxa, Attract loop-a i ulaza u posetu. Dodir po rezultatima ostavlja rang-listu na ekranu. U režimu rotacije može se dodirnuti i naziv igre. Aplikacija pamti ulogu po uređaju i sajmu. Povratak na izbor ide preko osoblja i koda sajma. Svaki upareni uređaj zauzima jedan slot.
 
-- [**Show + Board**](SHOW-PLUS-BOARD.md) je jedna aplikacija sa dva prozora, jednim profilom i jednim slotom. Drugi prozor prikazuje osam najboljih lokalnih rezultata po igri i odmah prelazi na igru sa novim rezultatom. Oba prozora rade bez mreže posle prvog preuzimanja. Za proveru koristiti `test/verify-two-screens.py` i fizički TV u režimu Extend.
+- [**Show + Board**](SHOW-PLUS-BOARD.md) je jedna aplikacija sa dva prozora, jednim profilom i jednim slotom. Drugi prozor prikazuje lokalne rezultate prema izboru u TV view. Oba prozora rade bez mreže posle prvog preuzimanja. Za proveru koristiti `test/verify-two-screens.py` i fizički TV u režimu Extend.
 
 Svi ekrani dobijaju isti katalog. Zajednička rang-lista proverava server svakih pet sekundi. Bez mreže zadržava poslednje rezultate primljene tokom rada za aktivnu verziju sajma i prikazuje vreme provere. Kiosk prihvata rezultat bez interneta i šalje ga kada se veza vrati. Posle hladnog starta bez mreže ekran čeka vezu za prvo učitavanje.
 
 Naredni koraci su opisani u [smernicama za JSON module](app_architecture.txt). Pre izlaska na sajam proveri dva stvarna uređaja na odvojenim mrežama i vidljivost TV ekrana sa udaljenosti.
 
-### Planirano — izbor prikaza za zaseban ekran
+### TV view · prikaz na zasebnom ekranu
 
-Pri izboru **Leaderboard** osoblje bira šta se vidi na tom ekranu.
+- [x] **All games** podrazumevano prikazuje po jednu rang-listu za svaku aktivnu igru, bez listanja i promene igre. Na TV-u se vide tri najbolja rezultata po igri. Na niskim ekranima staju jedan ili dva.
+- [x] **One game** u listi grupiše nazive igara. Izaberi ime da stalno vidiš do osam najboljih za tu igru. Rezultat iz druge igre ne menja prikaz.
+- [x] **Rotate every 12s** uključuje rotaciju. Kada postoje rezultati, preskače prazne liste. U drugom prozoru novi rezultat odmah otvara odgovarajuću igru.
 
-- **One game** — izaberi jednu aktivnu igru. Njena rang-lista ostaje na ekranu bez rotacije. Novi rezultati menjaju samo poredak.
-- **All games** — za visok TV bez dodira predvideti istovremeni prikaz odvojenih lista sa nazivima igara i krupnim rezultatima. Proveriti čitljivost u portretu i pejzažu. Ne sabirati bodove različitih igara.
-- Postojeću automatsku rotaciju razmotriti kao poseban izbor **Rotate**, samo kada je osoblje želi. Prikaz svih igara mora da bude upotrebljiv i bez ručnog prebacivanja.
+Prikaz se bira pri prvom pokretanju i u meniju sačuvanih sajmova za **Leaderboard** i **Show + Board**. Kada je jedna igra uključena, otvara se direktno. Izbor se pamti na uređaju za svaki sajam. Games i Attract loop ostaju isti. Ako igra nestane iz kataloga, prikazuju se preostale igre. Ako se sve isključe, namenski ekran tokom rada ostaje na obaveštenju bez otvaranja posete.
 
-Ako sajam ima samo jednu aktivnu igru, otvori je direktno. Pamti izbor lokalno po uređaju i sajmu. Ne menjaj zajednički katalog, prikaz u Games ili Attract loop. Ako organizator isključi izabranu igru, prikaži preostale liste ili obaveštenje da nema aktivnih igara.
-
-Provera na štandu — posle ponovnog pokretanja i povratka mreže TV ostaje na izabranoj igri. Prikaži novi rezultat sa drugog kioska bez dodira, prelaska na drugu igru ili otvaranja posete.
+[Primeri prikaza i postupak za osoblje](SHOW-PLUS-BOARD.md#tv-view). Provereno u Chrome-u na probnom Milanu sa devet igara. Na štandu proveriti udaljenost čitanja i ponašanje na dva fizička monitora.
 
 ### Provera kapaciteta pre prodaje većeg broja licenci
 

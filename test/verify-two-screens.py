@@ -44,6 +44,8 @@ with sync_playwright() as engine:
     p.locator('#pairGo').tap()
     expect(p.locator('input[value=dual]')).to_have_count(1,timeout=30000)
     p.locator('label:has(input[value=dual])').tap()
+    expect(p.locator('[name=boardView]')).to_have_value('all')
+    p.locator('[name=boardView]').select_option('rotate')
     shot(p,'dual-setup')
     # A blocked popup leaves the choice and Next button available.
     p.evaluate('() => {window.originalOpen=window.open;window.open=()=>null}')

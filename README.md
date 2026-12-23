@@ -232,6 +232,8 @@ Uključi **Modules → Leaderboard**. Igrač posle pobede može da izabere **Add
 
 [**Show + Board**](code/devp/SHOW-PLUS-BOARD.md) je jedna aplikacija sa dva prozora. Na računaru sa dva monitora pokreni Booth2Lead jednom, izaberi **Show + Board** i pritisni **Next**. Drugi prozor prikazuje lokalnu rang-listu istog kioska. Uparivanje i prvo preuzimanje traže vezu. Posle toga oba prozora rade bez mreže i dele jedan slot. [Postavljanje drugog monitora](windows/README.md#dva-monitora-na-jednom-računaru).
 
+U [**TV view**](code/devp/SHOW-PLUS-BOARD.md#tv-view) izaberi **All games** za istovremeni prikaz do tri mesta po igri, ime jedne igre za stalnu listu do osam igrača ili **Rotate every 12s** za smenjivanje lista. Izbor se čuva za taj sajam na uređaju. Prikazuje se samo kad ima više igara.
+
 Za više računara koristi **Show** za posetioce i **Leaderboard** za zajedničke rezultate. **Leaderboard** prikazuje samo rezultate i preskače Attract loop. U režimu **Show** lista se otvara iz Games ili kao uvodni ekran posle neaktivnosti. Na uvodnoj rang-listi dodir bilo gde otvara ekran izabran kroz **Attract loop → When tapped**. Za zajedničku listu uživo treba veza sa serverom. [Detalji rada i provera](code/devp/ROADMAP.md#leaderboard).
 
 Pri prenosu sačuvaj i privatni direktorijum `shows/` sa medijima i JSON fajlovima uz bazu. [Arhitektura aplikacije](code/devp/app_architecture.txt) opisuje razdvajanje modula i podataka.

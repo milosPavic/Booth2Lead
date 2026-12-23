@@ -390,7 +390,16 @@
 
 :fullscreen .liveBoard [data-act=expandBoard] { display: none }
 #pair .dualHint { display: none; text-align: center; margin: 6px 0 0; font-size: 13px }
-#pair .displayModes:has([value=dual]:checked) + .dualHint { display: block }
+#pair .displayModes:has([value=dual]:checked) ~ .dualHint { display: block }
+#pair .boardPicker { display: none; align-items:center; gap:14px; margin:10px 0 4px; font-size:14px; font-weight:600 }
+#pair .displayModes:has(:is([value=board],[value=dual]):checked) + .boardPicker { display:flex }
+#pair .boardPicker select {
+  flex:1; min-width:0; height:44px; border:1px solid #ef5527; color:#191a20; background:white;
+  font:inherit; border-radius:10px; padding:0 10px; cursor:pointer
+}
+#pair.chooser .pairCard:has(.displayModes :is([value=board],[value=dual]):checked) .savedShows {
+  max-height:clamp(108px,calc(100dvh - 400px),42dvh)
+}
 #pair .displayModes {
   display: grid;
   grid-auto-flow: column;
@@ -438,4 +447,86 @@
   .surveyView .surveyNav .btn { padding-inline: 10px; min-height: 44px; font-size: 14px }
   .surveyView .surveyPhone { overflow: auto; gap: 10px }
   .surveyView .surveyPhone h1 { font-size: 24px }
+}
+
+/* Passive TV views use the same rankings as Games and the attract loop. */
+.boardPinned {
+  display:flex; align-items:center; gap:.5em; color:var(--ink);
+  font:700 clamp(20px,min(3.1vw,5.4vh),100px)/1.1 var(--headingFont); letter-spacing:-.035em;
+}
+.boardPinned svg { color:var(--detail); flex:none }
+.liveBoard[data-view=all] .boardMain {
+  display:flex; flex-direction:column; align-items:stretch; justify-content:initial;
+  padding:2.5vmin 4vw 4vmin; gap:2.3vmin;
+}
+.liveBoard[data-view=all] .boardHeading {
+  display:flex; align-items:center; justify-content:space-between; gap:2vmin;
+}
+.liveBoard[data-view=all] .boardHeading h1 {
+  order:-1; margin:0; font-size:clamp(22px,4.5vmin,96px); letter-spacing:-.045em;
+}
+.liveBoard[data-view=all] .boardHeading p { margin:0; min-width:0; font-size:clamp(11px,1.8vmin,36px) }
+.liveBoard[data-view=all] .boardTabs { display:none }
+.liveBoard[data-view=all] .boardStandings {
+  flex:1; display:grid; grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));
+  grid-auto-rows:minmax(0,1fr); gap:1.7vmin;
+}
+.liveBoard[data-view=all] .boardNotice { grid-column:1/-1; place-self:center }
+.liveBoard[data-view=all] [data-count="2"], .liveBoard[data-view=all] [data-count="4"] { --columns:2 }
+@media (orientation:portrait) {
+  .liveBoard[data-view=all] .boardStandings { --columns:2 }
+  .liveBoard[data-view=all] [data-count="2"], .liveBoard[data-view=all] [data-count="3"] { --columns:1 }
+}
+/* Center an incomplete last row while keeping every panel the same size. */
+@media (orientation:portrait) {
+  .liveBoard[data-view=all] :is([data-count="5"],[data-count="7"],[data-count="9"]) .boardPodium:last-child {
+    transform:translateX(calc(50% + .85vmin))
+  }
+}
+@media (orientation:landscape) {
+  .liveBoard[data-view=all] [data-count="7"] .boardPodium:last-child { grid-column:2 }
+  .liveBoard[data-view=all] :is([data-count="5"],[data-count="8"]) .boardPodium:nth-last-child(-n+2) {
+    transform:translateX(calc(50% + .85vmin))
+  }
+}
+@media (max-width:600px), (max-height:460px) {
+  .liveBoard[data-view=all] .boardHeading p { display:none }
+  .liveBoard[data-view=all] .boardMain { gap:1.6vmin; padding:2vmin 3vw 3.5vmin }
+}
+.liveBoard .boardPodium {
+  container-type:size; min-width:0; min-height:0; display:flex; flex-direction:column;
+  align-items:stretch; justify-content:center; background:var(--background);
+  border:1px solid var(--border); border-radius:1.9vmin; overflow:hidden;
+}
+.boardPodium h2 {
+  display:flex; align-items:center; gap:.45em; margin:0 5cqw 4cqh;
+  font:700 max(12px,min(13cqh,6.4cqw))/1.12 var(--headingFont); letter-spacing:-.03em;
+}
+.boardPodium h2 span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.boardPodium h2 svg { width:1.1em; height:1.1em; color:var(--detail); flex:none }
+.boardPodium .boardList, .boardPodium p { margin:0 2.4cqw; gap:0; height:63cqh; align-content:start }
+.boardPodium .boardList li, .boardPodium p {
+  display:flex; align-items:center; padding:0 2.6cqw; gap:.6em;
+  border:0; border-radius:0; font-size:max(12px,min(12.2cqh,6.1cqw));
+}
+.boardPodium .boardList li { height:21cqh }
+.boardPodium p { color:var(--muted); justify-content:center; background:var(--surface); border-radius:1.15vmin }
+.boardPodium .boardList li[data-rank="1"] { border-radius:1.15vmin }
+.boardPodium .boardList li b { width:1.3em; height:auto; background:none; color:inherit; font-size:.8em; flex:none }
+.boardPodium .boardList li span { flex:none }
+.boardPodium .boardList li:not([data-rank="1"]) + li { border-top:1px solid var(--border) }
+@container (max-width:225px) {
+  .boardPodium h2 svg, .boardPodium .boardList small { display:none }
+  .boardPodium .boardList li { gap:.3em }
+}
+@container (max-height:124px) {
+  .boardPodium .boardList li:nth-child(n+3) { display:none }
+  .boardPodium h2 { font-size:max(12px,min(16cqh,7cqw)); margin-bottom:5cqh }
+  .boardPodium .boardList li { height:27cqh; font-size:max(11px,min(15cqh,6.3cqw)) }
+  .boardPodium .boardList, .boardPodium p { height:54cqh }
+}
+@container (max-height:92px) {
+  .boardPodium .boardList li:nth-child(n+2) { display:none }
+  .boardPodium h2 { font-size:max(11px,min(23cqh,7.2cqw)) }
+  .boardPodium .boardList, .boardPodium .boardList li, .boardPodium p { height:39cqh; font-size:max(11px,min(22cqh,7cqw)) }
 }

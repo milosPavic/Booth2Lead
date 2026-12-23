@@ -285,6 +285,14 @@ osveži lokalne prikaze bez provere servera. Uklanjanje sajma briše i
 lokalnu listu. Po povratku veze server sam računa bodove iz izvorne
 runde prema pravilima njene verzije. Lokalna lista ostaje lokalna.
 
+Od v79 TV view se pamti kao boardView u IndexedDB uz uređaj tog
+sajma. Vrednost je all, rotate ili ID aktivne igre. Važi samo za
+samostalni Leaderboard ili drugi prozor Show + Board. Isti modul čita
+liste sa servera ili iz lokalne kopije. Za sve igre prikazuje do tri
+mesta po igri u mreži bez rotacije. Jedna igra i rotacija koriste do
+osam mesta. Uređaj ponovo proverava izbor prema aktivnim igrama.
+Izbor ne ulazi u katalog, zahtev za rezultate ili podatke posete.
+
 
 7. Provera pre objave
 
@@ -399,6 +407,7 @@ test/test-survey.py            Revizije anketa, izveštaji i zakašnjeli odgovor
 test/verify-survey-phone.py    Jednokratni QR, oporavak veze i izvoz po kanalima.
 test/verify-two-screens.py     Jedan uređaj, dva prozora i lokalna rang-lista.
 test/verify-leaderboard.py     Dva igrača i poseban ekran u Chrome-u.
+test/verify-board-views.py     Devet igara na TV-u, stalna lista, promena igara i rad bez veze.
 test/verify-module-registry.py Novi moduli, Preview i dva offline uređaja.
 test/verify-analytics.py       Odvajanje poseta, pregleda i kontakata.
 test/verify-show-uuid.py       Prenos starog uređaja, keša, PIN-a i neposlatih podataka.

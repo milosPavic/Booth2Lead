@@ -107,15 +107,21 @@ const BoothSync = (() => {
   }
   const headers = (slug, d) => ({ 'X-Display-Key': d.secret, 'X-Display-Id': d.uuid, 'X-Show': slug });
   let working;
-  async function savedShows(canRank) {
+  async function savedShows(boardOptions) {
     const slugs = await transaction('device', (s) => s.getAllKeys());
     const saved = [];
     for (const slug of slugs) {
       const d = await get('device', slug);
       if (!d?.approved || d.blocked || !d.secret) continue;
       const catalog = await get('catalog', slug);
-      if (catalog?.slug === slug)
-        saved.push({ slug, leaderboard: !!canRank?.(catalog), boardMode: d.boardMode === true, dualMode: d.dualMode === true, version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title, company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined });
+      if (catalog?.slug !== slug) continue;
+      const games = boardOptions?.(catalog).map(({ id, title }) => ({ id, title })) || [];
+      saved.push({
+        slug, leaderboard: games.length > 0, games, boardView: d.boardView,
+        boardMode: d.boardMode === true, dualMode: d.dualMode === true,
+        version: catalog.version, shellRevision: catalog.shellRevision, title: catalog.title,
+        company: catalog.company, number: d.number, url: d.url ? showPath(d.url) : undefined,
+      });
     }
     return saved;
   }

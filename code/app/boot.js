@@ -1,5 +1,5 @@
 'use strict';
-const shellRevision = 'display-78';
+const shellRevision = 'display-79';
 const postVisitor = (action, body, d = device) =>
   api(BoothSync.service(action, d), {
     method: 'POST',
@@ -717,7 +717,7 @@ function updateButtonState() {
   if (button) button.disabled = updateOnStart || !navigator.onLine || $('#startShow').disabled;
 }
 async function chooseShow(manual = false, refreshed = null, pending = null, preferred = '') {
-  const saved = pending || await BoothSync.savedShows((s) => hasLeaderboard(s));
+  const saved = pending || await BoothSync.savedShows((s) => rankedGames(s));
   if (!saved.length) return pairScreen();
   const last = refreshed?.slug || await BoothSync.active();
   const path = location.pathname;
@@ -767,7 +767,7 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
     const active = () => saved[Number(menu.querySelector('input[name=saved]:checked').value)];
     const paintModes = () => {
       modes.hidden = !active().leaderboard;
-      modes.innerHTML = modes.hidden ? '' : displayModes(active());
+      modes.innerHTML = modes.hidden ? '' : displayModes(active(), active().games);
     };
     $('.savedShows').addEventListener('change', paintModes);
     modes.addEventListener('change', () => {
@@ -775,6 +775,7 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
       const mode = modes.querySelector('[name=displayMode]:checked').value;
       active().boardMode = mode === 'board';
       active().dualMode = mode === 'dual';
+      active().boardView = modes.querySelector('[name=boardView]')?.value;
     });
     paintModes();
   }
@@ -809,7 +810,7 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
   menu.addEventListener?.('check-updates', async () => {
     cancel();
     const preferred = saved[Number(menu.querySelector('input[name=saved]:checked').value)].slug;
-    menu.querySelectorAll('button, input').forEach((el) => { el.disabled = true; });
+    menu.querySelectorAll('button, input, select').forEach((el) => { el.disabled = true; });
     try {
       if (!await syncOnLaunch(preferred)) await chooseShow(true, null, null, preferred);
     } catch (err) {
@@ -829,7 +830,7 @@ async function chooseShow(manual = false, refreshed = null, pending = null, pref
     const mode = choice.leaderboard ? menu.querySelector('[name=displayMode]:checked').value : 'show';
     if (mode === 'dual' && !secondScreen.open()) return;
     root.innerHTML = '<div class="loading" role="status">Starting…</div>';
-    startSaved(choice.slug, null, mode).catch(err => {
+    startSaved(choice.slug, null, mode, choice.boardView).catch(err => {
       if (mode === 'dual') secondScreen.close();
       startupError(err);
     });
@@ -890,7 +891,7 @@ function desktopSetup(pad) {
       start.onclick = () => display();
       if (hasLeaderboard(show)) {
         card.querySelector('.setupHint').textContent = 'Scores from other devices need a connection.';
-        card.insertAdjacentHTML('beforeend', displayModes(device));
+        card.insertAdjacentHTML('beforeend', displayModes(device, rankedGames(show)));
         start.textContent = 'Next';
         start.onclick = async () => {
           const mode = card.querySelector('input[name=displayMode]:checked').value;
@@ -898,6 +899,7 @@ function desktopSetup(pad) {
           start.disabled = true;
           device.boardMode = mode === 'board';
           device.dualMode = mode === 'dual';
+          if (mode !== 'show') device.boardView = card.querySelector('[name=boardView]')?.value || 'all';
           try {
             await BoothSync.mark(key, device);
             display();
@@ -1115,17 +1117,21 @@ function scheduleReconnect() {
   }, 18000 + Math.random() * 4000);
 }
 scheduleReconnect();
-async function startSaved(slug, refreshed, mode) {
+async function startSaved(slug, refreshed, mode, boardView) {
   const catalog = await BoothSync.catalog(slug);
   const owner = await BoothSync.device(slug);
   if (catalog?.slug !== slug || !owner.approved || owner.blocked || !owner.secret) {
     if (mode === 'dual' || owner.dualMode) secondScreen.close();
     return chooseShow(true);
   }
-  if (mode !== undefined && (!!owner.boardMode !== (mode === 'board') || !!owner.dualMode !== (mode === 'dual'))) {
-    owner.boardMode = mode === 'board';
-    owner.dualMode = mode === 'dual';
-    await BoothSync.mark(slug, owner);
+  if (mode !== undefined) {
+    const view = mode === 'show' ? owner.boardView : boardViewChoice(boardView, rankedGames(catalog));
+    if (!!owner.boardMode !== (mode === 'board') || !!owner.dualMode !== (mode === 'dual') || owner.boardView !== view) {
+      owner.boardMode = mode === 'board';
+      owner.dualMode = mode === 'dual';
+      owner.boardView = view;
+      await BoothSync.mark(slug, owner);
+    }
   }
   await BoothSync.activate(slug);
   key = slug;

@@ -1,17 +1,35 @@
 'use strict';
 
 // The interactive board is an entrance. Only a dedicated scoreboard stays on the rankings.
-function hasLeaderboard(s) {
-  return !!s.modules?.leaderboard && activeSurvey(s)?.placement !== 'only' && showCatalog(s).games.cards.length > 0;
+function rankedGames(s) {
+  return s.modules?.leaderboard && activeSurvey(s)?.placement !== 'only' ? showCatalog(s).games.cards : [];
 }
-function displayModes(owner) {
+function hasLeaderboard(s) {
+  return rankedGames(s).length > 0;
+}
+// A dedicated screen keeps a local view, independent of the show's game settings.
+function boardViewChoice(value, games) {
+  return value === 'rotate' || games.some(game => game.id === value) ? value : 'all';
+}
+function boardViewPicker(owner, games) {
+  if (games.length < 2) return '';
+  const selected = boardViewChoice(owner.boardView, games);
+  const option = (id, title) => `<option value="${esc(id)}" ${selected === id ? 'selected' : ''}>${esc(title)}</option>`;
+  return `<label class="boardPicker">TV view
+    <select name="boardView">
+      ${option('all', 'All games')}
+      ${option('rotate', 'Rotate every 12s')}
+      <optgroup label="One game">${games.map(g => option(g.id, g.title)).join('')}</optgroup>
+    </select></label>`;
+}
+function displayModes(owner, games) {
   const desktop = isDesktopDevice();
   const board = owner.boardMode, dual = desktop && owner.dualMode && !board;
   return `<div class="displayModes" role="group" aria-label="Display mode">
     <label><input type="radio" name="displayMode" value="show" ${board || dual ? '' : 'checked'}>${icon('monitor',18)}Show</label>
     <label><input type="radio" name="displayMode" value="board" ${board ? 'checked' : ''}>${icon('chart-no-axes-column',18)}Leaderboard</label>
     ${desktop ? `<label><input type="radio" name="displayMode" value="dual" ${dual ? 'checked' : ''}>${icon('copy',16)}Show + Board</label>` : ''}
-  </div>${desktop ? '<p class="dualHint">Two windows on this PC · Local scores work offline</p>' : ''}`;
+  </div>${boardViewPicker(owner, games)}${desktop ? '<p class="dualHint">Two windows on this PC · Local scores work offline</p>' : ''}`;
 }
 
 // Only the launcher opens a companion. Reuse the actual leaderboard page
@@ -139,6 +157,17 @@ function boardRows(rows) {
     return `<li data-rank="${rank}"><b>${rank}</b><strong>${esc(name)}</strong><span>${score} <small>pts</small></span></li>`;
   }).join('')}</ol>`;
 }
+// Show one independent podium per game. The number of visible places is
+// controlled by each panel's size, so resizing a TV needs no new score request.
+function boardPodiums(games, boards) {
+  return games.map(game => {
+    const rows = boards[game.id] || [];
+    return `<section class="boardPodium" data-podium="${esc(game.id)}">
+      <h2>${icon(game.icon,22)}<span>${esc(game.title)}</span></h2>
+      ${rows.length ? boardRows(rows.slice(0, 3)) : '<p>No scores yet</p>'}
+    </section>`;
+  }).join('');
+}
 // Only the online view reuses a confirmed server snapshot.
 let lastBoard;
 function boardMarkup(s, b, mode, sample = false) {
@@ -174,7 +203,9 @@ visitorNav.register('leaderboard', {
     const { node, signal } = ctx;
     const screen = !ctx.params.mode;
     const local = !preview && device.dualMode;
-    const games = screen && !hasLeaderboard(show) ? [] : availableItems().games.cards;
+    const games = rankedGames(show);
+    const board = node.querySelector('.liveBoard');
+    const view = screen && !preview ? boardViewChoice(device.boardView, games) : 'rotate';
     const tabs = node.querySelector('.boardTabs');
     const status = node.querySelector('.boardSignal');
     const area = node.querySelector('.boardStandings');
@@ -191,12 +222,29 @@ visitorNav.register('leaderboard', {
     });
     function render() {
       const enabled = games.filter((g) => !fresh || boards[g.id]);
+      if (!enabled.length) {
+        board.dataset.view = 'unavailable';
+        tabs.replaceChildren();
+        area.innerHTML = '<p class="boardNotice">Leaderboard unavailable</p>';
+        return;
+      }
+      const single = screen && (enabled.length === 1 ? enabled[0] : enabled.find(g => g.id === view));
+      const all = screen && !single && view !== 'rotate';
+      board.dataset.view = all ? 'all' : single ? 'single' : 'rotate';
+      area.dataset.count = enabled.length;
+      if (all || single) {
+        tabs.innerHTML = single ?
+          `<strong class="boardPinned">${icon(single.icon,24)}${esc(single.title)}</strong>` : '';
+        if (!fresh) area.innerHTML = '<p class="boardNotice">Waiting for live scores…</p>';
+        else if (all) area.innerHTML = boardPodiums(enabled, boards);
+        else area.innerHTML = boards[single.id].length ? boardRows(boards[single.id]) : '<p class="boardNotice">No scores yet</p>';
+        return;
+      }
       if (!enabled.some((g) => g.id === current)) current = enabled[0]?.id;
       tabs.innerHTML = enabled.map((g) =>
         `<button type="button" ${idleBoard ? 'tabindex="-1"' : ''} data-board-game="${g.id}" aria-pressed="${g.id === current}">${icon(g.icon,21)}${esc(g.title)}</button>`
       ).join('');
       area.innerHTML = !fresh ? '<p class="boardNotice">Waiting for live scores…</p>' :
-        !current ? '<p class="boardNotice">Leaderboard unavailable</p>' :
         screen && !boards[current].length ? '<p class="boardNotice">No scores yet</p>' : boardRows(boards[current]);
     }
     function offline() {
@@ -215,8 +263,9 @@ visitorNav.register('leaderboard', {
         boards = data.boards;
         fresh = data.time * 1000;
         lastBoard = { slug:show.slug, version:show.version, boards, time:fresh };
-        status.dataset.live = String(Object.keys(boards).length > 0);
-        status.textContent = Object.keys(boards).length ? 'Live' : 'Paused';
+        const live = games.some(game => boards[game.id]);
+        status.dataset.live = String(live);
+        status.textContent = live ? 'Live' : 'Paused';
         if (changed) render();
         if (data.version !== show.version && !checking) updateContent();
       } catch (err) {
@@ -228,6 +277,7 @@ visitorNav.register('leaderboard', {
     }
     function rotate() {
       clearInterval(ctx.rotate);
+      if (view !== 'rotate' || games.length < 2) return;
       ctx.rotate = setInterval(() => {
         const filled = games.filter((g) => boards[g.id]?.length);
         const available = filled.length ? filled : games.filter((g) => boards[g.id]);
@@ -244,8 +294,9 @@ visitorNav.register('leaderboard', {
           const entries = await BoothSync.localScores(key, device.uuid);
           if (signal.aborted) return;
           boards = Object.fromEntries(games.map(g => [g.id, entries?.[g.id] || []]));
-          // Start on a game with results and immediately show a newly shared round.
-          current = event?.detail || games.find(g => boards[g.id].length)?.id || games[0]?.id;
+          // Only the rotating view follows a player who shares a score.
+          if (view === 'rotate')
+            current = event?.detail || games.find(g => boards[g.id].length)?.id || games[0]?.id;
           fresh = Date.now();
           status.textContent = 'This PC';
           status.dataset.live = 'true';

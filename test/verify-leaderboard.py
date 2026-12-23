@@ -36,6 +36,8 @@ def pair(board=False,desktop=False):
     if board:
         p.locator('label:has(input[value=board])').tap()
         expect(p.locator('input[name=scoresOnly]')).to_have_count(0)
+        expect(p.locator('[name=boardView]')).to_have_value('all')
+        p.locator('[name=boardView]').select_option('rotate')
         shot(p,'board-mode')
     p.locator('#openReadyShow' if desktop else '#startShow').click()
     expect(p.locator('.boardSignal')).to_have_text('Live',timeout=20000)
@@ -98,6 +100,7 @@ with sync_playwright() as engine:
     b.reload()
     expect(b.locator('input[value=board]')).to_be_checked(timeout=18000)
     expect(b.locator('[name=scoresOnly]')).to_have_count(0)
+    expect(b.locator('[name=boardView]')).to_have_value('rotate')
     b.locator('#startShow').click()
     expect(b.locator('[data-mode=screen]')).to_be_visible()
     a = pair(desktop=True)
